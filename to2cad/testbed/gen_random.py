@@ -8,7 +8,11 @@ Each generator draws its dimensions, counts and placements from a seeded RNG, so
 (generator, seed). The type is known by construction. Boundary generators sit near a decision between two
 tests (a gear or near-round thin plate: extrude, not axisymmetric; a revolved cup: axisymmetric); they are drawn
 within the extrude and axisymmetric sets (mixed). 1000 models: 100 per basic type. The hybrids (type 11) come
-from gen_hybrid.
+from gen_hybrid. Variants met in topology-optimized parts, drawn within their sets and named in truth.json
+(variant, section, pattern): among the extrudes, 10 % each of a linear row or grid of holes, a circular bolt
+pattern, and a mirror-symmetric outline (pattern records its kind, count and pitch); among the rod frames, 15 %
+each of members of different radii, tapered members (cones) and square or rectangular bars; among the curved
+rods, 15 % each of bent rods of different radii and bent bars of rectangular section.
 
 Usage (from the repository root):  python -m to2cad.testbed.gen_random [OUT] [--jobs N] [--only NAME ...]   (OUT: data/exact-generated)
 """
@@ -239,10 +243,11 @@ def seg_dist(p, q, a, b):
     return float(np.linalg.norm(X[:, None] - Y[None], axis=2).min())
 
 
-def g_frame(rng):
+def frame_layout(rng):
     """Random 3D frame of straight rods: a spanning tree of short edges plus a few chords between random nodes.
     Members are kept apart as a designer would: nodes at least 16 r apart (rods of 5 diameters or more between
-    node spheres), rods meeting at a node at least 30 deg apart, and rods that share no node at least 4 r apart."""
+    node spheres), rods meeting at a node at least 30 deg apart, and rods that share no node at least 4 r apart.
+    Returns the nodes P, the edges, the nodes used and the radius r."""
     S = rng.uniform(110, 170, 3)
     r = rng.uniform(2, 3.5)
     n = int(rng.integers(6, 12))
@@ -288,15 +293,84 @@ def g_frame(rng):
         if (i, j) not in edges and (j, i) not in edges and ok((i, j), edges):
             edges.append((i, j))
     assert len(keep) >= 4, 'too few nodes fit'
-    s = rod(P[edges[0][0]], P[edges[0][1]], r)
-    for i, j in edges[1:]:
-        s = s.fuse(rod(P[i], P[j], r))
+    return P, edges, keep, r
+
+
+def frame(P, edges, keep, member, reach):
+    """The frame's solid: member(i, j, k) for each edge k, and at each node a sphere covering the members'
+    ends there (1.5 x the largest reach, the distance from a member's axis to its outer edge)."""
+    s = member(*edges[0], 0)
+    for k, (i, j) in enumerate(edges[1:], 1):
+        s = s.fuse(member(i, j, k))
     for m in keep:
-        s = s.fuse(sphere(1.5 * r).translate(cq.Vector(*P[m])))
+        rn = max(reach[k] for k, e in enumerate(edges) if m in e)
+        s = s.fuse(sphere(1.5 * rn).translate(cq.Vector(*P[m])))
     s = s.clean()
     Q = P[keep]
-    mn = Q.min(0) - 2 * r; mx = Q.max(0) + 2 * r
-    return box(*(mx - mn), *mn), s, dict(regions=['%d rods r %.1f, %d nodes' % (len(edges), r, len(keep))])
+    e = 2 * max(reach)
+    return box(*(Q.max(0) - Q.min(0) + 2 * e), *(Q.min(0) - e)), s
+
+
+def g_frame(rng):
+    P, edges, keep, r = frame_layout(rng)
+    dom, s = frame(P, edges, keep, lambda i, j, k: rod(P[i], P[j], r), [r] * len(edges))
+    return dom, s, dict(regions=['%d rods r %.1f, %d nodes' % (len(edges), r, len(keep))])
+
+
+def g_frame_radii(rng):
+    """Members of different radii (0.6 to 1.4 r)."""
+    P, edges, keep, r = frame_layout(rng)
+    rs = list(r * rng.uniform(0.6, 1.4, len(edges)))
+    dom, s = frame(P, edges, keep, lambda i, j, k: rod(P[i], P[j], rs[k]), rs)
+    return dom, s, dict(regions=['%d rods r %.1f to %.1f, %d nodes' % (len(edges), min(rs), max(rs), len(keep))],
+                        section='circle, radii differ')
+
+
+def g_frame_taper(rng):
+    """Tapered members: cones from r0 at one end to 0.5 to 0.8 r0 at the other."""
+    P, edges, keep, r = frame_layout(rng)
+    r0 = list(r * rng.uniform(1.0, 1.3, len(edges)))
+    r1 = [a * rng.uniform(0.5, 0.8) for a in r0]
+    flip = rng.random(len(edges)) < 0.5
+
+    def cone(i, j, k):
+        a, b = (P[j], P[i]) if flip[k] else (P[i], P[j])
+        d = b - a
+        return cq.Solid.makeCone(r0[k], r1[k], float(np.linalg.norm(d)), cq.Vector(*a), cq.Vector(*d))
+    dom, s = frame(P, edges, keep, cone, r0)
+    return dom, s, dict(regions=['%d tapered rods r %.1f to %.1f, %d nodes' % (len(edges), min(r1), max(r0), len(keep))],
+                        section='circle, tapered')
+
+
+def bar(a, b, w, h, twist):
+    """A bar of w x h rectangular section from a to b, turned by twist (deg) about its axis."""
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    d = b - a
+    L = float(np.linalg.norm(d))
+    z = d / L
+    x = np.cross(z, [0, 0, 1.0] if abs(z[2]) < 0.9 else [1.0, 0, 0])
+    x /= np.linalg.norm(x)
+    y = np.cross(z, x)
+    c, sn = math.cos(math.radians(twist)), math.sin(math.radians(twist))
+    x, y = c * x + sn * y, -sn * x + c * y
+    loc = cq.Location(cq.Plane(origin=cq.Vector(*a), xDir=cq.Vector(*x), normal=cq.Vector(*z)))
+    return cq.Solid.makeBox(w, h, L, cq.Vector(-w / 2, -h / 2, 0)).moved(loc)
+
+
+def g_frame_bars(rng):
+    """Members of square or rectangular section (bars), of one size, each turned about its axis."""
+    P, edges, keep, r = frame_layout(rng)
+    w = 2 * r * rng.uniform(0.85, 1.1)
+    h = w if rng.random() < 0.5 else w * rng.uniform(0.5, 0.8)
+    tw = rng.uniform(0, 90, len(edges))
+    reach = [0.5 * math.hypot(w, h)] * len(edges)
+    dom, s = frame(P, edges, keep, lambda i, j, k: bar(P[i], P[j], w, h, tw[k]), reach)
+    return dom, s, dict(regions=['%d bars %.1f x %.1f, %d nodes' % (len(edges), w, h, len(keep))],
+                        section='square' if w == h else 'rectangle')
+
+
+def g_frame_mix(rng):
+    return mixed(rng, ((g_frame, 0), (g_frame_radii, 0.15), (g_frame_taper, 0.15), (g_frame_bars, 0.15)))
 
 
 def arc_rod(a, m, b, r):
@@ -324,7 +398,12 @@ def g_curved(rng):
         assert s.Volume() > 0.85 * sum(p.Volume() for p in parts), 'fuse lost a member'
         dom = box(2 * R + 4 * r, 2 * R + 4 * r, h, -R - 2 * r, -R - 2 * r, 0)
         return dom, s, dict(regions=['%d helical rods r %.1f, turn %.2f, 2 rings' % (k, r, turn)])
-    S = rng.uniform(110, 170, 3)                                # bent arcs between nodes, kept apart
+    return g_arcs(rng)
+
+
+def arc_layout(rng):
+    """Bent arcs between nodes, kept apart: (arcs (a, m, b), nodes P, radius r)."""
+    S = rng.uniform(110, 170, 3)
     r = rng.uniform(2, 3.5)
     n = int(rng.integers(4, 7))
     tries = 0
@@ -360,19 +439,65 @@ def g_curved(rng):
                 arcs.append((a, m, b)); polys.append(Q)
                 break
     assert arcs, 'no arc fits'
-    s = None
-    used = set()
-    for (a, m, b) in arcs:
-        p = arc_rod(a, m, b, r)
-        s = p if s is None else s.fuse(p)
-    for k in range(n):
-        if any(np.allclose(P[k], A[0]) or np.allclose(P[k], A[2]) for A in arcs):
-            s = s.fuse(sphere(1.5 * r).translate(cq.Vector(*P[k])))
+    return arcs, P, r
+
+
+def arc_frame(arcs, P, member, reach):
+    """The arcs' solid: member(k) for each arc, and a sphere at each node they end on (1.5 x the largest reach)."""
+    parts = [member(k) for k in range(len(arcs))]
+    s = parts[0]
+    for p in parts[1:]:
+        s = s.fuse(p)
+    for q in P:
+        ks = [k for k, A in enumerate(arcs) if np.allclose(q, A[0]) or np.allclose(q, A[2])]
+        if ks:
+            s = s.fuse(sphere(1.5 * max(reach[k] for k in ks)).translate(cq.Vector(*q)))
     s = s.clean()
-    assert s.Volume() > 0.85 * sum(arc_rod(a, m, b, r).Volume() for a, m, b in arcs), 'fuse lost a member'
+    assert s.Volume() > 0.85 * sum(p.Volume() for p in parts), 'fuse lost a member'
     bb = s.BoundingBox()
-    return box(bb.xlen, bb.ylen, bb.zlen, bb.xmin, bb.ymin, bb.zmin), s, dict(
-        regions=['%d bent rods r %.1f, nodes 16 r apart' % (len(arcs), r)])
+    return box(bb.xlen, bb.ylen, bb.zlen, bb.xmin, bb.ymin, bb.zmin), s
+
+
+def g_arcs(rng):
+    arcs, P, r = arc_layout(rng)
+    dom, s = arc_frame(arcs, P, lambda k: arc_rod(*arcs[k], r), [r] * len(arcs))
+    return dom, s, dict(regions=['%d bent rods r %.1f, nodes 16 r apart' % (len(arcs), r)])
+
+
+def g_arcs_radii(rng):
+    """Bent rods of different radii (0.6 to 1.4 r)."""
+    arcs, P, r = arc_layout(rng)
+    rs = list(r * rng.uniform(0.6, 1.4, len(arcs)))
+    dom, s = arc_frame(arcs, P, lambda k: arc_rod(*arcs[k], rs[k]), rs)
+    return dom, s, dict(regions=['%d bent rods r %.1f to %.1f' % (len(arcs), min(rs), max(rs))],
+                        section='circle, radii differ')
+
+
+def arc_bar(a, m, b, w, h):
+    """A bar of w x h rectangular section swept along the arc a, m, b; the side h lies in the arc's plane."""
+    e = cq.Edge.makeThreePointArc(cq.Vector(*a), cq.Vector(*m), cq.Vector(*b))
+    t = np.array(e.tangentAt(0).toTuple())
+    nrm = np.cross(np.asarray(m, float) - np.asarray(a, float), np.asarray(b, float) - np.asarray(a, float))
+    nrm /= np.linalg.norm(nrm)                                 # the arc plane's normal
+    v = np.cross(nrm, t)                                       # in the plane, across the bar
+    a = np.asarray(a, float)
+    pts = [a + sw * w / 2 * nrm + sh * h / 2 * v for sw, sh in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    prof = cq.Wire.makePolygon([cq.Vector(*p) for p in pts], close=True)
+    return cq.Solid.sweep(prof, [], cq.Wire.assembleEdges([e]), isFrenet=True)
+
+
+def g_arcs_bars(rng):
+    """Bent bars of square or rectangular section."""
+    arcs, P, r = arc_layout(rng)
+    w = 2 * r * rng.uniform(0.85, 1.1)
+    h = w if rng.random() < 0.5 else w * rng.uniform(0.5, 0.8)
+    dom, s = arc_frame(arcs, P, lambda k: arc_bar(*arcs[k], w, h), [0.5 * math.hypot(w, h)] * len(arcs))
+    return dom, s, dict(regions=['%d bent bars %.1f x %.1f' % (len(arcs), w, h)],
+                        section='square' if w == h else 'rectangle')
+
+
+def g_curved_mix(rng):
+    return mixed(rng, ((g_curved, 0), (g_arcs_radii, 0.15), (g_arcs_bars, 0.15)))
 
 
 def g_shell(rng):
@@ -448,6 +573,61 @@ def g_roundplate(rng):
     return box(2 * R, 2 * R, d, -R, -R, 0), s, dict(regions=['%d-gon plate R %.0f, %.1f thick' % (n, R, d)])
 
 
+def g_holerow(rng):
+    """A plate with a row, or a grid, of equal holes at a fixed pitch: a linear pattern."""
+    L, W, H = rng.uniform(80, 180), rng.uniform(40, 100), rng.uniform(5, 20)
+    s = wp(box(L, W, H))
+    d = rng.uniform(4, 0.12 * W)
+    nx = int(rng.integers(3, 9))
+    ny = 1 if rng.random() < 0.5 else int(rng.integers(2, 4))
+    px = (0.8 * L - d) / (nx - 1)
+    py = (0.7 * W - d) / (ny - 1) if ny > 1 else 0.0
+    if px < 2 * d or (ny > 1 and py < 2 * d):
+        raise ValueError('holes too close')
+    x0, y0 = 0.1 * L + d / 2, (W - (ny - 1) * py) / 2
+    for i in range(nx):
+        for j in range(ny):
+            s = s.cut(cq.Solid.makeCylinder(d / 2, H + 2, cq.Vector(x0 + i * px, y0 + j * py, -1)))
+    pat = dict(linear=dict(n=nx, pitch=px, direction=[1, 0, 0]))
+    if ny > 1:
+        pat['linear2'] = dict(n=ny, pitch=py, direction=[0, 1, 0])
+    return box(L, W, H), s, dict(regions=['plate with a %d x %d grid of %.1f holes' % (nx, ny, d)], pattern=pat)
+
+
+def g_boltcircle(rng):
+    """A round flange with a bore and n equal holes on a bolt circle: a circular pattern."""
+    R, H = rng.uniform(30, 90), rng.uniform(5, 20)
+    rb = rng.uniform(0.2, 0.4) * R
+    n = int(rng.integers(3, 13))
+    Rc = rng.uniform(rb + 0.15 * R, 0.8 * R)
+    d = min(rng.uniform(3, 0.25 * R), 0.8 * (R - Rc) * 2, 0.6 * 2 * math.pi * Rc / n)
+    if d < 2:
+        raise ValueError('bolt holes too small')
+    s = cq.Solid.makeCylinder(R, H).cut(cq.Solid.makeCylinder(rb, H))
+    a0 = rng.uniform(0, 360)
+    for i in range(n):
+        a = math.radians(a0 + 360.0 * i / n)
+        s = s.cut(cq.Solid.makeCylinder(d / 2, H + 2, cq.Vector(Rc * math.cos(a), Rc * math.sin(a), -1)))
+    return box(2 * R, 2 * R, H, -R, -R, 0), s, dict(regions=['flange, %d holes on a %.0f circle' % (n, 2 * Rc)],
+                                                    pattern=dict(circular=dict(axis='z', n=n)))
+
+
+def g_mirror(rng):
+    """A plate whose outline and holes are mirror images about x = L / 2: a mirror symmetry."""
+    L, W, H = rng.uniform(80, 180), rng.uniform(40, 100), rng.uniform(5, 25)
+    k = int(rng.integers(2, 5))
+    xs = np.sort(rng.uniform(0.05, 0.45, k)) * L                # the left half's outline, mirrored
+    top = [(x, rng.uniform(0.6, 1.0) * W) for x in xs]
+    half = [(0, 0), (0, rng.uniform(0.5, 1.0) * W)] + top + [(L / 2, rng.uniform(0.6, 1.0) * W)]
+    pts = half + [(L - x, y) for x, y in reversed(half[1:-1])] + [(L, 0)]
+    s = wp(cq.Workplane('XY').polyline(pts).close().extrude(H))
+    for x, y, r in holes_in(rng, 0.1 * L, 0.1 * W, 0.4 * L, 0.45 * W, int(rng.integers(1, 4)), 2, 0.08 * W):
+        for xx in (x, L - x):
+            s = s.cut(cq.Solid.makeCylinder(r, H + 2, cq.Vector(xx, y, -1)))
+    return box(L, W, H), s, dict(regions=['mirrored outline, %d corners' % len(pts)],
+                                 pattern=dict(mirror=dict(plane=[1, 0, 0], at=L / 2)))
+
+
 def g_cup(rng):
     """Revolved thin-walled cup or cap: axisymmetric."""
     R, h, t = rng.uniform(15, 50), rng.uniform(10, 60), rng.uniform(1.5, 4)
@@ -475,7 +655,8 @@ def mixed(rng, gs):
 
 
 def g_extrude_mix(rng):
-    return mixed(rng, ((g_extrude, 0), (g_gear, 0.1), (g_roundplate, 0.1)))
+    return mixed(rng, ((g_extrude, 0), (g_gear, 0.1), (g_roundplate, 0.1), (g_holerow, 0.1),
+                       (g_boltcircle, 0.1), (g_mirror, 0.1)))
 
 
 def g_axisym_mix(rng):
@@ -485,7 +666,7 @@ def g_axisym_mix(rng):
 GENS = [('extrude', 1, g_extrude_mix, 100), ('stepped', 2, g_stepped, 100),
         ('heightfield', 3, g_height, 100), ('sandwich', 4, g_sandwich, 100),
         ('axisym', 5, g_axisym_mix, 100), ('plates', 6, g_plates, 100),
-        ('rodframe', 7, g_frame, 100), ('curved', 8, g_curved, 100), ('shell', 9, g_shell, 100),
+        ('rodframe', 7, g_frame_mix, 100), ('curved', 8, g_curved_mix, 100), ('shell', 9, g_shell, 100),
         ('mass', 10, g_mass, 100)]                             # hybrids (type 11): gen_hybrid
 
 
