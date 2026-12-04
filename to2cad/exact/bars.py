@@ -172,37 +172,68 @@ def fit_bars(mesh, tol, log=print):
     return V, bars, on
 
 
-def _concentric(Q, tol):
+def _concentric(Q, tol, seed=0):
     """Two concentric circles through the 2D points Q (the inner and outer edges of a flat bent-bar face; points
-    on its cut ends are dropped): (centre, r_in, r_out, err, kept) or None."""
+    on its cut ends lie on neither): (centre, r_in, r_out, err, kept) or None. The circle through the most
+    points (of circles through random triples), then about its centre the radius held by the most other
+    points; both refined by least squares on the points within 0.1 tol of them."""
     from scipy.optimize import least_squares
-    A = np.c_[2 * Q, np.ones(len(Q))]
-    sol = np.linalg.lstsq(A, (Q ** 2).sum(1), rcond=None)[0]
-    c = sol[:2]
-    d = np.linalg.norm(Q - c, axis=1)
-    keep = np.ones(len(Q), bool)
-    for _ in range(30):
-        mid = 0.5 * (d[keep].min() + d[keep].max())
-        inner = d < mid
-        if (keep & inner).sum() < 6 or (keep & ~inner).sum() < 6:
+    rng = np.random.default_rng(seed)
+    band = 0.05 * tol
+    best = None
+    n = len(Q)
+    if n < 12:
+        return None
+    T = np.array([rng.choice(n, 3, replace=False) for _ in range(4000)])     # random triples, all at once
+    a, b, c = Q[T[:, 0]], Q[T[:, 1]], Q[T[:, 2]]
+    A = np.stack([b - a, c - a], axis=1)                                     # (k, 2, 2)
+    det = np.linalg.det(A)
+    ok = np.abs(det) > 1e-9
+    rhs = 0.5 * np.stack([(b * b).sum(1) - (a * a).sum(1), (c * c).sum(1) - (a * a).sum(1)], axis=1)
+    ctr = np.linalg.solve(A[ok], rhs[ok][..., None])[..., 0]
+    r = np.linalg.norm(a[ok] - ctr, axis=1)
+    cnt = np.zeros(len(ctr), int)
+    for k0 in range(0, len(ctr), 500):                                       # points on each circle
+        D = np.linalg.norm(Q[None] - ctr[k0:k0 + 500, None], axis=2)
+        cnt[k0:k0 + 500] = (np.abs(D - r[k0:k0 + 500, None]) < band).sum(1)
+    # the best pair: a circle and, about its centre, the radius held by the most other points (a sphere's cut
+    # across the bar's end can hold more points than either edge alone, but has no concentric partner)
+    seen = []
+    for k in np.argsort(-cnt):
+        if cnt[k] < 6 or len(seen) >= 60:
+            break
+        if any(np.linalg.norm(ctr[k] - c0) < band and abs(r[k] - r0) < band for c0, r0 in seen):
+            continue                                 # the same circle drawn again
+        seen.append((ctr[k], r[k]))
+        d = np.linalg.norm(Q - ctr[k], axis=1)
+        rest = np.sort(d[np.abs(d - r[k]) >= band])
+        if len(rest) < 6:
+            continue
+        c2 = np.searchsorted(rest, rest + band) - np.arange(len(rest))   # points within band above each value
+        j = int(np.argmax(c2))
+        if c2[j] >= 6 and (best is None or cnt[k] + c2[j] > best[0]):
+            best = (int(cnt[k] + c2[j]), ctr[k], float(r[k]), float(np.median(rest[j:j + c2[j]])))
+    if best is None:
+        return None
+    _, c, r1, r2 = best
+    ri, ro = min(r1, r2), max(r1, r2)
+    for _ in range(4):
+        d = np.linalg.norm(Q - c, axis=1)
+        inner = np.abs(d - ri) < 2 * band
+        outer = np.abs(d - ro) < 2 * band
+        keep = inner | outer
+        if inner.sum() < 6 or outer.sum() < 6:
             return None
-        ri, ro = np.median(d[keep & inner]), np.median(d[keep & ~inner])
 
         def res(x):
             dd = np.linalg.norm(Q[keep] - x[:2], axis=1)
             return dd - np.where(inner[keep], x[2], x[3])
         sl = least_squares(res, np.r_[c, ri, ro])
-        c, ri, ro = sl.x[:2], sl.x[2], sl.x[3]
-        d = np.linalg.norm(Q - c, axis=1)
-        f = np.abs(d - np.where(inner, ri, ro))
-        err = float(f[keep].max())
-        if err <= 1e-4 * tol:
-            break
-        k2 = keep & (f < max(min(0.5 * f[keep].max(), 3 * np.median(f[keep])), 1e-4 * tol))
-        if k2.sum() < 12 or k2.sum() == keep.sum():
-            break
-        keep = k2
-    return c, float(ri), float(ro), err, keep
+        c, ri, ro = sl.x[:2], float(sl.x[2]), float(sl.x[3])
+    d = np.linalg.norm(Q - c, axis=1)
+    f = np.minimum(np.abs(d - ri), np.abs(d - ro))
+    keep = f < 2 * band
+    return c, ri, ro, float(f[keep].max()), keep
 
 
 def fit_bent_bars(mesh, tol, log=print):
@@ -278,6 +309,8 @@ def fit_bent_bars(mesh, tol, log=print):
         cyl = ((np.abs(rad - ri) < R.ON_SURFACE * tol) | (np.abs(rad - ro) < R.ON_SURFACE * tol)) & \
             (np.abs(ax) <= 0.5 * w + tol)
         st, sp = R._arc_range(th[vid])                     # the flat faces' span, their cut ends included
+        if sp > 2 * np.pi - 0.2:                            # a full annulus (a gear's or a ring's faces): no bar
+            continue
         within = np.mod(th - st + tol / rho, 2 * np.pi) <= sp + 2 * tol / rho
         # a bent bar has its two cylinders along its span (a pair of cylinder quads that happens to fit two
         # circles has neither): triangles across the axis (normal across n) with their vertices on a radius
@@ -332,8 +365,11 @@ def reconstruct(mesh, tol, log=print):
         log(f"  bars: the STEP of the model reads back with another volume; sphere seams turned ({turn + 1})")
         for sp in model["spheres"]:
             sp["pole"], sp["seam"] = R._orient(sp["us"], turn + 1)
-    res = Result(shape=shape, mode="exact")
     vol_err = abs(shape.Volume() / float(mesh.volume) - 1)
+    if not shape.isValid() or vol_err > 0.01:           # not a bar frame: the later stages (prisms ...) are tried
+        log(f"  bars: the model's volume differs from the STL's by {100 * vol_err:.1f} %; not a bar frame")
+        return None
+    res = Result(shape=shape, mode="exact")
     res.extras = dict(rods=model, tolerance=tol, volume_error=vol_err, valid=shape.isValid(),
                       passed=bool(shape.isValid() and vol_err < 0.01))
     return res
