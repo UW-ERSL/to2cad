@@ -1260,7 +1260,14 @@ class FeatureManager:
             _ledger(m, f, pieces, False)
             return f
         if cl:
-            body = cq.Solid.sweep_multi(profs, cl[0], True, False)
+            # two circles lofted along the straight line through their centres: a cone, as SolidWorks makes it
+            # (built as one: the sweep's B-spline solid made every later Boolean of a tapered frame slow)
+            ce = cl[0].Edges()
+            straight = len(ce) == 1 and ce[0].geomType() == "LINE" and len(profs) == 2 and all(
+                len(w.Edges()) == 1 and w.Edges()[0].geomType() == "CIRCLE" for w in profs) and all(
+                min((w.Edges()[0].arcCenter() - q).Length for q in (ce[0].startPoint(), ce[0].endPoint())) < 1e-6
+                for w in profs)
+            body = (_cone(profs) if straight else None) or cq.Solid.sweep_multi(profs, cl[0], True, False)
         else:                                # straight loft between the sections
             body = (_cone(profs) or cq.Solid.makeLoft(profs, True)) if len(profs) == 2 else \
                 cq.Solid.makeLoft(profs, False)     # through more than two sections: smooth (heightfield)

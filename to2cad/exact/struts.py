@@ -94,11 +94,13 @@ def find_struts(C, rr, density, seed=0, log=print):
             fails += 1
             continue
         v, mu, run = best[1], C[i], None
-        for _ in range(3):
+        a0, a1 = r_i, 0.0                     # the radius along the run, a0 + a1 t (a tapered strut: a1 != 0)
+        for _ in range(4):
             Q = C[idx] - mu
             t = Q @ v
             dist = np.linalg.norm(Q - np.outer(t, v), axis=1)
-            inl = idx[(dist < 0.25 * r_i) & (np.abs(rr[idx] - r_i) < 0.2 * r_i)]
+            re = np.maximum(a0 + a1 * t, 0.3 * r_i)
+            inl = idx[(dist < 0.25 * re) & (np.abs(rr[idx] - re) < 0.2 * re)]
             tt = (C[inl] - mu) @ v
             o = np.argsort(tt)
             ts, ins = tt[o], inl[o]
@@ -116,15 +118,18 @@ def find_struts(C, rr, density, seed=0, log=print):
             if len(run) < 10:
                 break
             mu = C[run].mean(0)
-            v = np.linalg.svd(C[run] - mu)[2][0]
+            v = np.linalg.svd(C[run] - mu, full_matrices=False)[2][0]
             r_i = float(np.median(rr[run]))
+            tr = (C[run] - mu) @ v
+            a0, a1 = np.linalg.lstsq(np.c_[np.ones(len(tr)), tr], rr[run], rcond=None)[0]
         if run is None or len(run) < 25:
             fails += 1
             continue
         t = (C[run] - mu) @ v
         L = float(t.max() - t.min())
         rem[run] = False
-        spread = float(np.std(rr[run])) / r_i
+        A = np.c_[np.ones(len(t)), t]               # the spread about the linear radius (a cone's radius changes)
+        spread = float(np.std(rr[run] - A @ np.linalg.lstsq(A, rr[run], rcond=None)[0])) / r_i
         fill = len(run) / (density * 2 * math.pi * r_i * max(L, 1e-9))
         if L < MIN_LEN * r_i or spread > MAX_SPREAD or fill < MIN_FILL:
             fails += 1
@@ -554,8 +559,9 @@ def _parts(res):
             continue
         if s.get("m") is not None:                # a bent rod: a circle swept along the arc through m
             struts_.append(_arc_rod(s))
-        elif s.get("taper") and abs(s["r0"] - s["r1"]) > 1e-9:
-            struts_.append(cq.Solid.makeCone(float(s["r0"]), float(s["r1"]), L, V(s["p0"]), V(d / L)))
+        elif s.get("taper") and abs(s["r0"] - s["r1"]) > 1e-9:   # seam turned as a cylinder's
+            co = cq.Solid.makeCone(float(s["r0"]), float(s["r1"]), L, V(s["p0"]), V(d / L))
+            struts_.append(co.rotate(V(s["p0"]), V(s["p1"]), float(s["spin"])) if s.get("spin") else co)
         else:
             cy = cq.Solid.makeCylinder(float(s["r"]), L, V(s["p0"]), V(d / L))
             struts_.append(cy.rotate(V(s["p0"]), V(s["p1"]), float(s["spin"])) if s.get("spin") else cy)
@@ -1325,7 +1331,8 @@ def build():
                 prof = prof.rotate(V(s["p0"]), V(s["p0"]) + t, s["spin"])
             parts.append(cq.Solid.sweep(prof, [], cq.Wire.assembleEdges([e]), isFrenet=True))
         elif s["taper"]:
-            parts.append(cq.Solid.makeCone(s["r0"], s["r1"], L, V(s["p0"]), d.normalized()))
+            c = cq.Solid.makeCone(s["r0"], s["r1"], L, V(s["p0"]), d.normalized())
+            parts.append(c.rotate(V(s["p0"]), V(s["p1"]), s["spin"]) if s.get("spin") else c)
         else:
             c = cq.Solid.makeCylinder(s["r"], L, V(s["p0"]), d.normalized())
             parts.append(c.rotate(V(s["p0"]), V(s["p1"]), s["spin"]) if s.get("spin") else c)

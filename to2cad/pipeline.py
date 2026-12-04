@@ -234,7 +234,7 @@ def run(path, o: Options, log=None, mesh=None):
             res.mesh = shape_to_mesh_checked(res.shape, max(2e-4 * diag, 0.25 * tol), 0.25, log=log)
         with stage("check"):
             res.deviation = deviation(mesh, res.mesh)
-        if any(res.extras.get(k) is not None for k in ("heightfield", "quadshell", "freeform", "split")):
+        if any(res.extras.get(k) is not None for k in ("heightfield", "quadshell", "freeform", "split", "rods")):
             # the curved faces of a height field (ruled B-spline patches) or an ellipsoid are tessellated coarsely, in the STL
             # and in the model's mesh alike (OCC: triangles up to 0.5 mm off the surface at a 0.02 mm deflection):
             # the STL's vertices, which lie on the surface, are measured to the model's B-rep instead, and the
@@ -251,7 +251,7 @@ def run(path, o: Options, log=None, mesh=None):
             log(f"  STL vertices to the model's faces: max {dd.max():.4f} mm (exact distances)")
             # the STL's own volume differs from the part's by its chord error (over 1 % on strongly curved
             # plates): the volume check uses the volume of the surface through the STL's vertices instead
-            if len(mesh.faces) <= 20000:
+            if len(mesh.faces) <= 200000:
                 from to2cad.codegen.exact import surface_volume
                 with stage("volume"):
                     vs, sag = surface_volume(mesh, res.shape)

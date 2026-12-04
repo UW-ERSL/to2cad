@@ -42,6 +42,36 @@ def _fit_cylinder(X, p, u, r):
     return q, w, float(s.x[4]), float(np.abs(s.fun).max())
 
 
+def _fit_cone(X, p, u, r, k):
+    """Least-squares cone through the points X, from the axis (p, u), the radius r at p and its rate k along u:
+    (q, w, r, k, largest distance)."""
+    from scipy.optimize import least_squares
+    e1 = np.cross(u, [1.0, 0, 0] if abs(u[0]) < 0.9 else [0, 1.0, 0])
+    e1 /= np.linalg.norm(e1)
+    e2 = np.cross(u, e1)
+
+    def axis(x):
+        q = p + x[0] * e1 + x[1] * e2
+        w = u + x[2] * e1 + x[3] * e2
+        return q, w / np.linalg.norm(w)
+
+    def res(x):
+        q, w = axis(x)
+        D = X - q
+        t = D @ w
+        return (np.linalg.norm(D - np.outer(t, w), axis=1) - x[4] - x[5] * t) / np.sqrt(1 + x[5] ** 2)
+    s = least_squares(res, [0, 0, 0, 0, r, k])
+    q, w = axis(s.x)
+    return q, w, float(s.x[4]), float(s.x[5]), float(np.abs(s.fun).max())
+
+
+def _cone_dist(V, q, w, r, k):
+    """Distance of the points V to the cone (q, w, r, k) (r + k t at t along w from q), and their t."""
+    D = V - q
+    t = D @ w
+    return np.abs(np.linalg.norm(D - np.outer(t, w), axis=1) - r - k * t) / np.sqrt(1 + k * k), t
+
+
 def _fit_sphere(X, c, R):
     from scipy.optimize import least_squares
     s = least_squares(lambda x: np.linalg.norm(X - x[:3], axis=1) - x[3], [*c, R])
@@ -146,56 +176,96 @@ def fit_rods(mesh, tol, log=print, n_samples=30000, skip_bad=False):
         p0, p1 = np.asarray(s["p0"], float), np.asarray(s["p1"], float)
         L = float(np.linalg.norm(p1 - p0))
         u = (p1 - p0) / L
+        k0 = (float(s.get("r1", s["r"])) - float(s.get("r0", s["r"]))) / L     # the radius' rate along u
+        ra = float(s.get("r0", s["r"]))                                        # its value at p0
+        rbig = max(ra, ra + k0 * L)
         D = V - p0
         t = D @ u
         rad = np.linalg.norm(D - np.outer(t, u), axis=1)
         # the rod's own triangles: long (they run from one end circle to the other) with normals across the
-        # axis; their vertices lie on the cylinder exactly (sphere triangles are short)
+        # axis (a cone's tilt by its taper); their vertices lie on the surface exactly (sphere triangles are short)
         Fc = np.asarray(mesh.triangles_center) - p0
         Ft = Fc @ u
         Fd = np.linalg.norm(Fc - np.outer(Ft, u), axis=1)
         tv = (V[F] - p0) @ u
         span = tv.max(1) - tv.min(1)
-        fsel = (np.abs(FN @ u) < 0.05) & (span > 0.5 * L) & (Fd < 1.5 * s["r"]) & (Ft > 0) & (Ft < L)
+        fsel = (np.abs(FN @ u) < 0.05 + abs(k0)) & (span > 0.5 * L) & (Fd < 1.5 * rbig) & (Ft > 0) & (Ft < L)
         sel = np.zeros(len(V), bool)
         sel[F[fsel].ravel()] = True
-        if sel.sum() < 12:                  # a finer tessellation: the vertices near the cylinder
-            sel = (np.abs(rad - s["r"]) < max(ON_SURFACE * tol, 0.05 * s["r"])) & (t > -3 * s["r"]) \
-                & (t < L + 3 * s["r"])
+        if sel.sum() < 12:                  # a finer tessellation: the vertices near the surface
+            rl = ra + k0 * t
+            sel = (np.abs(rad - rl) < np.maximum(ON_SURFACE * tol, 0.05 * rl)) & (t > -3 * rbig) \
+                & (t < L + 3 * rbig)
         if sel.sum() < 12:
             log(f"  rods: {int(sel.sum())} vertices on a strut's surface")
             if skip_bad:
                 continue
             return None
-        X = V[sel]
-        q, w, r, err = _fit_cylinder(X, p0, u, float(s["r"]))
-        for _ in range(30):                 # vertices of a node sphere next to the rod's end circles: dropped
-            if err <= 1e-4 * tol:
-                break
-            D = X - q
-            f = np.abs(np.linalg.norm(D - np.outer(D @ w, w), axis=1) - r)
-            keep = f < max(min(0.5 * f.max(), 3 * np.median(f)), 1e-4 * tol)
-            if keep.sum() < 12:
-                break
-            X = X[keep]
-            q, w, r, err = _fit_cylinder(X, q, w, r)
+        X0 = V[sel]
+
+        def fit(cone, X):
+            """(q, w, r, k, err, X): the cylinder (k = 0) or cone through X; vertices of a node sphere next to
+            the rod's end circles dropped."""
+            def once(X, q, w, r, k):
+                if cone:
+                    return _fit_cone(X, q, w, r, k)
+                q, w, r, err = _fit_cylinder(X, q, w, r)
+                return q, w, r, 0.0, err
+            q, w, r, k, err = once(X, p0, u, ra if cone else float(s["r"]), k0 if cone else 0.0)
+            for _ in range(30):
+                if err <= 1e-4 * tol:
+                    break
+                f = _cone_dist(X, q, w, r, k)[0]
+                keep = f < max(min(0.5 * f.max(), 3 * np.median(f)), 1e-4 * tol)
+                if keep.sum() < 12:
+                    break
+                X = X[keep]
+                q, w, r, k, err = once(X, q, w, r, k)
+            return q, w, r, k, err, X
+        # a run whose radius changes along it is fitted as a cone first (the dropping of far vertices would
+        # otherwise narrow a cone's vertices to a ring that a cylinder fits); a cylinder that misses: a cone
+        tapered = abs(k0) * L > struts.TAPER * float(s["r"])
+        q, w, r, k, err, X = fit(tapered, X0)
+        if err > tol or (tapered and len(X) < 0.5 * len(X0)):
+            fc = fit(not tapered, X0)
+            if fc[4] <= tol and (err > tol or len(fc[5]) > len(X)):
+                q, w, r, k, err, X = fc
         if err > tol:
             log(f"  rods: a rod fits its vertices to {err:.4f} mm only (tol {tol:.4f})")
             if skip_bad:
                 continue
             return None
-        if w @ u < 0:
-            w = -w
-        D = V - q
-        t = D @ w
-        rad = np.linalg.norm(D - np.outer(t, w), axis=1)
+        if w @ u < 0:                       # the same cone with its axis turned: r + k t = r + (-k)(-t)
+            w, k = -w, -k
+        dd, t = _cone_dist(V, q, w, r, k)
         ts = t[sel]
-        tq = t[(np.abs(rad - r) < ON_SURFACE * tol) & (t > ts.min() - 2 * r) & (t < ts.max() + 2 * r)]
-        rods.append(dict(q=q, u=w, r=r, t0=float(tq.min()), t1=float(tq.max())))
-        D = V - q
-        t = D @ w
-        on |= (np.abs(np.linalg.norm(D - np.outer(t, w), axis=1) - r) < ON_SURFACE * tol) \
-            & (t >= tq.min() - tol) & (t <= tq.max() + tol)
+        surf = dd < ON_SURFACE * tol
+        # the rod's extent: from its medial run outward along its surface while consecutive
+        # vertices are under a radius apart (a finely meshed stretch near a node). Not farther: past a node the
+        # surface's extension meets the node sphere again (2.2 radii on) and a rod nearly in line beyond it
+        ta = np.sort(t[surf])
+        tp = sorted(float((pp - q) @ w) for pp in (p0, p1))   # the medial run: it stops near the node sphere
+        lo_, hi_ = tp
+        for sgn in (1, -1):
+            nxt = ta[ta > hi_] if sgn > 0 else ta[ta < lo_][::-1]
+            edge = hi_ if sgn > 0 else lo_
+            for n_, v in enumerate(nxt):
+                if abs(v - edge) >= (2 if n_ == 0 else 1) * rbig:   # the run's end lies within a radius or so
+                    break                                          # of the rod's end circle
+                edge = float(v)
+            if sgn > 0:
+                hi_ = edge
+            else:
+                lo_ = edge
+        within = ta[(ta >= lo_ - 1e-9) & (ta <= hi_ + 1e-9)]   # the ends: the outermost vertices reached
+        if len(within) < 2:
+            log("  rods: a rod has no surface vertices along its run")
+            if skip_bad:
+                continue
+            return None
+        tq = np.array([within.min(), within.max()])
+        rods.append(dict(q=q, u=w, r=r, k=k, t0=float(tq.min()), t1=float(tq.max())))
+        on |= (dd < ON_SURFACE * tol) & (t >= tq.min() - tol) & (t <= tq.max() + tol)
     if not rods:
         return None
     for x in rods:
@@ -204,11 +274,20 @@ def fit_rods(mesh, tol, log=print, n_samples=30000, skip_bad=False):
     return V, rods, on
 
 
+def _radius_at(x, p):
+    """A rod's radius at the point p of its axis (a tapered rod, k != 0: r + k t, t along u from q)."""
+    if not x.get("k"):
+        return float(x["r"])
+    return float(x["r"] + x["k"] * (np.asarray(p, float) - x["q"]) @ x["u"])
+
+
 def _assemble(V, rods, on, tol, log, t0, gap=NODE_GAP, rest_out=None):
     """Nodes, node spheres and the model (struts format) from fitted rods: each rod has r, its two end points
     (ends) and the outward directions there (out: from the rod past its end); an arc rod also its circle
-    (arc: centre, normal, radius)."""
-    rmean = float(np.mean([x["r"] for x in rods]))
+    (arc: centre, normal, radius); a tapered rod its rate k (radius r + k t at t along u from q)."""
+    # the reach of the node gap and sphere search: the largest end radius (rods of one radius: their radius; a
+    # thin end entering a sphere sized by a thick member stops farther from the node than its own radius)
+    rmean = max(_radius_at(x, e) for x in rods for e in x["ends"])
     # nodes: rod ends within NODE_GAP r of each other (union-find)
     ends = [(i, k, rods[i]["ends"][k]) for i in range(len(rods)) for k in (0, 1)]
     parent = list(range(len(ends)))
@@ -244,7 +323,7 @@ def _assemble(V, rods, on, tol, log, t0, gap=NODE_GAP, rest_out=None):
             c0 = struts._ls_point([(e, rods[i]["out"][k]) for i, k, e in members])
         else:                                           # a single rod end: the sphere centre lies on its axis
             i, k, e = members[0]
-            c0 = e + 0.5 * rods[i]["r"] * rods[i]["out"][k]
+            c0 = e + 0.5 * _radius_at(rods[i], e) * rods[i]["out"][k]
         # ends whose node already has its sphere (a rod that stopped short of it): joined to that node
         old = [j for j, nd in enumerate(nodes) if nd["sphere"] is not None
                and np.linalg.norm(c0 - nd["sphere"]["c"]) < nd["sphere"]["r"]]
@@ -259,7 +338,7 @@ def _assemble(V, rods, on, tol, log, t0, gap=NODE_GAP, rest_out=None):
             log(f"  rods: {int(near.sum())} vertices near a node at {np.round(c0, 3)}")
         if near.sum() >= 12:
             c, R, err = _fit_sphere(V[near], c0, 1.5 * rmean)
-            if err <= tol and R > MIN_SPHERE * max(rods[i]["r"] for i, _, _ in members):
+            if err <= tol and R > MIN_SPHERE * max(_radius_at(rods[i], e) for i, _, e in members):
                 sphere = dict(c=c, r=R)
                 rest[near] = False
                 rest &= np.abs(np.linalg.norm(V - c, axis=1) - R) > ON_SURFACE * tol   # its far side too
@@ -273,12 +352,15 @@ def _assemble(V, rods, on, tol, log, t0, gap=NODE_GAP, rest_out=None):
         log(f"  rods: {int(rest.sum())} vertices lie on no rod or node sphere (e.g. {np.round(far[0], 3)})")
         return None
     # radii: one value per class
-    classes, of = _classes([x["r"] for x in rods], 0.1 * tol)
+    cyl = [x["r"] for x in rods if not x.get("k")]
+    # radii within 0.01 tol share a class (fit noise: about 1e-6 mm); rods of distinct radii keep their own
+    classes, of = _classes(cyl, 0.01 * tol) if cyl else ([], None)
     for x in rods:
-        x["r"] = of(x["r"])
+        if not x.get("k"):
+            x["r"] = of(x["r"])
     sph = [nd["sphere"] for nd in nodes if nd["sphere"]]
     if sph:
-        sc, sof = _classes([s["r"] for s in sph], 0.1 * tol)
+        sc, sof = _classes([s["r"] for s in sph], 0.01 * tol)
         for s in sph:
             s["r"] = sof(s["r"])
     out = []
@@ -291,6 +373,9 @@ def _assemble(V, rods, on, tol, log, t0, gap=NODE_GAP, rest_out=None):
             else:
                 pts.append(x["ends"][k])                        # a free, flat end
         o = dict(p0=pts[0], p1=pts[1], r=x["r"], r0=x["r"], r1=x["r"], taper=False, spin=SPIN_ROD)
+        if x.get("k"):                                      # a cone: its radii at the two end points
+            o["r0"], o["r1"] = (round(_radius_at(x, pt), 6) for pt in pts)
+            o["r"], o["taper"] = 0.5 * (o["r0"] + o["r1"]), o["r0"] != o["r1"]
         if x.get("arc") is not None:                       # through the circle's point midway between the ends
             o["m"] = _arc_mid(x["arc"], pts[0], pts[1], x["ends"])
             # a bent rod stops halfway between a node sphere's centre and where its end disc would leave the sphere
@@ -306,7 +391,8 @@ def _assemble(V, rods, on, tol, log, t0, gap=NODE_GAP, rest_out=None):
             us = [_leaving(o, c) for o in out if np.allclose(o["p0"], c) or np.allclose(o["p1"], c)]
             nd["sphere"]["us"] = us
             nd["sphere"]["pole"], nd["sphere"]["seam"] = _orient(us)
-    log(f"  rods: {len(out)} rods, radii {', '.join('%g' % c for c in classes)}; {len(nodes)} nodes, "
+    nt = sum(bool(o["taper"]) for o in out)
+    log(f"  rods: {len(out)} rods{f' ({nt} tapered)' if nt else ''}, radii {', '.join('%g' % c for c in classes)}; {len(nodes)} nodes, "
         f"{len(sph)} sphere(s) r {', '.join('%g' % c for c in (sc if sph else []))} ({time.time() - t0:.1f}s)")
     return dict(segs=out, nodes=[], free=[], classes=classes, tubes=[], spheres=sph, fillet=None, joints=[])
 
@@ -385,29 +471,46 @@ def fit_bent(mesh, tol, log=print, n_samples=30000, hybrid=False):
     C, rr = P[ok] - 0.5 * d[ok][:, None] * N[ok], 0.5 * d[ok]
     if len(rr) < 100:
         return None
-    h, edges = np.histogram(rr, bins=200)
-    k = int(np.argmax(h))
-    r0 = float(np.median(rr[(rr >= edges[k]) & (rr <= edges[k + 1])]))
-    sel = np.abs(rr - r0) < 0.06 * r0
-    # rods meeting at a node: their runs are split there (the centre points of a node sphere, of a larger local
-    # radius, lie at its centre; rod centre points near them are dropped)
-    big = C[(rr > 1.2 * r0) & (rr < 3 * r0)]
-    if len(big):
-        sel &= cKDTree(big).query(C, distance_upper_bound=2.5 * r0)[0] > 2.5 * r0
-    Cs = C[sel]
     from scipy.sparse import coo_matrix
-    pr = cKDTree(Cs).query_pairs(0.5 * r0, output_type="ndarray")      # (1.5 r0 in a dok matrix: 4 GB)
-    n_c, lab = connected_components(coo_matrix((np.ones(len(pr)), (pr[:, 0], pr[:, 1])), shape=(len(Cs),) * 2),
-                                    directed=False)
     V = np.asarray(mesh.vertices, float)
     rods, on, grow = [], np.zeros(len(V), bool), []
-    for j in range(n_c):
-        X = Cs[lab == j]
-        if len(X) < 40:
+    # radius classes, most common first: the centre points within 6 % of the peak radius of those left. A hybrid
+    # takes one class (its base's curved faces give classes of their own)
+    left = np.ones(len(rr), bool)
+    runs = []
+    for _ in range(1 if hybrid else 16):
+        if left.sum() < 40:
+            break
+        h, edges = np.histogram(rr[left], bins=200)
+        k = int(np.argmax(h))
+        rk = rr[left]
+        r0 = float(np.median(rk[(rk >= edges[k]) & (rk <= edges[k + 1])]))
+        cls = left & (np.abs(rr - r0) < 0.06 * r0)
+        left &= ~cls
+        if cls.sum() < max(40, 0.01 * len(rr)):
             continue
+        sel = cls.copy()
+        # rods meeting at a node: their runs are split there (the centre points of a node sphere, of a larger
+        # local radius, lie at its centre; rod centre points near them are dropped)
+        big = C[(rr > 1.2 * r0) & (rr < 3 * r0)]
+        if len(big):
+            sel &= cKDTree(big).query(C, distance_upper_bound=2.5 * r0)[0] > 2.5 * r0
+        Cs = C[sel]
+        if len(Cs) < 40:
+            continue
+        pr = cKDTree(Cs).query_pairs(0.5 * r0, output_type="ndarray")      # (1.5 r0 in a dok matrix: 4 GB)
+        n_c, lab = connected_components(coo_matrix((np.ones(len(pr)), (pr[:, 0], pr[:, 1])),
+                                                   shape=(len(Cs),) * 2), directed=False)
+        for j in range(n_c):
+            X = Cs[lab == j]
+            if len(X) >= 40:
+                runs.append((X, r0))
+    for X, r0 in runs:
         mu = X.mean(0)
         _, _, Vt = np.linalg.svd(X - mu, full_matrices=False)
         Q = X - mu
+        if not hybrid and np.ptp(Q @ Vt[0]) < 2 * r0:   # the centre points of a node sphere (a blob), or a stub
+            continue
         if np.linalg.norm(Q - np.outer(Q @ Vt[0], Vt[0]), axis=1).max() < 0.15 * r0:
             if hybrid:
                 continue
@@ -503,7 +606,15 @@ def _reads_back(shape):
     try:
         shape.exportStep(path)
         v = cq.importers.importStep(path).val()
-        return v.isValid() and abs(v.Volume() - shape.Volume()) < 1e-7 * abs(shape.Volume())
+        if not v.isValid():
+            return False
+        if abs(v.Volume() - shape.Volume()) < 1e-7 * abs(shape.Volume()):
+            return True
+        # the fixed-order volume (Volume()) can differ by more on cones meeting spheres (3e-7, the same solid):
+        # the adaptive volumes decide
+        from to2cad.core import mass_props
+        v0 = mass_props(shape)[0]
+        return abs(mass_props(v)[0] - v0) < 1e-7 * abs(v0)
     except Exception:
         return False
     finally:
