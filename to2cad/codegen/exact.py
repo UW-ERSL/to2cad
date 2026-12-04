@@ -62,7 +62,8 @@ def _lit(v, exact=True):
 
 # ----------------------------------------------------------------------------- verification
 def verify(script, ref_shape, tol, timeout=900):
-    """Run the script in a fresh interpreter and compare its solid with ref_shape.
+    """Run the script (to2cad.scriptrun: in this process, or in a fresh interpreter if it fails there) and compare
+    its solid with ref_shape.
     Returns (ok, message)."""
     import cadquery as cq
     import trimesh
@@ -71,13 +72,10 @@ def verify(script, ref_shape, tol, timeout=900):
     py, out = os.path.join(d, "part.py"), os.path.join(d, "part.step")
     with open(py, "w") as fh:
         fh.write(script)
-    try:
-        r = subprocess.run([sys.executable, py, out], capture_output=True, text=True, timeout=timeout)
-    except subprocess.TimeoutExpired:
-        return False, "script timed out"
-    if r.returncode != 0 or not os.path.exists(out):
-        tail = (r.stderr or r.stdout).strip().splitlines()[-1:] or ["no output"]
-        return False, "script failed: " + tail[0][:200]
+    from to2cad.scriptrun import run
+    ok, _, err = run(py, out, timeout=timeout)
+    if not ok:
+        return False, err if err == "script timed out" else "script failed: " + err
     s = cq.importers.importStep(out).val()
     BH.clean_mesh(s)
     if not s.isValid():

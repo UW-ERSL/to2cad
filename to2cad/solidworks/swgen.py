@@ -2446,8 +2446,6 @@ def verify_with_standin(script, ref_shape, tol, cut_reversed=True, boss_reversed
     not SolidWorks itself. dims=False: a script without dimensioned sketches (rod frames). Returns
     (ok, message)."""
     import os
-    import subprocess
-    import sys
     import tempfile
     import cadquery as cq
     from to2cad.codegen.exact import _max_distance
@@ -2456,15 +2454,14 @@ def verify_with_standin(script, ref_shape, tol, cut_reversed=True, boss_reversed
     with open(py, "w") as fh:
         fh.write(script)
     here = os.path.dirname(os.path.abspath(__file__))           # to2cad/solidworks
-    env = dict(os.environ, PYTHONPATH=os.pathsep.join([os.path.join(here, "mock"),
-                                                    os.path.dirname(os.path.dirname(here))]),
-               SWMOCK_CUT_REVERSED="1" if cut_reversed else "0",
+    env = dict(SWMOCK_CUT_REVERSED="1" if cut_reversed else "0",
                SWMOCK_BOSS_REVERSED="1" if boss_reversed else "0",
                SWMOCK_EDGE_SIGHT="1")   # SelectByID2 picks the first edge along the line of sight, as SolidWorks
-    r = subprocess.run([sys.executable, py, out], capture_output=True, text=True, timeout=timeout, env=env)
-    if r.returncode != 0 or not os.path.exists(out):
-        tail = (r.stderr or r.stdout).strip().splitlines()[-1:] or ["no output"]
-        return False, "stand-in run failed: " + tail[0][:200]
+    from to2cad.scriptrun import run
+    ok, stdout, err = run(py, out, env=env, paths=[os.path.join(here, "mock"), os.path.dirname(os.path.dirname(here))],
+                          timeout=timeout)
+    if not ok:
+        return False, "stand-in run failed: " + err
     import json
     import re
     # the stand-in's exact copy of its body (BREP); its STEP can read back without a node sphere whose seam
@@ -2474,8 +2471,8 @@ def verify_with_standin(script, ref_shape, tol, cut_reversed=True, boss_reversed
     if not dims:
         dist = max(_max_distance(ref_shape, s, tol), _max_distance(s, ref_shape, tol))
         return dv < 1e-4 and dist < 0.5 * tol, f"API stand-in: volume {100 * dv:.4f} %, max distance {dist:.4f} mm"
-    m = re.search(r"dimensions: (\d+) added(, (\d+) failed)?", r.stdout)
-    m2 = re.search(r"relations: (\d+) added(, (\d+) failed)?", r.stdout)
+    m = re.search(r"dimensions: (\d+) added(, (\d+) failed)?", stdout)
+    m2 = re.search(r"relations: (\d+) added(, (\d+) failed)?", stdout)
     if m is None or m.group(3) or m2 is None or m2.group(3):
         return False, ("dimensions or relations failed on the API stand-in: "
                        + (m.group(0) if m else "no report") + "; " + (m2.group(0) if m2 else "no report"))
