@@ -147,6 +147,16 @@ def run(path, o: Options, log=None, mesh=None):
             res = None
         if res is not None:
             mode = "exact"
+    if res is None and mode in ("auto", "exact") and o.rods:       # bars: straight members of rectangular section
+        from to2cad.exact import bars
+        try:
+            with stage("bars"):
+                res = bars.reconstruct(mesh, tol, log=log)
+        except Exception as e:
+            log(f"  bars: failed ({type(e).__name__}: {e})")
+            res = None
+        if res is not None:
+            mode = "exact"
     if res is None and mode in ("auto", "exact") and o.heightfield:   # a plate between four flat sides
         from to2cad.exact import heightfield
         try:

@@ -189,7 +189,7 @@ DEFERRED = ['dome_struts', 'dome_arches', 'plate_struts_dome', 'plate_arches_dom
 def times(rows):
     """Mean seconds per stage of each generator, over its cases with stage times; the stages in their usual order,
     the largest share of the time marked."""
-    order = ['load', 'wires', 'ellipsoids', 'rods', 'heightfield', 'symmetry', 'prism', 'oblique', 'revolve',
+    order = ['load', 'wires', 'ellipsoids', 'rods', 'bars', 'heightfield', 'symmetry', 'prism', 'oblique', 'revolve',
              'revolve+cuts', 'freeform', 'hybrid', 'general', 'heal+mesh', 'check', 'volume', 'readback', 'CQ script',
              'SW script']
     by = defaultdict(list)

@@ -547,6 +547,47 @@ def attach(segs, free, tubes, spheres, nodes, log=print):
     return left
 
 
+def bar_solid(p0, p1, sec):
+    """A bar of the section sec (kind rect: w across x, h across axis x x) from p0 to p1."""
+    import cadquery as cq
+    p0, p1 = np.asarray(p0, float), np.asarray(p1, float)
+    d = p1 - p0
+    L = float(np.linalg.norm(d))
+    u = d / L
+    x = np.asarray(sec["x"], float)
+    x = x - (x @ u) * u
+    x /= np.linalg.norm(x)
+    loc = cq.Location(cq.Plane(origin=cq.Vector(*p0), xDir=cq.Vector(*x), normal=cq.Vector(*u)))
+    w, h = float(sec["w"]), float(sec["h"])
+    return cq.Solid.makeBox(w, h, L, cq.Vector(-w / 2, -h / 2, 0)).moved(loc)
+
+
+def bent_bar_frame(s):
+    """A bent bar's revolve: (rectangle corners at its start, axis point, axis direction, angle in degrees). The
+    arc a -> m -> b (trimmed); the rectangle's width w lies across the arc's plane, its height h along the radius;
+    turning it by the angle about the axis (right hand) sweeps it from a through m to b."""
+    a, m, b = bent_points(s)
+    u, v = m - a, b - a
+    wv = np.cross(u, v)
+    c = a + (np.cross(wv, u) * (v @ v) + np.cross(v, wv) * (u @ u)) / (2 * (wv @ wv))
+    rho = float(np.linalg.norm(a - c))
+    e0 = (a - c) / rho
+    ax = np.cross(a - c, m - c)
+    ax /= np.linalg.norm(ax)
+    ang = 2.0 * float(np.degrees(np.arctan2(np.linalg.norm(np.cross(a - c, m - c)), (a - c) @ (m - c))))
+    w, h = float(s["sec"]["w"]), float(s["sec"]["h"])
+    corners = [c + (rho + sh * 0.5 * h) * e0 + sw * 0.5 * w * ax for sw, sh in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    return corners, c, ax, ang
+
+
+def bent_bar_solid(s):
+    """A bar of rectangular section bent along the arc p0 -> m -> p1: its rectangle revolved about the arc's axis."""
+    import cadquery as cq
+    corners, c, ax, ang = bent_bar_frame(s)
+    face = cq.Face.makeFromWires(cq.Wire.makePolygon([cq.Vector(*map(float, p)) for p in corners], close=True))
+    return cq.Solid.revolve(face, ang, cq.Vector(*map(float, c)), cq.Vector(*map(float, c + ax)))
+
+
 def _parts(res):
     """CadQuery solids per stage: struts (cylinders, cones), joint spheres, knobs, tubes (outer - inner)."""
     import cadquery as cq
@@ -557,8 +598,12 @@ def _parts(res):
         L = float(np.linalg.norm(d))
         if L < 1e-6:
             continue
-        if s.get("m") is not None:                # a bent rod: a circle swept along the arc through m
+        if s.get("m") is not None and s.get("sec") is not None:   # a bent bar: its rectangle revolved
+            struts_.append(bent_bar_solid(s))
+        elif s.get("m") is not None:              # a bent rod: a circle swept along the arc through m
             struts_.append(_arc_rod(s))
+        elif s.get("sec") is not None:            # a bar
+            struts_.append(bar_solid(s["p0"], s["p1"], s["sec"]))
         elif s.get("taper") and abs(s["r0"] - s["r1"]) > 1e-9:   # seam turned as a cylinder's
             co = cq.Solid.makeCone(float(s["r0"]), float(s["r1"]), L, V(s["p0"]), V(d / L))
             struts_.append(co.rotate(V(s["p0"]), V(s["p1"]), float(s["spin"])) if s.get("spin") else co)
@@ -818,7 +863,40 @@ def solidworks_code(res, name):
     stages = _stage_volumes(res)
     cyl = [dict(p0=[float(v) for v in s["p0"]], p1=[float(v) for v in s["p1"]], r=float(s["r"]),
                 **({} if s.get("m") is None else dict(m=[float(v) for v in s["m"]])))
-           for s in map(_trimmed, res["segs"]) if not (s.get("taper") and s["r0"] != s["r1"])]
+           for s in map(_trimmed, res["segs"]) if not (s.get("taper") and s["r0"] != s["r1"]) and s.get("sec") is None]
+    bent_bars = []
+    for s in res["segs"]:
+        if s.get("sec") is None or s.get("m") is None:
+            continue
+        corners, c, ax, ang = bent_bar_frame(s)
+        a, m, b = bent_points(s)
+        e0 = (corners[0] + corners[2]) / 2 - c          # the start's radial direction
+        e0 /= np.linalg.norm(e0)
+        # the same rectangle at the arc's middle (turned half the angle about the axis), for a mid-plane revolve
+        th = np.radians(0.5 * ang)
+        rot = lambda p: c + np.cos(th) * (p - c) + np.sin(th) * np.cross(ax, p - c) + \
+            (1 - np.cos(th)) * ((p - c) @ ax) * ax
+        cm = [rot(p) for p in corners]
+        tg = np.cross(ax, m - c)
+        tg /= np.linalg.norm(tg)
+        bent_bars.append(dict(m=[float(v) for v in m], t=[float(v) for v in m + tg], corners=[[float(v) for v in p] for p in cm],
+                              axis=[[float(v) for v in c - 5 * ax], [float(v) for v in c + 5 * ax]],
+                              angle=float(np.radians(ang)), w=float(s["sec"]["w"]), h=float(s["sec"]["h"])))
+    bars = []
+    for s in res["segs"]:
+        if s.get("sec") is None or s.get("m") is not None:
+            continue
+        p0, p1 = np.asarray(s["p0"], float), np.asarray(s["p1"], float)
+        u = (p1 - p0) / np.linalg.norm(p1 - p0)
+        x = np.asarray(s["sec"]["x"], float)
+        x = x - (x @ u) * u
+        x /= np.linalg.norm(x)
+        y = np.cross(u, x)
+        w, h = float(s["sec"]["w"]), float(s["sec"]["h"])
+        corners = [(sx * 0.5 * w, sy * 0.5 * h) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+        bars.append(dict(p0=[float(v) for v in p0], p1=[float(v) for v in p1], w=w, h=h,
+                         c0=[[float(v) for v in p0 + a * x + b * y] for a, b in corners],
+                         c1=[[float(v) for v in p1 + a * x + b * y] for a, b in corners]))
     cones = [dict(p0=[float(v) for v in s["p0"]], p1=[float(v) for v in s["p1"]], r0=float(s["r0"]),
                   r1=float(s["r1"])) for s in res["segs"] if s.get("taper") and s["r0"] != s["r1"]]
     knobs = [dict(c=[float(v) for v in k["c"]], r=float(k["r"])) for k in res["spheres"]]
@@ -831,14 +909,16 @@ def solidworks_code(res, name):
             raise ValueError("struts: a tube axis is not along a coordinate axis")
         tubes.append(dict(c=[float(v) for v in t["c"]], axis=ax, ro=float(t["ro"]), ri=float(t["ri"]),
                           h=float(t["h"])))
-    data = dict(struts=cyl, cones=cones, joints=joints, knobs=knobs, tubes=tubes, stages=stages,
+    data = dict(struts=cyl, cones=cones, bars=bars, bent_bars=bent_bars, joints=joints, knobs=knobs, tubes=tubes, stages=stages,
                 classes=[float(c) for c in res["classes"]])
     head = (f'"""{name}: truss of {len(cyl) + len(cones)} round struts ({len(cones)} tapered; radii '
-            f'{min(s["r"] for s in res["segs"]):g}..{max(s["r"] for s in res["segs"]):g}), {len(joints)} joint sphere(s), {len(knobs)} knob(s), '
-            f'{len(tubes)} tube(s).\n'
+            f'{min(s["r"] for s in res["segs"]):g}..{max(s["r"] for s in res["segs"]):g}), {len(bars) + len(bent_bars)} bar(s) of rectangular section ({len(bent_bars)} bent), '
+            f'{len(joints)} joint sphere(s), {len(knobs)} knob(s), {len(tubes)} tube(s).\n'
             "SolidWorks script (pywin32), generated by to2cad (struts). Joint fillets are not made (open item).\n"
             "Stages: struts (3D sketch line + circular-profile sweep; tapered: loft between circles on planes\n"
-            "normal to the line), joint spheres at strut ends (revolve), knobs (revolve), tubes (extrude), bores (cut); each stage's volume is checked\n"
+            "normal to the line; bars: loft between rectangles on planes normal to the line; bent bars: the rectangle\n"
+            "revolved about the arc's axis, mid-plane), joint spheres at\n"
+            "strut ends (revolve), knobs (revolve), tubes (extrude), bores (cut); each stage's volume is checked\n"
             'against the CadQuery model."""\n')
     return head + "DATA_JSON = r'''" + json.dumps(data) + "'''\n" + _SW_STRUTS
 
@@ -1102,6 +1182,118 @@ class SW:
         self.delete(*secs, *planes, sk)
         return False
 
+    def bar(self, c, k):
+        """Bar of rectangular section: planes normal to its line at the ends (as a tapered strut's), on each the
+        rectangle through the bar's four corners there (drawn in the same order at both ends), a loft from one
+        to the other along the line; the loft's volume must be the bar's (a loft that joined the corners out of
+        order would be twisted, and smaller); else everything is made again from the other end."""
+        for cc in (c, dict(c, p0=c["p1"], p1=c["p0"], c0=c["c1"], c1=c["c0"])):
+            if self.bar_once(cc, k):
+                return True
+        raise RuntimeError(f"bar {k}: no loft")
+
+    def bar_once(self, c, k):
+        sk, ln = self.line3d(c["p0"], c["p1"])
+        sk.Name = f"Bar {k} line"
+        secs, planes = [], []
+        for end, pt, corners in ((0, call0(ln, "GetStartPoint2"), c["c0"]), (1, call0(ln, "GetEndPoint2"), c["c1"])):
+            self.model.ClearSelection2(True)
+            sd0 = call0(self.model.SelectionManager, "CreateSelectData")
+            sd0.Mark = 0
+            sd1 = call0(self.model.SelectionManager, "CreateSelectData")
+            sd1.Mark = 1
+            ln.Select4(False, sd0)
+            pt.Select4(True, sd1)
+            if self.fm.InsertRefPlane(2, 0, 4, 0, 0, 0) is None:
+                raise RuntimeError(f"bar {k}: no plane at end {end}")
+            pl = self.last()
+            pl.Name = f"Bar {k} end {end}"
+            planes.append(pl)
+            sm, s_, T = self.open_sketch(pl)
+            q = [to_sk(T, p) for p in corners]
+            sm.AddToDB = True
+            # a line needs another entity in the sketch first (SolidWorks 2025): a small circle at the centre,
+            # made construction geometry afterwards (lofts leave it out)
+            helper = sm.CreateCircleByRadius(sum(p[0] for p in q) / 4, sum(p[1] for p in q) / 4, 0.0, 0.1 * MM)
+            for i in range(4):
+                a, b = q[i], q[(i + 1) % 4]
+                if sm.CreateLine(a[0], a[1], 0.0, b[0], b[1], 0.0) is None:
+                    raise RuntimeError(f"bar {k}: no rectangle side {i + 1} at end {end}")
+            if helper is not None:
+                helper.ConstructionGeometry = True
+            sm.AddToDB = False
+            sm.InsertSketch(True)
+            secs.append(self.last())
+        v0 = self.volume()
+        L = math.sqrt(sum((b - a) ** 2 for a, b in zip(c["p0"], c["p1"])))
+        for label, centerline in (("along its line", True), ("between the end rectangles", False)):
+            self.model.ClearSelection2(True)
+            secs[0].Select2(False, 1)
+            secs[1].Select2(True, 1)
+            if centerline:
+                sk.Select2(True, 4)
+            f = self.fm.InsertProtrusionBlend2(False, True, False, 1.0, 0, 0, 1.0, 1.0, True, True, False, 0.0, 0.0,
+                                               0, True, True, True, 0)
+            # the first bar: its volume must be w h L; later bars overlap the body at the nodes: only grow it
+            dv = self.volume() - v0
+            if f is not None and dv > 0 and (v0 > 0 or abs(dv - c["w"] * c["h"] * L) <= 1e-4 * c["w"] * c["h"] * L):
+                f.Name = f"Bar {k}"
+                if not centerline:
+                    print(f"  bar {k}: loft {label}")
+                return True
+            if f is None:
+                print(f"  bar {k}: no loft {label}")
+            self.delete(f)
+        self.delete(*secs, *planes, sk)
+        return False
+
+    def bent_bar(self, c, k):
+        """Bent bar: a plane normal to the arc at its middle (through a short 3D line along the tangent there; the
+        plane holds the arc's axis), on it the bar's rectangle and a centerline on the axis, revolved mid-plane
+        through the arc's angle (no direction to choose)."""
+        sk, ln = self.line3d(c["m"], c["t"])
+        sk.Name = f"Bar {k} tangent"
+        self.model.ClearSelection2(True)
+        sd0 = call0(self.model.SelectionManager, "CreateSelectData")
+        sd0.Mark = 0
+        sd1 = call0(self.model.SelectionManager, "CreateSelectData")
+        sd1.Mark = 1
+        ln.Select4(False, sd0)
+        call0(ln, "GetStartPoint2").Select4(True, sd1)
+        if self.fm.InsertRefPlane(2, 0, 4, 0, 0, 0) is None:
+            raise RuntimeError(f"bar {k}: no plane at the arc's middle")
+        pl = self.last()
+        pl.Name = f"Bar {k} middle"
+        sm, s_, T = self.open_sketch(pl)
+        q = [to_sk(T, p) for p in c["corners"]]
+        a0, a1 = (to_sk(T, p) for p in c["axis"])
+        sm.AddToDB = True
+        cl = sm.CreateCenterLine(a0[0], a0[1], 0.0, a1[0], a1[1], 0.0)
+        for i in range(4):
+            a, b = q[i], q[(i + 1) % 4]
+            if sm.CreateLine(a[0], a[1], 0.0, b[0], b[1], 0.0) is None:
+                raise RuntimeError(f"bar {k}: no rectangle side {i + 1}")
+        sm.AddToDB = False
+        sm.InsertSketch(True)
+        prof = self.last()
+        prof.Name = f"Bar {k} section"
+        v0 = self.volume()
+        for mark in (None, 4, 16):
+            self.model.ClearSelection2(True)
+            prof.Select2(False, 0)
+            if mark is not None and cl is not None:
+                sd = call0(self.model.SelectionManager, "CreateSelectData")
+                sd.Mark = mark
+                cl.Select4(True, sd)
+            # mid-plane (end condition 6, swEndCondMidPlane) through the arc's angle
+            f = self.fm.FeatureRevolve2(True, True, False, False, False, False, 6, 0, c["angle"], 0.0,
+                                        False, False, 0.0, 0.0, 0, 0.0, 0.0, True, True, True)
+            if f is not None and self.volume() > v0:
+                f.Name = f"Bar {k}"
+                return
+            self.delete(f)
+        raise RuntimeError(f"bar {k}: no revolve")
+
     def knob(self, kb, k, label="Knob"):
         """Sphere: on the plane parallel to the Front Plane through its centre, a half circle closed by its
         diameter and a centerline on the diameter, revolved 360 degrees."""
@@ -1224,7 +1416,7 @@ def check(sw, stage, expected):
 def build():
     sw = SW()
     st = dict(DATA["stages"])
-    n = len(DATA["struts"]) + len(DATA["cones"])
+    n = len(DATA["struts"]) + len(DATA["cones"]) + len(DATA.get("bars", [])) + len(DATA.get("bent_bars", []))
     print(f"connected to SolidWorks; {n} struts, {len(DATA['knobs'])} knobs, {len(DATA['tubes'])} tubes")
     failed = []
 
@@ -1242,6 +1434,12 @@ def build():
     for c in DATA["cones"]:
         k += 1
         attempt(f"strut {k} (tapered)", sw.cone, c, k)
+    for c in DATA.get("bars", []):
+        k += 1
+        attempt(f"bar {k}", sw.bar, c, k)
+    for c in DATA.get("bent_bars", []):
+        k += 1
+        attempt(f"bar {k} (bent)", sw.bent_bar, c, k)
     check(sw, "struts", st["struts"])
     for j, kb in enumerate(DATA.get("joints", []), 1):
         attempt(f"joint {j}", sw.knob, kb, j, "Joint")
@@ -1290,6 +1488,15 @@ if __name__ == "__main__":
 '''
 
 
+def _bent_bar_data(s):
+    """A bent bar's revolve for the scripts: its rectangle's corners, the axis (point, direction), the angle."""
+    if s.get("m") is None or s.get("sec") is None:
+        return {}
+    corners, c, ax, ang = bent_bar_frame(s)
+    return dict(corners=[[float(v) for v in p] for p in corners], axis_c=[float(v) for v in c],
+                axis=[float(v) for v in ax], angle=float(ang))
+
+
 def cadquery_code(res, name):
     """CadQuery script of the strut model (no joint fillets): one fused solid, exported as STEP."""
     import json
@@ -1297,7 +1504,9 @@ def cadquery_code(res, name):
     data = dict(segs=[dict(p0=[float(v) for v in s["p0"]], p1=[float(v) for v in s["p1"]], r=float(s["r"]),
                            r0=float(s.get("r0", s["r"])), r1=float(s.get("r1", s["r"])),
                            taper=bool(s.get("taper") and s["r0"] != s["r1"]), spin=float(s.get("spin", 0.0)),
-                           **({} if s.get("m") is None else dict(m=[float(v) for v in s["m"]])))
+                           **({} if s.get("m") is None else dict(m=[float(v) for v in s["m"]])),
+                           **({} if s.get("sec") is None else dict(sec=s["sec"])),
+                           **_bent_bar_data(s))
                       for s in res["segs"]],
                 spheres=[dict(c=[float(v) for v in k["c"]], r=float(k["r"]), spin=float(k.get("spin", 0.0)),
                               **({} if k.get("pole") is None else
@@ -1323,13 +1532,23 @@ def build():
     for s in DATA["segs"]:
         d = V(s["p1"]) - V(s["p0"])
         L = d.Length
-        if s.get("m"):                  # a bent rod: its circle swept along the arc p0 -> m -> p1
+        if s.get("m") and s.get("sec"):  # a bent bar: its rectangle (at p0) revolved about the arc's axis
+            face = cq.Face.makeFromWires(cq.Wire.makePolygon([V(p) for p in s["corners"]], close=True))
+            parts.append(cq.Solid.revolve(face, s["angle"], V(s["axis_c"]), V(s["axis_c"]) + V(s["axis"])))
+        elif s.get("m"):                # a bent rod: its circle swept along the arc p0 -> m -> p1
             e = cq.Edge.makeThreePointArc(V(s["p0"]), V(s["m"]), V(s["p1"]))
             t = e.tangentAt(0)
             prof = cq.Wire.makeCircle(s["r"], V(s["p0"]), t)
             if s.get("spin"):
                 prof = prof.rotate(V(s["p0"]), V(s["p0"]) + t, s["spin"])
             parts.append(cq.Solid.sweep(prof, [], cq.Wire.assembleEdges([e]), isFrenet=True))
+        elif s.get("sec"):              # a bar: a w x h box along p0 -> p1, its width across x
+            u = d.normalized()
+            x = V(s["sec"]["x"])
+            x = (x - u * x.dot(u)).normalized()
+            w, h = s["sec"]["w"], s["sec"]["h"]
+            loc = cq.Location(cq.Plane(origin=V(s["p0"]), xDir=x, normal=u))
+            parts.append(cq.Solid.makeBox(w, h, L, cq.Vector(-w / 2, -h / 2, 0)).moved(loc))
         elif s["taper"]:
             c = cq.Solid.makeCone(s["r0"], s["r1"], L, V(s["p0"]), d.normalized())
             parts.append(c.rotate(V(s["p0"]), V(s["p1"]), s["spin"]) if s.get("spin") else c)

@@ -373,6 +373,8 @@ def _assemble(V, rods, on, tol, log, t0, gap=NODE_GAP, rest_out=None):
             else:
                 pts.append(x["ends"][k])                        # a free, flat end
         o = dict(p0=pts[0], p1=pts[1], r=x["r"], r0=x["r"], r1=x["r"], taper=False, spin=SPIN_ROD)
+        if x.get("sec") is not None:                        # a bar (to2cad.exact.bars): its section
+            o["sec"] = x["sec"]
         if x.get("k"):                                      # a cone: its radii at the two end points
             o["r0"], o["r1"] = (round(_radius_at(x, pt), 6) for pt in pts)
             o["r"], o["taper"] = 0.5 * (o["r0"] + o["r1"]), o["r0"] != o["r1"]

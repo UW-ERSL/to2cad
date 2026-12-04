@@ -1267,7 +1267,13 @@ class FeatureManager:
                 len(w.Edges()) == 1 and w.Edges()[0].geomType() == "CIRCLE" for w in profs) and all(
                 min((w.Edges()[0].arcCenter() - q).Length for q in (ce[0].startPoint(), ce[0].endPoint())) < 1e-6
                 for w in profs)
-            body = (_cone(profs) if straight else None) or cq.Solid.sweep_multi(profs, cl[0], True, False)
+            # two equal polygons (a bar's rectangles) along the straight line through their centres: the ruled loft
+            poly = ce and len(ce) == 1 and ce[0].geomType() == "LINE" and len(profs) == 2 and all(
+                all(e.geomType() == "LINE" for e in w.Edges()) for w in profs) and \
+                len(profs[0].Edges()) == len(profs[1].Edges()) and all(
+                min((w.Center() - q).Length for q in (ce[0].startPoint(), ce[0].endPoint())) < 1e-6 for w in profs)
+            body = (_cone(profs) if straight else None) or (cq.Solid.makeLoft(profs, True) if poly else None) \
+                or cq.Solid.sweep_multi(profs, cl[0], True, False)
         else:                                # straight loft between the sections
             body = (_cone(profs) or cq.Solid.makeLoft(profs, True)) if len(profs) == 2 else \
                 cq.Solid.makeLoft(profs, False)     # through more than two sections: smooth (heightfield)
@@ -1488,6 +1494,8 @@ class FeatureManager:
         sph = _sphere(es, P(a), P(b)) if abs(a1 - 2 * math.pi) < 1e-9 else None
         for _, w, holes in outers:                  # one region at a time (coincident faces)
             part = sph or cq.Solid.revolve(cq.Face.makeFromWires(w, holes), math.degrees(a1), P(a), P(b))
+            if sph is None and t1 == 6:              # mid-plane (swEndCondMidPlane): half the angle each side
+                part = part.rotate(P(a), P(b), -0.5 * math.degrees(a1))
             if body is None:
                 body = part
             elif sph is not None and not cut:
