@@ -474,16 +474,21 @@ def g_arcs_radii(rng):
 
 
 def arc_bar(a, m, b, w, h):
-    """A bar of w x h rectangular section swept along the arc a, m, b; the side h lies in the arc's plane."""
-    e = cq.Edge.makeThreePointArc(cq.Vector(*a), cq.Vector(*m), cq.Vector(*b))
-    t = np.array(e.tangentAt(0).toTuple())
-    nrm = np.cross(np.asarray(m, float) - np.asarray(a, float), np.asarray(b, float) - np.asarray(a, float))
-    nrm /= np.linalg.norm(nrm)                                 # the arc plane's normal
-    v = np.cross(nrm, t)                                       # in the plane, across the bar
-    a = np.asarray(a, float)
-    pts = [a + sw * w / 2 * nrm + sh * h / 2 * v for sw, sh in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
-    prof = cq.Wire.makePolygon([cq.Vector(*p) for p in pts], close=True)
-    return cq.Solid.sweep(prof, [], cq.Wire.assembleEdges([e]), isFrenet=True)
+    """A bar of w x h rectangular section along the arc a, m, b; the side h lies in the arc's plane: the rectangle
+    at a revolved about the arc's axis (exact faces: planes and cylinders; a swept rectangle read back from STEP
+    with another volume, arcs_bars_003)."""
+    a, m, b = (np.asarray(p, float) for p in (a, m, b))
+    u, v = m - a, b - a
+    wv = np.cross(u, v)
+    c = a + (np.cross(wv, u) * (v @ v) + np.cross(v, wv) * (u @ u)) / (2 * (wv @ wv))
+    rho = float(np.linalg.norm(a - c))
+    e0 = (a - c) / rho
+    ax = np.cross(a - c, m - c)
+    ax /= np.linalg.norm(ax)                                   # the arc plane's normal, turning a towards m
+    ang = 2.0 * math.degrees(math.atan2(np.linalg.norm(np.cross(a - c, m - c)), (a - c) @ (m - c)))
+    pts = [c + (rho + sh * h / 2) * e0 + sw * w / 2 * ax for sw, sh in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    face = cq.Face.makeFromWires(cq.Wire.makePolygon([cq.Vector(*p) for p in pts], close=True))
+    return cq.Solid.revolve(face, ang, cq.Vector(*c), cq.Vector(*(c + ax)))
 
 
 def g_arcs_bars(rng):
