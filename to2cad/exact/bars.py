@@ -217,10 +217,14 @@ def _concentric(Q, tol, seed=0):
         return None
     _, c, r1, r2 = best
     ri, ro = min(r1, r2), max(r1, r2)
-    for _ in range(4):
+    lim = 2 * band
+    for it in range(6):
         d = np.linalg.norm(Q - c, axis=1)
-        inner = np.abs(d - ri) < 2 * band
-        outer = np.abs(d - ro) < 2 * band
+        if it >= 4:                                  # last passes: within 20 x the median residual (points of
+            f = np.minimum(np.abs(d - ri), np.abs(d - ro))      # a sphere cut that lie in the band dropped)
+            lim = max(20 * float(np.median(f[f < lim])), 1e-6)
+        inner = np.abs(d - ri) < lim
+        outer = np.abs(d - ro) < lim
         keep = inner | outer
         if inner.sum() < 6 or outer.sum() < 6:
             return None
@@ -232,7 +236,7 @@ def _concentric(Q, tol, seed=0):
         c, ri, ro = sl.x[:2], float(sl.x[2]), float(sl.x[3])
     d = np.linalg.norm(Q - c, axis=1)
     f = np.minimum(np.abs(d - ri), np.abs(d - ro))
-    keep = f < 2 * band
+    keep = f < lim
     return c, ri, ro, float(f[keep].max()), keep
 
 

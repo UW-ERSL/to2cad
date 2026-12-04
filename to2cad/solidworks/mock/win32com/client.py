@@ -959,8 +959,12 @@ def _cone(profs):
         return None
     ra, rb = a.radius(), b.radius()
     if abs(ra - rb) < 1e-12:
-        return cq.Solid.makeCylinder(ra, h, cq.Vector(*ca), cq.Vector(*(d / h)))
-    return cq.Solid.makeCone(ra, rb, h, cq.Vector(*ca), cq.Vector(*(d / h)))
+        s = cq.Solid.makeCylinder(ra, h, cq.Vector(*ca), cq.Vector(*(d / h)))
+    else:
+        s = cq.Solid.makeCone(ra, rb, h, cq.Vector(*ca), cq.Vector(*(d / h)))
+    # the seam turned off the node spheres' (as the circular-profile sweeps: the same solid; OCC's fuse of a node
+    # sphere with a cone whose seam met the sphere's lost the frame: rodframe_055)
+    return s.rotate(cq.Vector(*ca), cq.Vector(*cb), 61.0)
 
 
 def _turn(shape, axis, ang):

@@ -116,11 +116,18 @@ def one(job):
     step = os.path.join(res, base + '.step')
     if os.path.exists(step):
         # in its own process with a time limit: a comparison that hung (or a worker that died) stopped the run
+        # a case whose STEP file did not read back as its CAD (the generator's step_check): the model is compared
+        # by volume with the CAD's own volume only (rodframe_050: the case STEP read back invalid, 11 % smaller)
+        bad_truth = tr.get('step_check', 'exact') != 'exact' and tr.get('volume')
         try:
-            r = subprocess.run([sys.executable, '-m', 'to2cad.testbed.run_to2cad', '--compare',
-                                os.path.join(truth_dir(case), tr['step']), step], capture_output=True, text=True,
-                               timeout=COMPARE_TIMEOUT, cwd=REPO)
-            out.update({'d_' + k: v for k, v in json.loads(r.stdout.strip().splitlines()[-1]).items()})
+            args = ['--volume', step] if bad_truth else ['--compare', os.path.join(truth_dir(case), tr['step']), step]
+            r = subprocess.run([sys.executable, '-m', 'to2cad.testbed.run_to2cad'] + args, capture_output=True,
+                               text=True, timeout=COMPARE_TIMEOUT, cwd=REPO)
+            res_ = json.loads(r.stdout.strip().splitlines()[-1])
+            if bad_truth:
+                res_ = dict(volume=abs(res_['volume'] - tr['volume']) / tr['volume'], area=0.0, bbox=0.0, centre=0.0)
+                out['truth_note'] = 'case STEP unreadable (%s); volume only' % str(tr['step_check'])[:60]
+            out.update({'d_' + k: v for k, v in res_.items()})
         except subprocess.TimeoutExpired:
             out['compare_error'] = 'comparison with the truth timed out (%d s)' % COMPARE_TIMEOUT
         except Exception as e:
@@ -174,6 +181,9 @@ def report(rows, path=None):
     L.append('rej: built but rejected; median, max: error (largest difference from the case CAD in volume, relative\n'
              'area, bounding box and centre of mass relative to the diagonal) over the built cases; script: cases with a\n'
              'verified CadQuery script; SW: cases with a SolidWorks script (height fields: not checked before SolidWorks)')
+    vo = [os.path.basename(r['case']) for r in rows if r.get('truth_note')]
+    if vo:
+        L.append('compared by volume only (the case STEP file does not read back as its CAD): ' + ', '.join(vo))
     text = '\n'.join(L) + '\n'
     if path:
         open(path, 'w').write(text)
@@ -213,6 +223,10 @@ def times(rows):
 def main():
     if len(sys.argv) == 4 and sys.argv[1] == '--compare':       # one comparison, as JSON (see one())
         print(json.dumps(compare(sys.argv[2], sys.argv[3])))
+        return
+    if len(sys.argv) == 3 and sys.argv[1] == '--volume':        # a model's volume, as JSON (see one())
+        import cadquery as cq
+        print(json.dumps(dict(volume=props(cq.importers.importStep(sys.argv[2]).val())[0])))
         return
     ap = argparse.ArgumentParser()
     ap.add_argument('dir')
