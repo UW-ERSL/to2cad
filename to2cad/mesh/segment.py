@@ -1224,13 +1224,20 @@ def snap_directions(prims, axes, snap_deg=1.0, angle_step_deg=15.0, log=print, t
     return prims
 
 
-def unify_parallel(prims, tol, log=print, angle_deg=1.0):
+def unify_parallel(prims, tol, log=print, angle_deg=1.0, mesh=None):
     """Merge near-duplicate surfaces into one shared surface: planes within angle_deg whose regions
     lie on each other's plane (within 2 tol) get one joint plane fit; cylinders/cones/tori with
-    nearly parallel, nearly coincident axes share one axis (and cylinders of equal radius one fit)."""
+    nearly parallel, nearly coincident axes share one axis (and cylinders of equal radius one fit).
+    With the mesh, two planes whose regions face opposite ways (the two sides of a thin wall) are not
+    merged: coplanar faces of one solid face the same way."""
     cos_a = np.cos(np.radians(angle_deg))
     n_merge = 0
     planes = [p for p in prims if p.kind == "plane"]
+    if mesh is not None:                              # the outward side of each plane region
+        side = [np.sign((mesh.area_faces[p.faces][:, None] * mesh.face_normals[p.faces]).sum(0) @ p.p["n"]) or 1.0
+                for p in planes]
+    else:
+        side = [0.0] * len(planes)
     groups, seen = [], set()
     for i, p in enumerate(planes):
         if i in seen:
@@ -1240,6 +1247,8 @@ def unify_parallel(prims, tol, log=print, angle_deg=1.0):
         for j in range(i + 1, len(planes)):
             q = planes[j]
             if j in seen or abs(p.p["n"] @ q.p["n"]) < cos_a:
+                continue
+            if side[i] * side[j] * (p.p["n"] @ q.p["n"]) < 0:
                 continue
             if np.abs(p.distance(q.pts)).max() < 2 * tol and np.abs(q.distance(p.pts)).max() < 2 * tol:
                 grp.append(q)

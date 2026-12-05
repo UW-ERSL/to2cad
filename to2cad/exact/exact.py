@@ -564,7 +564,7 @@ def _reconstruct(mesh, opts, spec=None, log=print):
     prims = symmetric_consensus(prims, tol, Gh, log=log)
     if opts.get("snap_deg", 1.0) > 0:
         prims = snap_directions(prims, axes, opts.get("snap_deg", 1.0), opts.get("angle_step", 15.0), log=log, tol=tol)
-    prims = unify_parallel(prims, tol, log=log)
+    prims = unify_parallel(prims, tol, log=log, mesh=mesh)
     pairs = []
     if opts.get("tangency", True):
         prims, pairs = snap_tangency(prims, mesh, tol, log=log)

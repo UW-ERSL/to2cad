@@ -43,8 +43,46 @@ def merge_overlapping(mesh, log=print):
 
 
 def default_tolerance(mesh):
-    """Fit tolerance: 0.05 % of the bounding-box diagonal (suits CAD-exported STL)."""
-    return 5e-4 * float(np.linalg.norm(mesh.extents))
+    """Fit tolerance: 0.05 % of the bounding-box diagonal (suits CAD-exported STL). On a closed mesh with a
+    thin wall, at most 5 % of that wall (wall_thickness), so the two sides of a wall are never within
+    tolerance of each other; never below a tenth of the diagonal rule.
+    """
+    tol = 5e-4 * float(np.linalg.norm(mesh.extents))
+    t = wall_thickness(mesh) if mesh.is_watertight else 0.0
+    return max(min(tol, 0.05 * t), 0.1 * tol) if t > 0 else tol
+
+
+def wall_thickness(mesh, n=500, q=2.0, seed=0, max_faces=20000, cos_min=0.9):
+    """Thinnest wall of a closed mesh: the q-th area-weighted percentile, over n points on the surface, of
+    the distance along the inward normal to the opposite side of the wall, a surface crossed outward and
+    nearly parallel (its normal within acos(cos_min) of the ray); 0 when no such crossing is found. A mesh
+    with more than max_faces triangles is decimated to that count first (the rays cost grows with them)."""
+    if not len(mesh.faces):
+        return 0.0
+    if len(mesh.faces) > max_faces:
+        import fast_simplification
+        v, f = fast_simplification.simplify(mesh.vertices, mesh.faces, target_count=max_faces)
+        mesh = trimesh.Trimesh(v, f, process=False)
+    rng = np.random.default_rng(seed)
+    w = mesh.area_faces / mesh.area_faces.sum()
+    f = rng.choice(len(mesh.faces), size=min(n, len(mesh.faces) * 4), p=w)
+    b = rng.dirichlet(np.ones(3), size=len(f))
+    pts = np.einsum("ij,ijk->ik", b, mesh.triangles[f])
+    d = -mesh.face_normals[f]
+    eps = 1e-6 * float(np.linalg.norm(mesh.extents))
+    loc, ray, tri = mesh.ray.intersects_location(pts + eps * d, d, multiple_hits=True)
+    if not len(ray):
+        return 0.0
+    dist = np.einsum("ij,ij->i", loc - pts[ray], d[ray])
+    ok = (dist > 2 * eps) & (tri != f[ray])
+    first = np.full(len(f), np.inf)                    # the first crossing of each ray
+    np.minimum.at(first, ray[ok], dist[ok])
+    hit = ok & (dist == first[ray])
+    par = hit & (np.einsum("ij,ij->i", mesh.face_normals[tri], d[ray]) > cos_min)
+    best = np.full(len(f), np.inf)
+    np.minimum.at(best, ray[par], dist[par])
+    best = best[np.isfinite(best)]
+    return float(np.percentile(best, q)) if len(best) else 0.0
 
 
 def closest_distance(mesh, pts, chunk=500):
