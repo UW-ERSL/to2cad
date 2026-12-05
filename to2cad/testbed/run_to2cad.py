@@ -94,8 +94,8 @@ def one(job):
            '--mode', 'exact', '--name', base, '-o', res] + list(flags)
     try:
         os.makedirs(res, exist_ok=True)
-        for g in glob.glob(os.path.join(res, base + '_*')):   # files of an earlier run would be read as this one's
-            os.remove(g)
+        for g in glob.glob(os.path.join(res, base + '_*')) + glob.glob(os.path.join(res, base + '.*')):
+            os.remove(g)                         # files of an earlier run would be read as this one's
         with open(os.path.join(res, base + '.log'), 'w') as f:
             rc = subprocess.run(cmd, stdout=f, stderr=subprocess.STDOUT, timeout=timeout, cwd=REPO).returncode
         out['rc'] = rc
@@ -121,8 +121,12 @@ def one(job):
         bad_truth = tr.get('step_check', 'exact') != 'exact' and tr.get('volume')
         try:
             args = ['--volume', step] if bad_truth else ['--compare', os.path.join(truth_dir(case), tr['step']), step]
+            if not bad_truth and not os.path.exists(args[1]):
+                raise FileNotFoundError('truth STEP missing (regenerate the set): %s' % args[1])
             r = subprocess.run([sys.executable, '-m', 'to2cad.testbed.run_to2cad'] + args, capture_output=True,
                                text=True, timeout=COMPARE_TIMEOUT, cwd=REPO)
+            if not r.stdout.strip():
+                raise RuntimeError('comparison wrote nothing: ' + (r.stderr.strip().splitlines() or ['?'])[-1][:150])
             res_ = json.loads(r.stdout.strip().splitlines()[-1])
             if bad_truth:
                 res_ = dict(volume=abs(res_['volume'] - tr['volume']) / tr['volume'], area=0.0, bbox=0.0, centre=0.0)
@@ -231,7 +235,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('dir')
     ap.add_argument('--jobs', type=int, default=max(1, (os.cpu_count() or 2) - 1))
-    ap.add_argument('--timeout', type=int, default=900, help='seconds per case')
+    ap.add_argument('--timeout', type=int, default=300, help='seconds per case')
     ap.add_argument('--redo', action='store_true'); ap.add_argument('--report', action='store_true')
     ap.add_argument('--only', nargs='*', help='generators to run')
     ap.add_argument('--all', action='store_true', help="also the hybrid templates not handled yet (DEFERRED)")
