@@ -164,18 +164,19 @@ def _exact_distances(P, shape, closest=False):
     return (out, Q) if closest else out
 
 
-def surface_volume(mesh, shape):
+def surface_volume(mesh, shape, offsets=False):
     """Volume (mm^3) enclosed by the surface that the STL's triangles approximate, when their vertices lie on
     the faces of shape: the STL's volume plus, for each triangle, the volume between it and the surface over
     it. That surface is taken as quadratic over the triangle, zero at its corners, so the mean offset is 3/4
     of the offset at the centroid (measured along the triangle's outward normal to the closest point of
-    shape). Also returns the largest offset (the chord error)."""
+    shape). Also returns the largest offset (the chord error); offsets=True: also each triangle's offset."""
     C = np.asarray(mesh.triangles_center, float)
     N = np.asarray(mesh.face_normals, float)
     A = np.asarray(mesh.area_faces, float)
     _, Q = _exact_distances(C, shape, closest=True)
     h = np.einsum("ij,ij->i", Q - C, N)
-    return float(mesh.volume + 0.75 * np.sum(h * A)), float(np.abs(h).max())
+    out = (float(mesh.volume + 0.75 * np.sum(h * A)), float(np.abs(h).max()))
+    return out + (h,) if offsets else out
 
 
 def _max_distance(own, other, tol, n=800, seed=0):

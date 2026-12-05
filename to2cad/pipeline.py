@@ -244,50 +244,75 @@ def run(path, o: Options, log=None, mesh=None):
             res.mesh = shape_to_mesh_checked(res.shape, max(2e-4 * diag, 0.25 * tol), 0.25, log=log)
         with stage("check"):
             res.deviation = deviation(mesh, res.mesh)
-        if any(res.extras.get(k) is not None for k in ("heightfield", "quadshell", "freeform", "split", "rods")):
-            # the curved faces of a height field (ruled B-spline patches) or an ellipsoid are tessellated coarsely, in the STL
-            # and in the model's mesh alike (OCC: triangles up to 0.5 mm off the surface at a 0.02 mm deflection):
-            # the STL's vertices, which lie on the surface, are measured to the model's B-rep instead, and the
-            # model -> STL direction is left to the volume check
+        if res.mode == "exact":
+            # every exact model is measured against its exact faces (a tessellation of a curved face sags below it, in
+            # the STL and in the model's own mesh alike: correct models were rejected by mesh-to-mesh distances of
+            # 1.4 to 1.8 mm, mix3_086 and others). STL -> model: the STL's vertices, which lie on the part's surface,
+            # to the model's faces. Model -> STL: points on the model's faces to the STL, less the chord error of the
+            # nearest STL triangle. Volume: the STL's volume with each triangle's chord error added.
             from to2cad.codegen.exact import _exact_distances
             V = np.asarray(mesh.vertices, float)
             if len(V) > 3000:
                 V = V[np.random.default_rng(0).choice(len(V), 3000, replace=False)]
             with stage("check"):
                 dd = _exact_distances(V, res.shape)
+            if merged:
+                # the union of overlapping shells keeps faces where the shells meet inside the part: STL vertices on
+                # them lie inside the model, far from its surface, and are not counted against it
+                far = dd > tol
+                inner = np.zeros(len(V), bool)
+                if far.any():
+                    inner[far] = res.mesh.contains(V[far])
+                out = dd[~inner]
+                res.deviation["ref_to_model_outer_max"] = float(out.max()) if len(out) else 0.0
+                if inner.any():
+                    log(f"  {int(inner.sum())} of {len(V)} STL vertices of the merged shells lie inside the model "
+                        f"(faces where the shells meet); outside them, max distance "
+                        f"{res.deviation['ref_to_model_outer_max']:.4f} mm")
             res.deviation["ref_to_model"] = dict(mean=float(dd.mean()), median=float(np.median(dd)),
                                                  p95=float(np.percentile(dd, 95)), max=float(dd.max()))
-            res.deviation["model_to_ref_unused"] = True
             log(f"  STL vertices to the model's faces: max {dd.max():.4f} mm (exact distances)")
-            # the STL's own volume differs from the part's by its chord error (over 1 % on strongly curved
-            # plates): the volume check uses the volume of the surface through the STL's vertices instead
             if len(mesh.faces) <= 200000:
                 from to2cad.codegen.exact import surface_volume
+                from to2cad.core import mass_props, closest_faces
                 with stage("volume"):
-                    vs, sag = surface_volume(mesh, res.shape)
+                    vs, sag, h = surface_volume(mesh, res.shape, offsets=True)
                 log(f"  STL volume {mesh.volume:.2f}, with the chord error over each triangle "
                     f"{vs:.2f} mm^3 (largest chord error {sag:.4f} mm)")
-                from to2cad.core import mass_props
                 res.deviation["volume_ref"] = vs
                 with stage("volume"):
                     res.deviation["volume_model"] = float(mass_props(res.shape)[0])   # exact, not of its mesh
-        if merged and res.mode == "exact":
-            # the union of overlapping shells keeps faces where the shells meet inside the part; points on
-            # them lie inside the model and far from its surface, and are not counted against it
-            import trimesh
-            from to2cad.core import closest_distance
-            P, _ = trimesh.sample.sample_surface_even(mesh, 30000, seed=0)
-            dd = closest_distance(res.mesh, P)
-            far = dd > tol
-            inner = np.zeros(len(P), bool)
-            if far.any():
-                inner[far] = res.mesh.contains(P[far])
-            out = dd[~inner]
-            res.deviation["ref_to_model_outer_max"] = float(out.max()) if len(out) else 0.0
-            if inner.any():
-                log(f"  {int(inner.sum())} of {len(P)} points of the merged STL lie inside the model "
-                    f"(faces where the shells meet); outside them, max distance "
-                    f"{res.deviation['ref_to_model_outer_max']:.4f} mm")
+                # the surfaces, not only vertices (a flat STL triangle has its vertices at its corners only: a model
+                # that leaves its middle was not seen, extrude_018). A point inside an STL triangle may lie off the
+                # part's surface by that triangle's chord error: a quadratic surface over a triangle, zero at its
+                # corners, rises at most 9/4 of its centroid value (at an edge's midpoint)
+                import trimesh
+                with stage("check"):
+                    Ps, ti = trimesh.sample.sample_surface_even(mesh, 20000, seed=0)
+                    ds = _exact_distances(Ps, res.shape)
+                    inside = np.maximum(ds - 2.25 * np.abs(h[ti]), 0.0)
+                    if merged and (inside > tol).any():           # points on faces where the shells meet
+                        far = inside > tol
+                        far[far] = ~res.mesh.contains(Ps[far])
+                        inside = np.where(inside > tol, inside * far, inside)
+                    res.deviation["ref_to_model_beyond_chord"] = float(inside.max())
+                # model -> STL: points on a fine tessellation of the model (within 0.05 tol of its faces), each may
+                # lie below the STL triangle nearest it by that triangle's chord error
+                with stage("check"):
+                    fine = shape_to_mesh(res.shape, tolerance=0.05 * tol, angular=0.1)
+                    P, _ = trimesh.sample.sample_surface_even(fine, 30000, seed=0)
+                    P = np.r_[P, np.asarray(fine.vertices, float)[:30000]]
+                    dm, fi = closest_faces(mesh, P)
+                    beyond = np.maximum(dm - 2.25 * np.abs(h[fi]) - 0.05 * tol, 0.0)
+                res.deviation["model_to_ref"] = dict(mean=float(dm.mean()), median=float(np.median(dm)),
+                                                     p95=float(np.percentile(dm, 95)), max=float(dm.max()))
+                res.deviation["model_to_ref_beyond_chord"] = float(beyond.max())
+                log(f"  STL surface to the model's faces, beyond each triangle's chord error: max "
+                    f"{res.deviation['ref_to_model_beyond_chord']:.4f} mm")
+                log(f"  model faces to the STL: max {dm.max():.4f} mm; beyond the STL triangles' chord error "
+                    f"{beyond.max():.4f} mm")
+            else:                                   # a very large STL: the model's mesh against the STL, as before
+                res.deviation["model_to_ref_unused"] = False
     res.extras["input_mesh"] = mesh
     res.extras["symmetry"] = sym_report
     if res.mode == "exact":
@@ -321,8 +346,9 @@ def rejection(res, tol, o):
     why = []
     if not res.valid:
         why.append("invalid solid")
-    far = max(d.get("ref_to_model_outer_max", d["ref_to_model"]["max"]),
-              0.0 if d.get("model_to_ref_unused") else d["model_to_ref"]["max"])
+    back = d["model_to_ref_beyond_chord"] if "model_to_ref_beyond_chord" in d else \
+        (0.0 if d.get("model_to_ref_unused") else d["model_to_ref"]["max"])
+    far = max(d.get("ref_to_model_outer_max", d["ref_to_model"]["max"]), d.get("ref_to_model_beyond_chord", 0.0), back)
     if far > o.accept_distance * tol:
         why.append(f"max distance {far:.4f} mm > {o.accept_distance:g} x tolerance ({o.accept_distance * tol:.4f} mm)")
     dv = abs(d["volume_model"] - d["volume_ref"]) / d["volume_ref"]

@@ -68,7 +68,17 @@ def closest_distance(mesh, pts, chunk=500):
     return out
 
 
-def _closest_distance_vtk(mesh, pts):
+def closest_faces(mesh, pts):
+    """(distance, index of the nearest triangle) for each point (VTK's cell locator; else trimesh)."""
+    pts = np.asarray(pts, float)
+    try:
+        return _closest_distance_vtk(mesh, pts, with_faces=True)
+    except ImportError:
+        _, d, f = trimesh.proximity.closest_point(mesh, pts)
+        return d, np.asarray(f, int)
+
+
+def _closest_distance_vtk(mesh, pts, with_faces=False):
     import vtk
     from vtk.util.numpy_support import numpy_to_vtk, numpy_to_vtkIdTypeArray
     F = np.asarray(mesh.faces, np.int64)
@@ -85,10 +95,12 @@ def _closest_distance_vtk(mesh, pts):
     loc.BuildLocator()
     c, cid, sid, d2 = [0.0, 0.0, 0.0], vtk.reference(0), vtk.reference(0), vtk.reference(0.0)
     out = np.empty(len(pts))
+    ids = np.empty(len(pts), int)
     for i, p in enumerate(pts.tolist()):
         loc.FindClosestPoint(p, c, cid, sid, d2)
         out[i] = float(d2)
-    return np.sqrt(out)
+        ids[i] = int(cid)
+    return (np.sqrt(out), ids) if with_faces else np.sqrt(out)
 
 
 def deviation(reference, model, n=30000, seed=0):
