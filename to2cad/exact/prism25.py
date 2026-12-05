@@ -244,7 +244,9 @@ def plane_patches(mesh, k, tol, ignore=None):
         p = V.mean(axis=0)
         if np.abs((V - p) @ n).max() > tol / 4:
             continue
-        if w.sum() < 4 * tol ** 2:                   # a stray facet of a tessellated wall: ignored
+        if w.sum() < 4 * tol ** 2 or w.sum() < tol * float(np.linalg.norm(np.ptp(V, axis=0))):
+            # a stray facet of a tessellated wall, or a sliver facet (mean width below tol) along a seam
+            # where a cross hole meets a wall: ignored
             member[comp] = True
             continue
         js = [m for m in range(3) if m != k and abs(n[m]) < np.sin(np.radians(0.05))]
@@ -433,7 +435,7 @@ def section_loops(mesh, k, z, tol):
         pts = pts[keep]
         if len(pts) > 2 and np.linalg.norm(pts[-1] - pts[0]) < scale * 10:
             pts = pts[:-1]
-        pts = _drop_folds(pts, tol)
+        pts = _drop_folds(pts, tol, poly)
         # a sliver loop (mean width below tol) is a gap between two faceted shells that meet
         # along a curve, not a feature
         per = float(np.linalg.norm(np.diff(np.vstack([poly, poly[:1]]), axis=0), axis=1).sum())
@@ -442,12 +444,26 @@ def section_loops(mesh, k, z, tol):
     return out
 
 
-def _drop_folds(P, tol):
-    """The loop's points without folds: a point where the loop turns back (by more than 120 degrees) and
-    that lies within tol / 4 of the line through its two neighbours. A wall vertex picked up from a
-    neighbouring facet can land past the corner on the same line (slottedBlock: 0.2 mm); the loop then
-    runs past the corner and back, a zero-width spike that CadQuery extrudes and SolidWorks does not."""
+def _seg_dist(Q, a, b):
+    """Distances of the points Q from the segment a-b."""
+    d = b - a
+    L2 = float(d @ d)
+    t = np.clip((Q - a) @ d / L2, 0.0, 1.0) if L2 > 1e-30 else np.zeros(len(Q))
+    return np.linalg.norm(Q - (a + t[:, None] * d), axis=1)
+
+
+def _drop_folds(P, tol, poly=None):
+    """The loop's points without folds. A fold is a point p where the loop turns back (by more than 120
+    degrees) and that lies within tol / 4 of the line through its neighbours a and b: one point is out of
+    order. A wall vertex picked up from a neighbouring facet can land past the corner on the same line
+    (slottedBlock: 0.2 mm), and then p is the stray point; or a vertex on the line can be ordered after the
+    corner (angle_block: a floor vertex after the floor's corner with an end wall), and then p is the corner
+    and b the stray point. With the section polyline poly (plane crossings of the facets), the point dropped
+    is the one whose removal leaves the loop closer to the polyline near the fold; without it, p. The loop
+    otherwise runs past the corner and back, a zero-width spike that CadQuery extrudes and SolidWorks does
+    not."""
     P = [np.asarray(p, float) for p in P]
+    poly = None if poly is None or len(poly) < 3 else np.asarray(poly, float)
     m = 0
     while m < len(P) and len(P) > 3:
         a, p, b = P[m - 1], P[m], P[(m + 1) % len(P)]
@@ -456,8 +472,19 @@ def _drop_folds(P, tol):
         if u @ v < -0.5 * nu * nv:
             d = abs(u[0] * w[1] - u[1] * w[0]) / nw if nw > 1e-12 else nu
             if d < tol / 4:
-                del P[m]
-                m = max(m - 1, 0)                        # the previous point has a new neighbour
+                drop = m
+                if poly is not None and len(P) > 4:
+                    c = P[(m + 2) % len(P)]
+                    lo = np.min([a, p, b, c], axis=0) - tol
+                    hi = np.max([a, p, b, c], axis=0) + tol
+                    Q = poly[np.all((poly >= lo) & (poly <= hi), axis=1)]
+                    if len(Q):
+                        keep_b = np.minimum(_seg_dist(Q, a, b), _seg_dist(Q, b, c)).max()   # p dropped
+                        keep_p = np.minimum(_seg_dist(Q, a, p), _seg_dist(Q, p, c)).max()   # b dropped
+                        if keep_p < keep_b - tol / 4:
+                            drop = (m + 1) % len(P)
+                del P[drop]
+                m = max(min(m, drop) - 1, 0)             # the previous point has a new neighbour
                 continue
         m += 1
     return np.array(P)
@@ -615,6 +642,14 @@ def fit_chain(Q, tol):
     while i < M:
         jl = i + 1                                     # longest line from i
         while jl + 1 <= M and not corner[jl] and _line_fit(Q[i:jl + 2])[2] < tol:
+            # section points are mesh vertices: a line through three or more points that lie on it
+            # (a wall) is not extended by a point farther than tol from it, though the fit through all
+            # of them spreads the error below tol (the first point of a coarsely tessellated arc where it
+            # meets the wall: the fitted wall then tilts)
+            if jl - i >= 2:
+                c0, d0, e0 = _line_fit(Q[i:jl + 1])
+                if e0 < 1e-3 * tol and abs((Q[jl + 1] - c0) @ np.array([-d0[1], d0[0]])) > tol:
+                    break
             jl += 1
         ja, arc = i + 1, None                          # longest arc from i (at least 3 points)
         j = i + 2
@@ -1732,7 +1767,11 @@ def _reconstruct_body_(mesh, tol, log=print, snap=True, axis=None):
         # section with the holes filled back in (their own sections added), and with slanted
         # faces, the union of the sections at both slab ends
         adds = [c for c in cyls + local if c.get("op") != "cut"]
-        hs = (a + 0.01 * tol, b - 0.01 * tol) if planes else (_free_height(a, b, adds, tol),)
+        # an edge blend spanning the slab (a fillet along the edge of a plate whose other face has a
+        # counterbore floor within the fillet's height): the sharp section is the union of the sections
+        # at both slab ends, where the blend meets the faces it joins, as for slanted faces
+        spanned = any(f["ext"][0] <= a + tol and f["ext"][1] >= b - tol for f in bfeat)
+        hs = (a + 0.01 * tol, b - 0.01 * tol) if planes or spanned else (_free_height(a, b, adds, tol),)
         hit = lambda c, z_: c["ext"][0] - tol < z_ < c["ext"][1] + tol
         holes = [c for c in cyls if c["op"] == "cut"]
         if (None not in hs and all(not hit(c, z_) for z_ in hs for c in adds)
@@ -1762,6 +1801,13 @@ def _reconstruct_body_(mesh, tol, log=print, snap=True, axis=None):
         zs.append(z)
         secs.append(disks(_open_section(section_loops(mesh, k, z, tol), span, k, z, tol)))
     tracks = loop_tracks(slabs, secs, tol)
+    # sliver tracks (mean width below tol: a union of sections can leave a few points around a seam where
+    # two sections' rings touch) are no feature; they fit to no loop
+    def _wide(P):
+        P = np.asarray(P, float)
+        per = float(np.linalg.norm(np.diff(np.vstack([P, P[:1]]), axis=0), axis=1).sum())
+        return len(P) >= 3 and 2 * abs(_area(P)) > tol * per
+    tracks = [t for t in tracks if _wide(t["P"])]
     # material is built in nesting order: outlines, then the holes in them, then islands in the
     # holes, and so on; at every height this reproduces the section
     tracks.sort(key=lambda t: (t["order"], t["op"] == "cut"))

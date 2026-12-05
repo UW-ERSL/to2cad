@@ -188,7 +188,12 @@ def find_blends(mesh, solid, patches, tol, log=print):
     for comp in patches:
         inpatch = np.isin(tri, comp)
         sel = [m for m in range(len(edges)) if (dist[m * nS:(m + 1) * nS] > tol / 2).all()
-               and inpatch[m * nS:(m + 1) * nS].all()]
+               and inpatch[m * nS:(m + 1) * nS].all() and edges[m].Length() > tol]
+        if not sel:
+            # an edge shorter than the blend's setback (the rounded corner of a shallow pocket) has the
+            # faces at its ends nearer than the blend: it is under the blend when it lies off the mesh at
+            # a constant distance from the patch, within the patch's extent along it
+            sel = _under_patch(mesh, comp, edges, S, dist, tol)
         if not sel:
             log(f"  blends: no sharp edge under a blend of {len(comp)} faces")
             return None
@@ -247,6 +252,33 @@ def find_blends(mesh, solid, patches, tol, log=print):
         pts = [tuple(np.array(edges[m].positionAt(0.5).toTuple())) for m in sel]
         out.append(dict(kind=found[0][0], size=size, points=pts))
         log(f"  blends: {found[0][0]} {size:g} mm on {len(pts)} edge(s) (measured {sz:.4f})")
+    return out
+
+
+def _under_patch(mesh, comp, edges, S, dist, tol):
+    """Straight edges (samples S, distances to the mesh dist) off the mesh by more than tol / 2 that run
+    at a constant distance (within tol) from the patch's faces, no farther than the patch's size, and whose
+    ends lie within the patch's extent along the edge."""
+    from trimesh.proximity import closest_point
+    sub = mesh.submesh([comp], append=True)
+    V = sub.vertices
+    size = float(np.linalg.norm(np.ptp(V, axis=0)))
+    nS = len(S[0])
+    out = []
+    for m, e in enumerate(edges):
+        if e.geomType() != "LINE" or not (dist[m * nS:(m + 1) * nS] > tol / 2).all():
+            continue
+        if np.linalg.norm(S[m].mean(axis=0) - V.mean(axis=0)) > size:
+            continue
+        _, dp, _ = closest_point(sub, S[m])
+        if dp.max() - dp.min() > tol or dp.max() > 0.5 * size:
+            continue
+        p0, p1 = np.array(e.startPoint().toTuple()), np.array(e.endPoint().toTuple())
+        u = (p1 - p0) / np.linalg.norm(p1 - p0)
+        t = (V - p0) @ u
+        if t.min() > tol or t.max() < (p1 - p0) @ u - tol:
+            continue
+        out.append(m)
     return out
 
 

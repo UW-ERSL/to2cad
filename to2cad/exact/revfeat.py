@@ -345,14 +345,28 @@ def profile(mesh, k, tol, g, slabs, secs, prism=None):
                 Sb = S.intersection(band)
                 cuts = _clean(Ph.difference(Sb), tol)
                 adds = _clean(Sb.difference(Ph), tol)
-            cands.append((e1, adds, cuts))
+            cands.append((e1, adds, cuts, None if g["mode"] == "disk" else band.difference(S)))
     if not cands:
         return None
     def geo(c):
         return shapely.union_all(c[1] + c[2]) if c[1] or c[2] else shapely.Polygon()
     G = [geo(c) for c in cands]
     score = [sum(G[a].symmetric_difference(G[b]).area for b in range(len(G)) if b != a) for a in range(len(G))]
-    return cands[int(np.argmin(score))]
+    e1, adds, cuts, _ = cands[int(np.argmin(score))]
+    if cuts and all(c[3] is not None for c in cands):
+        # a cut whose inner side runs along a hole of the prism (a countersink): the hole need not be
+        # centred on the group's axis to machine precision, and the cut's inner edge, on the hole wall in
+        # this half plane, then leaves a sliver of the prism's material on the far side. The cut reaches
+        # 2 tol further in, where the part is empty in every half plane (the hole), so it overlaps the hole
+        from shapely import affinity
+        void = cands[0][3]
+        for c in cands[1:]:
+            void = void.intersection(c[3])
+        C = shapely.union_all(cuts)
+        grown = _clean(C.union(affinity.translate(C, xoff=-2 * tol).intersection(void)), tol)
+        if grown and abs(sum(q.area for q in grown) - C.area) > 1e-9:
+            cuts = grown
+    return e1, adds, cuts
 
 
 def _exact_ring(P, UV, tol):
