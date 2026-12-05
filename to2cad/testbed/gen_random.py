@@ -762,7 +762,9 @@ def make(job):
     name, t, g, seed, out = job
     base = '%s_%03d' % (name, seed)
     d = os.path.join(out, '%02d_%s' % (t, name), base)
-    if os.path.exists(os.path.join(d, 'truth.json')):
+    tj = os.path.join(d, 'truth.json')                       # done when the truth STEP exists too (out/ may
+    if os.path.exists(tj) and os.path.exists(os.path.join(   # have been cleared; data/ is kept)
+            cadtrace.truth_dir(d), json.load(open(tj)).get('step', base + '.step'))):
         return d, 'exists'
     def draw(attempts):
         for attempt in attempts:                               # a draw OCC cannot fuse is redrawn

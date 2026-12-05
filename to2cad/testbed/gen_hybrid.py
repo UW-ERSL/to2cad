@@ -448,7 +448,9 @@ def make(job):
     fn, kinds = next((f, k) for n, f, k in TEMPLATES if n == name)
     base = '%s_%03d' % (name, seed)
     d = os.path.join(out, gen_random.type_folder(11), base)
-    if os.path.exists(os.path.join(d, 'truth.json')):
+    tj = os.path.join(d, 'truth.json')                       # done when the truth STEP exists too (out/ may
+    if os.path.exists(tj) and os.path.exists(os.path.join(   # have been cleared; data/ is kept)
+            cadtrace.truth_dir(d), json.load(open(tj)).get('step', base + '.step'))):
         return d, 'exists'
     try:
         os.makedirs(d, exist_ok=True)
