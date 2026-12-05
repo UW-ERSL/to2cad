@@ -1,0 +1,75 @@
+loaded GEGrabCAD_design.stl: 5448 triangles, extents [108.298, 178.537, 62.478] mm, watertight=True
+  bars: straight bars do not fit (1 sides grouped, not four)
+  ellipses: a member has too few vertices
+symmetry (detected): detected: none  (group order 1, max element error 0.0000 mm, threshold 0.4359)
+auto mode: coplanar-area fraction 0.95 -> exact
+exact mode: tolerance 0.1090 mm, surfaces plane, cylinder, cone, sphere, torus, spline extrusions
+  drill point: 143 deg on the hole d=19.1
+  drill point: 33.5 deg on the hole d=19.1
+  drill point: 53.5 deg on the hole d=19.1
+  2.5D along z (68.8 % of the area) with 2 off-axis cylinder(s): hole d=19.100, hole d=19.100
+  2.5D along z with 4 revolved group(s) about axes along z
+  2.5D along z with 9 edge blend(s)
+  snapping: 0 of 9 loop(s) snapped to clean geometry
+  revolved group 1 (local, axis through (15.300, 15.240, 0.000), r 7.984..10.558, half plane -y): 1 boss(es), 0 cut(s), 9 profile edges
+  revolved group 2 (local, axis through (71.850, 163.322, 0.000), r 7.976..10.566, half plane -x): 1 boss(es), 0 cut(s), 7 profile edges
+  revolved group 3 (local, axis through (33.750, 163.322, 0.000), r 7.976..10.566, half plane -x): 1 boss(es), 0 cut(s), 12 profile edges
+  revolved group 4 (local, axis through (67.350, 15.240, 0.000), r 7.997..10.545, half plane -y): 1 boss(es), 0 cut(s), 5 profile edges
+  blends: no sharp edge under a blend of 17 faces
+  2.5D: trying the z axis (68.8 % of the area)
+  drill point: 143 deg on the hole d=19.1
+  drill point: 33.5 deg on the hole d=19.1
+  drill point: 53.5 deg on the hole d=19.1
+  2.5D along z (68.8 % of the area) with 2 off-axis cylinder(s): hole d=19.100, hole d=19.100
+  2.5D along z with 4 revolved group(s) about axes along z
+  2.5D along z with 9 edge blend(s)
+  snapping: 0 of 9 loop(s) snapped to clean geometry
+  revolved group 1 (local, axis through (15.300, 15.240, 0.000), r 7.984..10.558, half plane -y): 1 boss(es), 0 cut(s), 9 profile edges
+  revolved group 2 (local, axis through (71.850, 163.322, 0.000), r 7.976..10.566, half plane -x): 1 boss(es), 0 cut(s), 7 profile edges
+  revolved group 3 (local, axis through (33.750, 163.322, 0.000), r 7.976..10.566, half plane -x): 1 boss(es), 0 cut(s), 12 profile edges
+  revolved group 4 (local, axis through (67.350, 15.240, 0.000), r 7.997..10.545, half plane -y): 1 boss(es), 0 cut(s), 5 profile edges
+  blends: no sharp edge under a blend of 17 faces
+  2.5D: trying the y axis (60.8 % of the area)
+  2.5D along y (60.8 % of the area) with 4 off-axis cylinder(s): hole d=10.319, hole d=10.319, hole d=10.319, hole d=10.668
+  2.5D along y with 1 revolved group(s) about axes along y
+  2.5D along y with 4 slanted planar face(s)
+  2.5D along y with 22 edge blend(s)
+  2.5D: an off-axis feature spans the whole slab 0.000..71.171; no clean section
+  2.5D: trying the x axis (54.4 % of the area)
+  drill point: 143 deg on the hole d=19.1
+  drill point: 33.5 deg on the hole d=19.1
+  drill point: 53.5 deg on the hole d=19.1
+  2.5D along x (54.4 % of the area) with 6 off-axis cylinder(s): hole d=19.100, hole d=19.100, hole d=10.319, hole d=10.319, hole d=10.319, hole d=10.668
+  2.5D along x with 2 slanted planar face(s)
+  2.5D along x with 13 edge blend(s)
+  oblique prism: direction (0.1213, 0.9910, -0.0565), 17.1 % of the area on walls; caps normal to (0, 1, 0)
+  oblique prism: 1 profile face(s), volume error 42.072 %, max distance mesh->model 46.3588 mm, model->mesh 20.1713 mm
+  revolve: no axis with equal perpendicular moments
+  hybrid: cut at the plane [-0.0, -1.0, -0.0] . x = -99.7458 into 2 pieces (exact, exact), fused; volume error 0.002 % (67.4s)
+  STL vertices to the model's faces: max 0.0498 mm (exact distances)
+  STL volume 463321.10, with the chord error over each triangle 463315.75 mm^3 (largest chord error 0.0838 mm)
+  STL surface to the model's faces, beyond each triangle's chord error: max 0.0429 mm
+  model faces to the STL: max 0.0876 mm; beyond the STL triangles' chord error 0.0563 mm
+mode: exact
+tolerance: 0.1090 mm
+symmetry imposed: none
+solid valid: True, faces: 62
+deviation:
+  ref_to_model  mean 0.0045  median 0.0008  p95 0.0290  max 0.0498 mm
+  model_to_ref  mean 0.0106  median 0.0033  p95 0.0409  max 0.0876 mm
+  volume ref 463315.75  model 463329.86 mm^3  (+0.00 %)
+time: 92.4 s
+  plates: 2 plate(s) do not make up the solid (outside the solid 0.0000 %, uncovered 67.4500 %, sampled)
+  plates (trimmed to the box): 2 plate(s) do not make up the solid (outside the solid 0.0216 %, uncovered 66.5000 %, sampled)
+  plates: 2 plate(s) do not make up the solid (outside the solid 0.0000 %, uncovered 67.4500 %, sampled)
+  plates (trimmed to the box): 2 plate(s) do not make up the solid (outside the solid 0.0216 %, uncovered 66.6500 %, sampled)
+  plates: 1 plate(s) do not make up the solid (outside the solid 0.0000 %, uncovered 88.0500 %, sampled)
+  plates (trimmed to the box): 1 plate(s) do not make up the solid (outside the solid 0.0000 %, uncovered 87.8000 %, sampled)
+  plates: 3 plate(s) do not make up the solid (outside the solid 0.0000 %, uncovered 60.3500 %, sampled)
+  plates (trimmed to the box): 3 plate(s) do not make up the solid (outside the solid 0.0602 %, uncovered 59.4000 %, sampled)
+  plates: 3 plate(s) do not make up the solid (outside the solid 0.0000 %, uncovered 60.3500 %, sampled)
+  plates (trimmed to the box): 3 plate(s) do not make up the solid (outside the solid 0.0312 %, uncovered 59.4000 %, sampled)
+  plates: 3 plate(s) do not make up the solid (outside the solid 0.0000 %, uncovered 60.3500 %, sampled)
+script: feature script, verified: volume 0.0000 %, max distance 0.0087 mm (149.1s)
+saved: out/exact-real-acc\GEGrabCAD\GEGrabCAD.step, out/exact-real-acc\GEGrabCAD\GEGrabCAD.stl, out/exact-real-acc\GEGrabCAD\GEGrabCAD_cadquery.py, out/exact-real-acc\GEGrabCAD\GEGrabCAD_report.txt
+stage times (s): ellipsoids 0.1, bars 2.4, symmetry 3.3, prism 17.5, oblique 1.2, hybrid 6.1, general 52.1, heal+mesh 0.3, check 6.0, volume 1.0, readback 0.2, CQ script 149.1

@@ -1,0 +1,78 @@
+mode: exact
+tolerance: 0.0812 mm
+symmetry imposed: none (detected: mirror y)
+solid valid: True, faces: 10
+deviation:
+  ref_to_model  mean 0.0000  median 0.0000  p95 0.0000  max 0.0000 mm
+  model_to_ref  mean 0.0058  median 0.0000  p95 0.0377  max 0.0568 mm
+  volume ref 57932.95  model 57933.00 mm^3  (+0.00 %)
+time: 10.4 s
+script: feature script, verified: volume 0.0000 %, max distance 0.0000 mm
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 12 dimension(s), 7 relation(s)) (2.2s)
+
+options:
+{
+  "units": "in",
+  "mode": "auto",
+  "tolerance": 0.0,
+  "symmetry": "auto",
+  "mirror_x": false,
+  "mirror_y": false,
+  "mirror_z": false,
+  "cyclic": 1,
+  "cyclic_axis": "z",
+  "dihedral": false,
+  "surfaces": [
+    "plane",
+    "cylinder",
+    "cone",
+    "sphere",
+    "torus"
+  ],
+  "algebraic_only": false,
+  "allow_extrusion": true,
+  "snap_directions_deg": 1.0,
+  "snap_angle_step_deg": 15.0,
+  "tangency": true,
+  "separators": false,
+  "fillets": true,
+  "prism25": true,
+  "wires": true,
+  "rods": true,
+  "heightfield": true,
+  "quadshell": true,
+  "hybrid": true,
+  "export_script": true,
+  "export_solidworks": true,
+  "accept_distance": 10.0,
+  "accept_volume": 0.01,
+  "keep_rejected": false,
+  "grid": 0.0,
+  "pitch": 0.0,
+  "blur": 0.0,
+  "prune": 1.0,
+  "min_copy_frac": 0.5,
+  "holes": true,
+  "keep_free_ends": true,
+  "clip": "thin",
+  "area_radius": true,
+  "out_dir": "out/exact-real-acc\\CrankArm",
+  "name": "CrankArm",
+  "export_step": true,
+  "export_stl": true
+}
+
+symmetry analysis:
+frame center [73.2573, 15.24, 7.6215]
+frame axes (columns):
+[[1. 0. 0.]
+ [0. 1. 0.]
+ [0. 0. 1.]]
+mirror normal to frame x: mean error 13.3962 mm
+mirror normal to frame y: mean error 0.0024 mm
+mirror normal to frame z: mean error 9.9619 mm
+rotation about frame x: C2:11.999 C3:15.689 C4:14.513 C5:14.987 C6:14.223 C7:13.248 C8:12.284 C9:11.302 C10:10.452 C11:9.702 C12:9.058
+rotation about frame y: C2:13.431 C3:95.203 C4:112.115 C5:106.568 C6:96.134 C7:86.029 C8:77.119 C9:69.466 C10:63.094 C11:57.646 C12:52.968
+rotation about frame z: C2:14.195 C3:82.091 C4:96.720 C5:91.426 C6:82.326 C7:73.298 C8:65.272 C9:58.493 C10:52.857 C11:48.141 C12:44.123
+detected: mirror y  (group order 2, max element error 0.0024 mm, threshold 0.3248)
+center [73.2573, 15.2379, 7.6215]

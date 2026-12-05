@@ -1,0 +1,26 @@
+loaded CrankArm_design.stl: 588 triangles, extents [157.48, 30.48, 25.4] mm, watertight=True
+  bars: straight bars do not fit (1 sides grouped, not four)
+  ellipses: a member has too few vertices
+symmetry (detected): detected: mirror y  (group order 2, max element error 0.0024 mm, threshold 0.3248)
+auto mode: coplanar-area fraction 1.00 -> exact
+exact mode: detected symmetry is reported, not imposed (choose 'Impose' to enforce it)
+exact mode: tolerance 0.0812 mm, surfaces plane, cylinder, cone, sphere, torus, spline extrusions
+  snapping: 3 of 4 loop(s) snapped to clean geometry
+  2.5D along z: 3 levels, 2 extrusion(s) and 2 cut(s), 0 revolved feature(s), 7 profile edges, volume error 0.077 %, max distance mesh->model 0.0000 mm, model->mesh 0.0568 mm, valid=True (0.2s)
+  STL vertices to the model's faces: max 0.0000 mm (exact distances)
+  STL volume 57888.53, with the chord error over each triangle 57932.95 mm^3 (largest chord error 0.0515 mm)
+  STL surface to the model's faces, beyond each triangle's chord error: max 0.0179 mm
+  model faces to the STL: max 0.0568 mm; beyond the STL triangles' chord error 0.0528 mm
+mode: exact
+tolerance: 0.0812 mm
+symmetry imposed: none (detected: mirror y)
+solid valid: True, faces: 10
+deviation:
+  ref_to_model  mean 0.0000  median 0.0000  p95 0.0000  max 0.0000 mm
+  model_to_ref  mean 0.0058  median 0.0000  p95 0.0377  max 0.0568 mm
+  volume ref 57932.95  model 57933.00 mm^3  (+0.00 %)
+time: 10.4 s
+script: feature script, verified: volume 0.0000 %, max distance 0.0000 mm (0.2s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 12 dimension(s), 7 relation(s)) (2.2s)
+saved: out/exact-real-acc\CrankArm\CrankArm.step, out/exact-real-acc\CrankArm\CrankArm.stl, out/exact-real-acc\CrankArm\CrankArm_cadquery.py, out/exact-real-acc\CrankArm\CrankArm_solidworks.py, out/exact-real-acc\CrankArm\CrankArm_report.txt
+stage times (s): bars 2.3, symmetry 2.8, prism 0.3, check 2.7, volume 0.1, CQ script 0.2, SW script 2.2

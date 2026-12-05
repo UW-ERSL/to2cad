@@ -2,7 +2,7 @@ connected to SolidWorks; new part created; building 1 feature(s)
 units: unit system MMGS; length unit mm, set [True, True, True]
   sketch pattern: 4 entities x 11, step 5.14447 mm
   sketch (AddToDB): 1 closed region(s)
-  try reverse=False flip_start=True: volume 98478.583 mm^3, centre of mass (-0.000, 13.364, -40.000) mm
+  try reverse=False flip_start=True depth=80: volume 98478.583 mm^3, centre of mass (-0.000, 13.364, -40.000) mm
 Boss 1 z -80 to 0: volume 98478.583 mm^3 (expected 98478.579)
 part is in the STL's orientation
 linked dimensions: none (no equal radius or diameter in two sketches)

@@ -1,0 +1,62 @@
+mode: exact
+tolerance: 0.1269 mm
+symmetry imposed: none (detected: D2 about frame axis z)
+solid valid: True, faces: 40
+deviation:
+  ref_to_model  mean 0.0015  median 0.0000  p95 0.0167  max 0.0167 mm
+  model_to_ref  mean 0.0368  median 0.0230  p95 0.1007  max 0.1164 mm
+  volume ref 325585.73  model 325569.00 mm^3  (-0.01 %)
+time: 20.8 s
+REJECTED: the STEP file reads back as an invalid solid; no model or script is written
+
+options:
+{
+  "units": "m",
+  "mode": "auto",
+  "tolerance": 0.0,
+  "symmetry": "auto",
+  "mirror_x": false,
+  "mirror_y": false,
+  "mirror_z": false,
+  "cyclic": 1,
+  "cyclic_axis": "z",
+  "dihedral": false,
+  "surfaces": [
+    "plane",
+    "cylinder",
+    "cone",
+    "sphere",
+    "torus"
+  ],
+  "algebraic_only": false,
+  "allow_extrusion": true,
+  "snap_directions_deg": 1.0,
+  "snap_angle_step_deg": 15.0,
+  "tangency": true,
+  "separators": false,
+  "fillets": true,
+  "prism25": true,
+  "wires": true,
+  "rods": true,
+  "heightfield": true,
+  "quadshell": true,
+  "hybrid": true,
+  "export_script": true,
+  "export_solidworks": true,
+  "accept_distance": 10.0,
+  "accept_volume": 0.01,
+  "keep_rejected": false,
+  "grid": 0.0,
+  "pitch": 0.0,
+  "blur": 0.0,
+  "prune": 1.0,
+  "min_copy_frac": 0.5,
+  "holes": true,
+  "keep_free_ends": true,
+  "clip": "thin",
+  "area_radius": true,
+  "out_dir": "out/exact-real-acc\\flange",
+  "name": "flange",
+  "export_step": true,
+  "export_stl": true
+}

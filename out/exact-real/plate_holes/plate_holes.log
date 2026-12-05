@@ -1,0 +1,57 @@
+loaded plate_holes_design.stl: 1252 triangles, extents [203.2, 304.8, 12.7] mm, watertight=True
+  bars: straight bars do not fit (1 sides grouped, not four)
+  bars: a pair of flat faces (60748 mm^2) has no bent bar's cylinders (48, 0 vertices; span 29.6 mm; sector 90 mm^2)
+  bars: a pair of flat faces (55143 mm^2) has no bent bar's cylinders (48, 0 vertices; span 29.6 mm; sector 90 mm^2)
+  ellipses: a member fits 33 of its 124 vertices to 0.9055 mm (tol 0.1833); not an elliptical member
+symmetry (detected): detected: D2 about frame axis x + mirror x  (group order 8, max element error 0.1318 mm, threshold 0.7331)
+auto mode: coplanar-area fraction 1.00 -> exact
+exact mode: detected symmetry is reported, not imposed (choose 'Impose' to enforce it)
+exact mode: tolerance 0.1833 mm, surfaces plane, cylinder, cone, sphere, torus, spline extrusions
+D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\exact\prism25.py:240: RuntimeWarning: invalid value encountered in divide
+  n /= np.linalg.norm(n)
+  2.5D along y (94.6 % of the area) with 2 off-axis cylinder(s): hole d=6.756, hole d=11.112
+  2.5D along y with 4 slanted planar face(s)
+  2.5D along y with 6 edge blend(s)
+  snapping: 1 of 1 loop(s) snapped to clean geometry
+  2.5D: a slanted face at a compound angle
+D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\exact\prism25.py:240: RuntimeWarning: invalid value encountered in divide
+  n /= np.linalg.norm(n)
+  2.5D: trying the y axis (94.7 % of the area)
+  2.5D along y (94.7 % of the area) with 2 off-axis cylinder(s): hole d=6.756, hole d=11.112
+  2.5D along y with 4 slanted planar face(s)
+  2.5D along y with 6 edge blend(s)
+  snapping: 1 of 1 loop(s) snapped to clean geometry
+  2.5D: a slanted face at a compound angle
+  2.5D: trying the x axis (93.2 % of the area)
+  2.5D along x (93.2 % of the area) with 2 off-axis cylinder(s): hole d=6.756, hole d=11.112
+  2.5D along x with 4 slanted planar face(s)
+  2.5D along x with 6 edge blend(s)
+  snapping: 1 of 1 loop(s) snapped to clean geometry
+  2.5D: a slanted face at a compound angle
+  2.5D: trying the z axis (92.4 % of the area)
+  2.5D along z with 4 revolved group(s) about axes along z
+  2.5D along z with 1 edge blend(s)
+  snapping: 1 of 7 loop(s) snapped to clean geometry
+  revolved group 1 (local, axis through (39.900, 47.752, 0.000), r 3.356..6.461, half plane +x): 0 boss(es), 1 cut(s), 3 profile edges
+  revolved group 2 (local, axis through (163.300, 47.752, 0.000), r 3.356..6.461, half plane -x): 0 boss(es), 1 cut(s), 3 profile edges
+  revolved group 3 (local, axis through (39.900, 257.000, 0.000), r 3.352..6.465, half plane +x): 0 boss(es), 1 cut(s), 3 profile edges
+  revolved group 4 (local, axis through (163.300, 257.000, 0.000), r 3.352..6.465, half plane -x): 0 boss(es), 1 cut(s), 3 profile edges
+  blends: fillet 6.35 mm on 8 edge(s) (measured 6.3500)
+  2.5D along z: 3 levels, 1 extrusion(s) and 6 cut(s), 4 revolved feature(s), 14 profile edges, volume error 0.076 %, max distance mesh->model 0.0380 mm, model->mesh 0.2546 mm, valid=True (0.9s)
+  STL vertices to the model's faces: max 0.0380 mm (exact distances)
+  STL volume 767362.11, with the chord error over each triangle 767940.26 mm^3 (largest chord error 0.2399 mm)
+  STL surface to the model's faces, beyond each triangle's chord error: max 0.0308 mm
+  model faces to the STL: max 0.2679 mm; beyond the STL triangles' chord error 0.2081 mm
+mode: exact
+tolerance: 0.1833 mm
+symmetry imposed: none (detected: D2 about frame axis x + mirror x)
+solid valid: True, faces: 33
+deviation:
+  ref_to_model  mean 0.0027  median 0.0000  p95 0.0249  max 0.0380 mm
+  model_to_ref  mean 0.0194  median 0.0000  p95 0.1446  max 0.2679 mm
+  volume ref 767940.26  model 767942.02 mm^3  (+0.00 %)
+time: 12.5 s
+script: feature script, verified: volume 0.0000 %, max distance 0.0005 mm (0.5s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0004 mm, 43 dimension(s), 31 relation(s)) (6.4s)
+saved: out/exact-real-acc\plate_holes\plate_holes.step, out/exact-real-acc\plate_holes\plate_holes.stl, out/exact-real-acc\plate_holes\plate_holes_cadquery.py, out/exact-real-acc\plate_holes\plate_holes_solidworks.py, out/exact-real-acc\plate_holes\plate_holes_report.txt
+stage times (s): bars 2.1, symmetry 0.8, prism 2.7, general 0.1, heal+mesh 0.2, check 2.9, volume 0.3, readback 0.2, CQ script 0.5, SW script 5.9

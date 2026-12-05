@@ -1,10 +1,10 @@
 connected to SolidWorks; new part created; building 2 feature(s)
 units: unit system MMGS; length unit mm, set [True, True, True]
   sketch (AddToDB): 1 closed region(s)
-  try reverse=False flip_start=False: volume 12806.867 mm^3, centre of mass (38.751, 38.751, 1.000) mm
+  try reverse=False flip_start=False depth=2: volume 12806.867 mm^3, centre of mass (38.751, 38.751, 1.000) mm
 Boss 1 z 0 to 2: volume 12806.867 mm^3 (expected 12806.867)
   sketch (AddToDB): 2 closed region(s)
-  try reverse=True flip_start=False: volume 12728.327 mm^3, centre of mass (38.867, 38.419, 1.000) mm
+  try reverse=True flip_start=False depth=2: volume 12728.327 mm^3, centre of mass (38.867, 38.419, 1.000) mm
 Holes 1 (dia 5) z 0 to 2: volume 12728.327 mm^3 (expected 12728.327)
 part is in the STL's orientation
 linked dimensions: none (no equal radius or diameter in two sketches)

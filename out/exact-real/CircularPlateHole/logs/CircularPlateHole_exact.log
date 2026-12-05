@@ -1,4 +1,0 @@
-Traceback (most recent call last):
-  File "D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\stl2cad\exact\cad\CircularPlateHole_exact.py", line 11, in <module>
-    from cadquery import Edge, Vector
-ModuleNotFoundError: No module named 'cadquery'

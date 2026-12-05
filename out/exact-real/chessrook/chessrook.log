@@ -1,0 +1,33 @@
+loaded chessrook_design.stl: 9758 triangles, extents [30.993, 46.0, 30.986] mm, watertight=True
+  bars: straight bars do not fit (1 sides grouped, not four)
+  ellipses: a member fits 50 of its 1217 vertices to 0.0321 mm (tol 0.0318); not an elliptical member
+symmetry (detected): detected: D6 about frame axis x  (group order 12, max element error 0.0041 mm, threshold 0.1271)
+auto mode: coplanar-area fraction 0.86 -> exact
+exact mode: detected symmetry is reported, not imposed (choose 'Impose' to enforce it)
+exact mode: tolerance 0.0318 mm, surfaces plane, cylinder, cone, sphere, torus, spline extrusions
+  2.5D along y with 1 revolved group(s) about axes along y
+  2.5D along y with 12 slanted planar face(s)
+  snapping: 0 of 1 loop(s) snapped to clean geometry
+  revolve about y: 1 profile loop(s), 39 edges, volume error 2.731 %, max distance mesh->model 4.0000 mm, model->mesh 2.0824 mm, valid=True (3.5s)
+  revolve: checks failed
+  revolve+cuts: cut across (-1.000, 0.000, 0.000), 4 edges, through
+  revolve+cuts: cut across (0.500, 0.000, 0.866), 4 edges, through
+  revolve+cuts: cut across (0.500, 0.000, -0.866), 4 edges, through
+  revolve about y with 3 cut(s): 39 profile edges, volume error 0.162 %, max distance mesh->model 0.0028 mm, model->mesh 0.0266 mm, valid=True (2.2s)
+  STL vertices to the model's faces: max 0.0028 mm (exact distances)
+  STL volume 17287.95, with the chord error over each triangle 17315.87 mm^3 (largest chord error 0.0249 mm)
+  STL surface to the model's faces, beyond each triangle's chord error: max 0.0078 mm
+  model faces to the STL: max 0.0280 mm; beyond the STL triangles' chord error 0.0180 mm
+mode: exact
+tolerance: 0.0318 mm
+symmetry imposed: none (detected: D6 about frame axis x)
+solid valid: True, faces: 61
+deviation:
+  ref_to_model  mean 0.0000  median 0.0000  p95 0.0000  max 0.0028 mm
+  model_to_ref  mean 0.0062  median 0.0057  p95 0.0163  max 0.0280 mm
+  volume ref 17315.87  model 17315.90 mm^3  (+0.00 %)
+time: 26.1 s
+script: feature script, verified: volume 0.0000 %, max distance 0.0021 mm (0.5s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0104 mm, 67 dimension(s), 43 relation(s)) (4.5s)
+saved: out/exact-real-acc\chessrook\chessrook.step, out/exact-real-acc\chessrook\chessrook.stl, out/exact-real-acc\chessrook\chessrook_cadquery.py, out/exact-real-acc\chessrook\chessrook_solidworks.py, out/exact-real-acc\chessrook\chessrook_report.txt
+stage times (s): load 0.1, ellipsoids 0.1, bars 5.9, symmetry 4.2, prism 0.4, revolve 3.5, revolve+cuts 2.3, heal+mesh 0.2, check 5.5, volume 1.4, readback 0.1, CQ script 0.5, SW script 4.3

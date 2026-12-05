@@ -1,0 +1,31 @@
+loaded multipleFeatures_design.stl: 14954 triangles, extents [127.0, 63.5, 34.925] mm, watertight=True
+  bars: straight bars do not fit (6 sides grouped, not four)
+  bars: a pair of flat faces (3068 mm^2) has no bent bar's cylinders (22, 0 vertices; span 128.9 mm; sector 792 mm^2)
+  bars: a pair of flat faces (3068 mm^2) has no bent bar's cylinders (22, 0 vertices; span 128.9 mm; sector 792 mm^2)
+  ellipses: a member has too few vertices
+symmetry (detected): detected: mirror y  (group order 2, max element error 0.0143 mm, threshold 0.2924)
+auto mode: coplanar-area fraction 1.00 -> exact
+exact mode: detected symmetry is reported, not imposed (choose 'Impose' to enforce it)
+exact mode: tolerance 0.0731 mm, surfaces plane, cylinder, cone, sphere, torus, spline extrusions
+  2.5D along z (91.1 % of the area) with 1 off-axis cylinder(s): hole d=9.906
+  2.5D along z with 1 slanted planar face(s)
+  snapping: 4 of 25 loop(s) snapped to clean geometry
+  2.5D: cut along y over [-31.7500, 31.7500] (through), 3 edges
+  2.5D along z: 9 levels, 6 extrusion(s) and 19 cut(s), 0 revolved feature(s), 109 profile edges, volume error 0.006 %, max distance mesh->model 0.0719 mm, model->mesh 0.0604 mm, valid=True (3.9s)
+  STL vertices to the model's faces: max 0.0719 mm (exact distances)
+  STL volume 190454.61, with the chord error over each triangle 190443.25 mm^3 (largest chord error 0.0722 mm)
+  STL surface to the model's faces, beyond each triangle's chord error: max 0.0510 mm
+  model faces to the STL: max 0.0633 mm; beyond the STL triangles' chord error 0.0510 mm
+mode: exact
+tolerance: 0.0731 mm
+symmetry imposed: none (detected: mirror y)
+solid valid: True, faces: 124
+deviation:
+  ref_to_model  mean 0.0056  median 0.0000  p95 0.0314  max 0.0719 mm
+  model_to_ref  mean 0.0010  median 0.0000  p95 0.0050  max 0.0633 mm
+  volume ref 190443.25  model 190442.69 mm^3  (-0.00 %)
+time: 23.0 s
+script: feature script, verified: volume 0.0000 %, max distance 0.0001 mm (1.0s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 141 dimension(s), 119 relation(s)) (10.4s)
+saved: out/exact-real-acc\multipleFeatures\multipleFeatures.step, out/exact-real-acc\multipleFeatures\multipleFeatures.stl, out/exact-real-acc\multipleFeatures\multipleFeatures_cadquery.py, out/exact-real-acc\multipleFeatures\multipleFeatures_solidworks.py, out/exact-real-acc\multipleFeatures\multipleFeatures_report.txt
+stage times (s): ellipsoids 0.2, bars 2.7, symmetry 1.4, prism 7.7, heal+mesh 0.3, check 5.8, volume 2.6, readback 0.3, CQ script 1.0, SW script 9.0

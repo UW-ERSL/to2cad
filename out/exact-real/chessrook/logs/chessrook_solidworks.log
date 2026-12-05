@@ -1,28 +1,28 @@
 connected to SolidWorks; new part created; building 1 feature(s)
 units: unit system MMGS; length unit mm, set [True, True, True]
   sketch (AddToDB): 1 closed region(s)
-  revolve: volume 17719.995 mm^3, centre of mass (-0.000, 19.399, 0.000) mm
-Revolve 1 about y: volume 17719.995 mm^3 (expected 17719.996)
+  revolve: volume 17709.903 mm^3, centre of mass (-0.000, 19.404, -0.000) mm
+Revolve 1 about y: volume 17709.903 mm^3 (expected 17709.904)
 turned +90 deg about the axis (Move/Copy Body, angle argument 2, +90 deg)
   sketch (AddToDB): 2 closed region(s)
-  try reverse=True flip_start=True: volume 17588.662 mm^3, centre of mass (0.000, 19.215, -0.000) mm
-Cut 1 across the axis (-1, 0, 0): volume 17588.662 mm^3 (expected 17588.662)
+  try reverse=True flip_start=True depth=37.2: volume 17578.570 mm^3, centre of mass (-0.000, 19.219, 0.000) mm
+Cut 1 across the axis (-1, 0, 0): volume 17578.570 mm^3 (expected 17578.571)
 turned back (Move/Copy Body, angle argument 2, -90 deg)
 turned -30 deg about the axis (Move/Copy Body, angle argument 2, -30 deg)
   sketch (AddToDB): 2 closed region(s)
-  try reverse=True flip_start=True: volume 17457.329 mm^3, centre of mass (-0.000, 19.028, 0.000) mm
-Cut 2 across the axis (0.5, 0, 0.866): volume 17457.329 mm^3 (expected 17457.329)
+  try reverse=True flip_start=True depth=37.2: volume 17447.237 mm^3, centre of mass (0.000, 19.032, -0.000) mm
+Cut 2 across the axis (0.5, 0, 0.866): volume 17447.237 mm^3 (expected 17447.237)
 turned back (Move/Copy Body, angle argument 2, +30 deg)
 turned -150 deg about the axis (Move/Copy Body, angle argument 2, -150 deg)
   sketch (AddToDB): 2 closed region(s)
-  try reverse=True flip_start=True: volume 17325.995 mm^3, centre of mass (-0.000, 18.838, -0.000) mm
-Cut 3 across the axis (0.5, 0, -0.866): volume 17325.995 mm^3 (expected 17325.995)
+  try reverse=True flip_start=True depth=37.2: volume 17315.903 mm^3, centre of mass (0.000, 18.842, 0.000) mm
+Cut 3 across the axis (0.5, 0, -0.866): volume 17315.903 mm^3 (expected 17315.904)
 turned back (Move/Copy Body, angle argument 2, +150 deg)
 part is in the STL's orientation
 linked dimensions: none (no equal radius or diameter in two sketches)
-rounded 11 dimension(s) to 3 significant digits; volume 17325.995 -> 17336.173 mm^3 (+0.06 %)
-independent dimensions: 33 (33 dimensions, 0 of them driven by 0 global variable(s))
-dimensions: 33 added
-relations: 30 added
+rounded 53 dimension(s) to 3 significant digits; volume 17315.903 -> 17312.164 mm^3 (-0.02 %)
+independent dimensions: 67 (67 dimensions, 0 of them driven by 0 global variable(s))
+dimensions: 67 added
+relations: 43 added
 sketch status: fully defined, fully defined, fully defined, fully defined
 planned: fully defined, fully defined, fully defined, fully defined

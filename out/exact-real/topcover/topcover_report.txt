@@ -1,0 +1,78 @@
+mode: exact
+tolerance: 0.0414 mm
+symmetry imposed: none (detected: D2 about frame axis z)
+solid valid: True, faces: 43
+deviation:
+  ref_to_model  mean 0.0003  median 0.0000  p95 0.0000  max 0.0084 mm
+  model_to_ref  mean 0.0022  median 0.0005  p95 0.0083  max 0.0228 mm
+  volume ref 9599.32  model 9599.52 mm^3  (+0.00 %)
+time: 20.5 s
+script: feature script, verified: volume 0.0000 %, max distance 0.0041 mm
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0041 mm, 67 dimension(s), 62 relation(s)) (5.3s)
+
+options:
+{
+  "units": "m",
+  "mode": "auto",
+  "tolerance": 0.0,
+  "symmetry": "auto",
+  "mirror_x": false,
+  "mirror_y": false,
+  "mirror_z": false,
+  "cyclic": 1,
+  "cyclic_axis": "z",
+  "dihedral": false,
+  "surfaces": [
+    "plane",
+    "cylinder",
+    "cone",
+    "sphere",
+    "torus"
+  ],
+  "algebraic_only": false,
+  "allow_extrusion": true,
+  "snap_directions_deg": 1.0,
+  "snap_angle_step_deg": 15.0,
+  "tangency": true,
+  "separators": false,
+  "fillets": true,
+  "prism25": true,
+  "wires": true,
+  "rods": true,
+  "heightfield": true,
+  "quadshell": true,
+  "hybrid": true,
+  "export_script": true,
+  "export_solidworks": true,
+  "accept_distance": 10.0,
+  "accept_volume": 0.01,
+  "keep_rejected": false,
+  "grid": 0.0,
+  "pitch": 0.0,
+  "blur": 0.0,
+  "prune": 1.0,
+  "min_copy_frac": 0.5,
+  "holes": true,
+  "keep_free_ends": true,
+  "clip": "thin",
+  "area_radius": true,
+  "out_dir": "out/exact-real-acc\\topcover",
+  "name": "topcover",
+  "export_step": true,
+  "export_stl": true
+}
+
+symmetry analysis:
+frame center [0.0, 3.1722, -0.0]
+frame axes (columns):
+[[ 1.  0. -0.]
+ [ 0.  0. -1.]
+ [ 0.  1. -0.]]
+mirror normal to frame x: mean error 0.0013 mm
+mirror normal to frame y: mean error 0.0018 mm
+mirror normal to frame z: mean error 12.8245 mm
+rotation about frame x: C2:14.018 C3:31.311 C4:37.623 C5:34.838 C6:30.610 C7:27.201 C8:24.502 C9:22.122 C10:20.163 C11:18.477 C12:17.005
+rotation about frame y: C2:14.019 C3:37.073 C4:46.561 C5:42.962 C6:38.121 C7:34.452 C8:31.321 C9:28.683 C10:26.390 C11:24.332 C12:22.400
+rotation about frame z: C2:0.002 C3:13.965 C4:8.528 C5:12.613 C6:14.097 C7:14.236 C8:13.740 C9:13.088 C10:12.344 C11:11.726 C12:11.089
+detected: D2 about frame axis z  (group order 4, max element error 0.0019 mm, threshold 0.1656)
+center [0.0, 3.1722, -0.0]

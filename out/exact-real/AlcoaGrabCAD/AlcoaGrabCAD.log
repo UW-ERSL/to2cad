@@ -1,0 +1,65 @@
+loaded AlcoaGrabCAD_design.stl: 6754 triangles, extents [125.339, 84.67, 38.1] mm, watertight=True
+  bars: straight bars do not fit (1 sides grouped, not four)
+  bars: a pair of flat faces (2460 mm^2) is not an annular sector (fit 0.0088 mm, radii 12.72, 12.73)
+  bars: a pair of flat faces (2460 mm^2) is not an annular sector (fit 0.0088 mm, radii 12.72, 12.73)
+  ellipses: a member fits 33 of its 446 vertices to 0.0149 mm (tol 0.0780); not an elliptical member
+symmetry (detected): detected: mirror z  (group order 2, max element error 0.1148 mm, threshold 0.3120)
+auto mode: coplanar-area fraction 0.95 -> exact
+exact mode: detected symmetry is reported, not imposed (choose 'Impose' to enforce it)
+exact mode: tolerance 0.0780 mm, surfaces plane, cylinder, cone, sphere, torus, spline extrusions
+  2.5D along z: 1 revolved group(s), but the other off-axis faces are not cylinders
+  2.5D: no prism axis (best face fraction 0.792)
+  2.5D: trying the z axis (79.7 % of the area)
+  2.5D along z (79.7 % of the area) with 8 off-axis cylinder(s): hole d=4.826, hole d=9.144, hole d=9.144, hole d=9.144, hole d=4.826, hole d=4.826, hole d=9.144, hole d=4.826
+  2.5D along z with 1 revolved group(s) about axes along z
+  2.5D along z with 4 slanted planar face(s)
+  2.5D along z with 4 edge blend(s)
+  snapping: 3 of 12 loop(s) snapped to clean geometry
+  2.5D: construction failed (ValueError: Null TopoDS_Shape object); using the surface arrangement
+  2.5D: trying the y axis (61.1 % of the area)
+  2.5D along y (61.1 % of the area) with 3 off-axis cylinder(s): boss d=27.940, boss d=20.320, boss d=20.320
+  2.5D along y with 3 slanted planar face(s)
+  2.5D along y with 14 edge blend(s)
+  2.5D: an off-axis feature spans the whole slab 5.720..22.225; no clean section
+  2.5D: trying the x axis (51.7 % of the area)
+  2.5D along x (51.7 % of the area) with 11 off-axis cylinder(s): hole d=4.826, hole d=9.144, hole d=9.144, hole d=9.144, boss d=27.940, hole d=4.826, hole d=4.826, hole d=9.144, hole d=4.826, boss d=20.320, boss d=20.320
+  2.5D along x with 2 slanted planar face(s)
+  2.5D along x with 13 edge blend(s)
+  2.5D: an off-axis feature spans the whole slab 47.625..94.234; no clean section
+  oblique prism: direction (0.8022, 0.5617, -0.2025), 12.9 % of the area on walls; caps normal to (0, 0, 1)
+  oblique prism: the profile could not be fitted with lines and arcs
+  revolve: no axis with equal perpendicular moments
+  absorbed 2 fragments into larger surfaces
+  region competition moved 97 boundary faces
+  segmentation (10.5s): plane x23 (72.4% area), cylinder x16 (24.3% area), cone x1 (1.7% area), torus x3 (1.5% area), extrusion x2 (0.1% area)
+  simplified 4 degenerate surface fits
+  decomposed 2 spline surface(s) into 2 analytic surfaces
+  snapped 30 surface directions to the part frame
+  unified 11 coplanar/coaxial surfaces; merged 1 duplicate curved regions
+  enforced tangency on 9 cylinders
+  tangent chains: 7 profile shells replace 15 surfaces
+  arrangement: 36 tool faces -> 41 cells (9.1s)
+  classified cells: 5 inside (1.3s)
+  fused and unified: 1 solid(s), 52 faces, valid=True (2.7s)
+  STL vertices to the model's faces: max 0.0292 mm (exact distances)
+  STL volume 109680.77, with the chord error over each triangle 109679.00 mm^3 (largest chord error 0.0615 mm)
+  STL surface to the model's faces, beyond each triangle's chord error: max 0.0087 mm
+  model faces to the STL: max 0.0637 mm; beyond the STL triangles' chord error 0.0479 mm
+mode: exact
+tolerance: 0.0780 mm
+symmetry imposed: none (detected: mirror z)
+solid valid: True, faces: 52
+deviation:
+  ref_to_model  mean 0.0007  median 0.0000  p95 0.0023  max 0.0292 mm
+  model_to_ref  mean 0.0035  median 0.0008  p95 0.0147  max 0.0637 mm
+  volume ref 109679.00  model 109680.67 mm^3  (+0.00 %)
+time: 429.3 s
+  plates: 3 plate(s) do not make up the solid (outside the solid 0.4093 %, uncovered 70.3500 %, sampled)
+  plates (trimmed to the box): 3 plate(s) do not make up the solid (outside the solid 0.4093 %, uncovered 70.1500 %, sampled)
+  plates: 3 plate(s) do not make up the solid (outside the solid 0.4093 %, uncovered 70.3500 %, sampled)
+  plates (trimmed to the box): 3 plate(s) do not make up the solid (outside the solid 0.4093 %, uncovered 70.1500 %, sampled)
+  plates: 2 plate(s) do not make up the solid (outside the solid 0.1535 %, uncovered 70.3500 %, sampled)
+  plates (trimmed to the box): 2 plate(s) do not make up the solid (outside the solid 0.2558 %, uncovered 70.1500 %, sampled)
+script: not written (construction script script solid is invalid)
+saved: out/exact-real-acc\AlcoaGrabCAD\AlcoaGrabCAD.step, out/exact-real-acc\AlcoaGrabCAD\AlcoaGrabCAD.stl, out/exact-real-acc\AlcoaGrabCAD\AlcoaGrabCAD_report.txt
+stage times (s): ellipsoids 0.1, bars 2.7, symmetry 4.0, prism 60.7, oblique 9.0, freeform 0.1, hybrid 15.8, general 329.4, heal+mesh 0.1, check 4.5, volume 1.0, readback 0.1, CQ script 20.1

@@ -1,0 +1,28 @@
+loaded SimpleBracket_design.stl: 308 triangles, extents [70.0, 50.0, 3.0] mm, watertight=True
+  bars: straight bars do not fit (1 sides grouped, not four)
+  bars: a pair of flat faces (2029 mm^2) has no bent bar's cylinders (12, 0 vertices; span 51.6 mm; sector 28 mm^2)
+  bars: a pair of flat faces (2029 mm^2) has no bent bar's cylinders (12, 0 vertices; span 51.6 mm; sector 28 mm^2)
+  ellipses: a member has too few vertices
+symmetry (detected): detected: mirror z  (group order 2, max element error 0.0081 mm, threshold 0.1722)
+auto mode: coplanar-area fraction 1.00 -> exact
+exact mode: detected symmetry is reported, not imposed (choose 'Impose' to enforce it)
+exact mode: tolerance 0.0430 mm, surfaces plane, cylinder, cone, sphere, torus, spline extrusions
+  snapping: 3 of 3 loop(s) snapped to clean geometry
+  2.5D along z: 2 levels, 1 extrusion(s) and 2 cut(s), 0 revolved feature(s), 6 profile edges, volume error 0.014 %, max distance mesh->model 0.0000 mm, model->mesh 0.0112 mm, valid=True (0.2s)
+  STL vertices to the model's faces: max 0.0000 mm (exact distances)
+  STL volume 6087.69, with the chord error over each triangle 6086.83 mm^3 (largest chord error 0.0101 mm)
+  STL surface to the model's faces, beyond each triangle's chord error: max 0.0050 mm
+  model faces to the STL: max 0.0112 mm; beyond the STL triangles' chord error 0.0040 mm
+mode: exact
+tolerance: 0.0430 mm
+symmetry imposed: none (detected: mirror z)
+solid valid: True, faces: 8
+deviation:
+  ref_to_model  mean 0.0000  median 0.0000  p95 0.0000  max 0.0000 mm
+  model_to_ref  mean 0.0002  median 0.0000  p95 0.0000  max 0.0112 mm
+  volume ref 6086.83  model 6086.83 mm^3  (-0.00 %)
+time: 49.6 s
+script: feature script, verified: volume 0.0000 %, max distance 0.0000 mm (0.1s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 8 dimension(s), 5 relation(s)) (1.2s)
+saved: out/exact-real-acc\SimpleBracket\SimpleBracket.step, out/exact-real-acc\SimpleBracket\SimpleBracket.stl, out/exact-real-acc\SimpleBracket\SimpleBracket_cadquery.py, out/exact-real-acc\SimpleBracket\SimpleBracket_solidworks.py, out/exact-real-acc\SimpleBracket\SimpleBracket_report.txt
+stage times (s): bars 2.0, heightfield 39.7, symmetry 0.8, prism 0.2, heal+mesh 0.1, check 6.6, volume 0.1, readback 0.1, CQ script 0.1, SW script 1.2

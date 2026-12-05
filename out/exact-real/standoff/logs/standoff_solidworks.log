@@ -1,31 +1,31 @@
 connected to SolidWorks; new part created; building 7 feature(s)
 units: unit system MMGS; length unit mm, set [True, True, True]
   sketch (AddToDB): 1 closed region(s)
-  try reverse=False flip_start=False: volume 2412.743 mm^3, centre of mass (-37.250, -21.500, 6.000) mm
+  try reverse=False flip_start=False depth=12: volume 2412.743 mm^3, centre of mass (-37.239, -21.500, 6.000) mm
 Boss 1 y 0 to 12: volume 2412.743 mm^3 (expected 2412.743)
   sketch (AddToDB): 1 closed region(s)
-  try reverse=False flip_start=False: volume 4825.486 mm^3, centre of mass (0.000, -21.500, 6.000) mm
-Boss 2 y 0 to 12: volume 4825.486 mm^3 (expected 4825.486)
+  try reverse=False flip_start=False depth=12: volume 4825.485 mm^3, centre of mass (0.000, -21.500, 6.000) mm
+Boss 2 y 0 to 12: volume 4825.485 mm^3 (expected 4825.485)
   sketch (AddToDB): 1 closed region(s)
-  try reverse=False flip_start=False: volume 7238.229 mm^3, centre of mass (0.000, 0.000, 6.000) mm
-Boss 3 y 0 to 12: volume 7238.229 mm^3 (expected 7238.230)
+  try reverse=False flip_start=False depth=12: volume 7238.228 mm^3, centre of mass (0.000, 0.000, 6.000) mm
+Boss 3 y 0 to 12: volume 7238.228 mm^3 (expected 7238.228)
   sketch (AddToDB): 2 closed region(s)
-  try reverse=False flip_start=False: volume 25261.442 mm^3, centre of mass (-0.000, -0.002, 11.351) mm
-Boss 4 y 12 to 15: volume 25261.442 mm^3 (expected 25261.442)
+  try reverse=False flip_start=False depth=3: volume 25260.896 mm^3, centre of mass (0.000, -0.000, 11.351) mm
+Boss 4 y 12 to 15: volume 25260.896 mm^3 (expected 25260.903)
   sketch (AddToDB): 2 closed region(s)
-  try reverse=False flip_start=False: volume 46168.135 mm^3, centre of mass (0.000, -0.003, 13.683) mm
-Boss 5 y 15 to 18: volume 46168.135 mm^3 (expected 46168.135)
+  try reverse=False flip_start=False depth=3: volume 46166.476 mm^3, centre of mass (0.000, 0.000, 13.683) mm
+Boss 5 y 15 to 18: volume 46166.476 mm^3 (expected 46166.500)
   sketch (AddToDB): 3 closed region(s)
-  try reverse=True flip_start=False: volume 45659.197 mm^3, centre of mass (0.000, -0.003, 13.802) mm
-Holes 1 (dia 6) y 0 to 6: volume 45659.197 mm^3 (expected 45659.197)
+  try reverse=True flip_start=False depth=6: volume 45657.538 mm^3, centre of mass (0.000, 0.000, 13.802) mm
+Holes 1 (dia 6) y 0 to 6: volume 45657.538 mm^3 (expected 45657.562)
   sketch (AddToDB): 3 closed region(s)
-  try reverse=True flip_start=False: volume 42238.003 mm^3, centre of mass (0.000, -0.003, 13.948) mm
-Holes 2 (dia 11) y 6 to 18: volume 42238.003 mm^3 (expected 42238.003)
+  try reverse=True flip_start=False depth=12: volume 42236.344 mm^3, centre of mass (0.000, 0.000, 13.948) mm
+Holes 2 (dia 11) y 6 to 18: volume 42236.344 mm^3 (expected 42236.368)
 rotated back to the STL's orientation (Move/Copy Body, angle argument 3, -90 deg)
-linked dimensions: 3 in 1 global variable(s)
-rounded 46 dimension(s) to 3 significant digits; volume 42238.003 -> 42173.942 mm^3 (-0.15 %)
-independent dimensions: 58 (60 dimensions, 3 of them driven by 1 global variable(s))
-dimensions: 60 added
-relations: 33 added
+linked dimensions: 2 in 1 global variable(s)
+rounded 47 dimension(s) to 3 significant digits; volume 42236.345 -> 42307.773 mm^3 (+0.17 %)
+independent dimensions: 52 (53 dimensions, 2 of them driven by 1 global variable(s))
+dimensions: 53 added
+relations: 40 added
 sketch status: fully defined, fully defined, fully defined, fully defined, fully defined, fully defined, fully defined
 planned: fully defined, fully defined, fully defined, fully defined, fully defined, fully defined, fully defined

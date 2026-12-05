@@ -1,0 +1,26 @@
+loaded lever_design.stl: 650 triangles, extents [62.991, 38.0, 32.0] mm, watertight=True
+  bars: straight bars do not fit (1 sides grouped, not four)
+  ellipses: a member has too few vertices
+symmetry (detected): detected: mirror y  (group order 2, max element error 0.0239 mm, threshold 0.1604)
+auto mode: coplanar-area fraction 0.99 -> exact
+exact mode: detected symmetry is reported, not imposed (choose 'Impose' to enforce it)
+exact mode: tolerance 0.0401 mm, surfaces plane, cylinder, cone, sphere, torus, spline extrusions
+  snapping: 5 of 5 loop(s) snapped to clean geometry
+  2.5D along y: 4 levels, 3 extrusion(s) and 2 cut(s), 0 revolved feature(s), 8 profile edges, volume error 0.220 %, max distance mesh->model 0.0012 mm, model->mesh 0.0358 mm, valid=True (0.3s)
+  STL vertices to the model's faces: max 0.0000 mm (exact distances)
+  STL volume 16232.24, with the chord error over each triangle 16267.89 mm^3 (largest chord error 0.0320 mm)
+  STL surface to the model's faces, beyond each triangle's chord error: max 0.0294 mm
+  model faces to the STL: max 0.0360 mm; beyond the STL triangles' chord error 0.0337 mm
+mode: exact
+tolerance: 0.0401 mm
+symmetry imposed: none (detected: mirror y)
+solid valid: True, faces: 10
+deviation:
+  ref_to_model  mean 0.0000  median 0.0000  p95 0.0000  max 0.0000 mm
+  model_to_ref  mean 0.0114  median 0.0058  p95 0.0328  max 0.0360 mm
+  volume ref 16267.89  model 16267.92 mm^3  (+0.00 %)
+time: 16.5 s
+script: feature script, verified: volume 0.0001 %, max distance 0.0040 mm (0.4s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0036 mm, 11 dimension(s), 10 relation(s)) (2.8s)
+saved: out/exact-real-acc\lever\lever.step, out/exact-real-acc\lever\lever.stl, out/exact-real-acc\lever\lever_cadquery.py, out/exact-real-acc\lever\lever_solidworks.py, out/exact-real-acc\lever\lever_report.txt
+stage times (s): bars 3.3, symmetry 6.3, prism 0.6, heal+mesh 0.1, check 3.9, volume 0.1, CQ script 0.4, SW script 2.7

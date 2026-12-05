@@ -1,0 +1,39 @@
+loaded BicycleCrank_design.stl: 280 triangles, extents [50.0, 300.0, 110.0] mm, watertight=True
+  rods: 0 vertices near a node at [ 25.    317.678  25.   ]
+  rods: 52 vertices lie on no rod or node sphere (e.g. [12.5 12.5 60. ])
+symmetry (detected): detected: mirror z  (group order 2, max element error 0.0928 mm, threshold 0.6468)
+auto mode: coplanar-area fraction 1.00 -> exact
+exact mode: detected symmetry is reported, not imposed (choose 'Impose' to enforce it)
+exact mode: tolerance 0.1617 mm, surfaces plane, cylinder, cone, sphere, torus, spline extrusions
+  2.5D along z with 1 edge blend(s)
+  snapping: 3 of 3 loop(s) snapped to clean geometry
+  blends: fillet 10 mm on 4 edge(s) (measured 10.0000)
+  2.5D along z: 3 levels, 2 extrusion(s) and 1 cut(s), 0 revolved feature(s), 9 profile edges, volume error 0.029 %, max distance mesh->model 0.0010 mm, model->mesh 0.0559 mm, valid=True (0.2s)
+  2.5D: trying the x axis (92.3 % of the area)
+  2.5D along x (92.3 % of the area) with 1 off-axis cylinder(s): hole d=30.000
+  2.5D along x with 2 edge blend(s)
+  snapping: 4 of 5 loop(s) snapped to clean geometry
+  blends: no sharp edge under a blend of 24 faces
+  2.5D: trying the y axis (92.3 % of the area)
+  2.5D along y (92.3 % of the area) with 1 off-axis cylinder(s): hole d=30.000
+  2.5D along y with 2 edge blend(s)
+  loop 2: refitted at tol/4 (8 -> 10 edges)
+  snapping: 2 of 3 loop(s) snapped to clean geometry
+  blends: no sharp edge under a blend of 24 faces
+  STL vertices to the model's faces: max 0.0000 mm (exact distances)
+  STL volume 754903.10, with the chord error over each triangle 754686.80 mm^3 (largest chord error 0.0507 mm)
+  STL surface to the model's faces, beyond each triangle's chord error: max 0.0292 mm
+  model faces to the STL: max 0.0559 mm; beyond the STL triangles' chord error 0.0400 mm
+mode: exact
+tolerance: 0.1617 mm
+symmetry imposed: none (detected: mirror z)
+solid valid: True, faces: 16
+deviation:
+  ref_to_model  mean 0.0000  median 0.0000  p95 0.0000  max 0.0000 mm
+  model_to_ref  mean 0.0027  median 0.0000  p95 0.0292  max 0.0559 mm
+  volume ref 754686.80  model 754686.58 mm^3  (-0.00 %)
+time: 7.3 s
+script: feature script, verified: volume 0.0000 %, max distance 0.0018 mm (0.1s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0018 mm, 8 dimension(s), 10 relation(s)) (1.8s)
+saved: out/exact-real-acc\BicycleCrank\BicycleCrank.step, out/exact-real-acc\BicycleCrank\BicycleCrank.stl, out/exact-real-acc\BicycleCrank\BicycleCrank_cadquery.py, out/exact-real-acc\BicycleCrank\BicycleCrank_solidworks.py, out/exact-real-acc\BicycleCrank\BicycleCrank_report.txt
+stage times (s): bars 0.1, symmetry 2.3, prism 1.0, heal+mesh 0.1, check 1.8, volume 0.1, CQ script 0.1, SW script 1.7

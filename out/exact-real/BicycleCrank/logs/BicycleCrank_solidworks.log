@@ -1,13 +1,13 @@
 connected to SolidWorks; new part created; building 3 feature(s)
 units: unit system MMGS; length unit mm, set [True, True, True]
   sketch (AddToDB): 1 closed region(s)
-  try reverse=False flip_start=False: volume 750000.000 mm^3, centre of mass (25.000, 150.000, 25.000) mm
+  try reverse=False flip_start=False depth=50: volume 750000.000 mm^3, centre of mass (25.000, 150.000, 25.000) mm
 Boss 1 z 0 to 50: volume 750000.000 mm^3 (expected 750000.000)
   sketch (AddToDB): 1 closed region(s)
-  try reverse=False flip_start=False: volume 787500.000 mm^3, centre of mass (25.000, 144.048, 27.619) mm
+  try reverse=False flip_start=False depth=60: volume 787500.000 mm^3, centre of mass (25.000, 144.048, 27.619) mm
 Boss 2 z 50 to 110: volume 787500.000 mm^3 (expected 787500.000)
   sketch (AddToDB): 1 closed region(s)
-  try reverse=True flip_start=False: volume 752157.083 mm^3, centre of mass (25.000, 138.129, 27.742) mm
+  try reverse=True flip_start=False depth=50: volume 752157.083 mm^3, centre of mass (25.000, 138.129, 27.742) mm
 Holes 1 (dia 30) z 0 to 50: volume 752157.083 mm^3 (expected 752157.083)
 part is in the STL's orientation
     4 selected (picked 4 point(s))

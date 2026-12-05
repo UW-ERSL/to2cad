@@ -1,13 +1,13 @@
 connected to SolidWorks; new part created; building 1 feature(s)
 units: unit system MMGS; length unit mm, set [True, True, True]
   sketch (AddToDB): 1 closed region(s)
-  revolve: volume 5997.010 mm^3, centre of mass (0.000, -22.304, 0.000) mm
-Revolve 1 about y: volume 5997.010 mm^3 (expected 5997.010)
+  revolve: volume 5991.012 mm^3, centre of mass (0.000, -22.309, -0.000) mm
+Revolve 1 about y: volume 5991.012 mm^3 (expected 5991.012)
 part is in the STL's orientation
 linked dimensions: none (no equal radius or diameter in two sketches)
-rounded 7 dimension(s) to 3 significant digits; volume 5997.010 -> 6006.102 mm^3 (+0.15 %)
-independent dimensions: 14 (14 dimensions, 0 of them driven by 0 global variable(s))
-dimensions: 14 added
-relations: 14 added
+rounded 76 dimension(s) to 3 significant digits; volume 5991.012 -> 5991.640 mm^3 (+0.01 %)
+independent dimensions: 78 (78 dimensions, 0 of them driven by 0 global variable(s))
+dimensions: 78 added
+relations: 34 added
 sketch status: fully defined
 planned: fully defined

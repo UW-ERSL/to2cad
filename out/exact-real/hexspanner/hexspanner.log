@@ -1,0 +1,28 @@
+loaded hexspanner_design.stl: 260 triangles, extents [116.621, 20.318, 7.62] mm, watertight=True
+  bars: straight bars do not fit (1 sides grouped, not four)
+  bars: a pair of flat faces (1179 mm^2) has no bent bar's cylinders (12, 62 vertices; span 51.3 mm; sector 145 mm^2)
+  bars: a pair of flat faces (1179 mm^2) has no bent bar's cylinders (12, 62 vertices; span 51.3 mm; sector 145 mm^2)
+  ellipses: a member has too few vertices
+symmetry (detected): detected: D2 about frame axis x  (group order 4, max element error 0.0006 mm, threshold 0.2372)
+auto mode: coplanar-area fraction 1.00 -> exact
+exact mode: detected symmetry is reported, not imposed (choose 'Impose' to enforce it)
+exact mode: tolerance 0.0593 mm, surfaces plane, cylinder, cone, sphere, torus, spline extrusions
+  snapping: 1 of 2 loop(s) snapped to clean geometry
+  2.5D along z: 2 levels, 1 extrusion(s) and 1 cut(s), 0 revolved feature(s), 17 profile edges, volume error 0.183 %, max distance mesh->model 0.0008 mm, model->mesh 0.0376 mm, valid=True (0.2s)
+  STL vertices to the model's faces: max 0.0000 mm (exact distances)
+  STL volume 8983.26, with the chord error over each triangle 8999.71 mm^3 (largest chord error 0.0334 mm)
+  STL surface to the model's faces, beyond each triangle's chord error: max 0.0000 mm
+  model faces to the STL: max 0.0369 mm; beyond the STL triangles' chord error 0.0339 mm
+mode: exact
+tolerance: 0.0593 mm
+symmetry imposed: none (detected: D2 about frame axis x)
+solid valid: True, faces: 19
+deviation:
+  ref_to_model  mean 0.0000  median 0.0000  p95 0.0000  max 0.0000 mm
+  model_to_ref  mean 0.0033  median 0.0000  p95 0.0307  max 0.0369 mm
+  volume ref 8999.71  model 8999.72 mm^3  (+0.00 %)
+time: 12.2 s
+script: feature script, verified: volume 0.0000 %, max distance 0.0000 mm (0.1s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 14 dimension(s), 22 relation(s)) (1.3s)
+saved: out/exact-real-acc\hexspanner\hexspanner.step, out/exact-real-acc\hexspanner\hexspanner.stl, out/exact-real-acc\hexspanner\hexspanner_cadquery.py, out/exact-real-acc\hexspanner\hexspanner_solidworks.py, out/exact-real-acc\hexspanner\hexspanner_report.txt
+stage times (s): bars 2.6, symmetry 4.0, prism 0.3, heal+mesh 0.1, check 2.8, volume 0.1, readback 0.1, CQ script 0.1, SW script 1.3

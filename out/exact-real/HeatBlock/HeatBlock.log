@@ -1,0 +1,25 @@
+loaded HeatBlock_design.stl: 186 triangles, extents [75.0, 105.0, 105.0] mm, watertight=True
+  ellipses: a member has too few vertices
+symmetry (detected): detected: none  (group order 1, max element error 0.0000 mm, threshold 0.3327)
+auto mode: coplanar-area fraction 1.00 -> exact
+exact mode: tolerance 0.0832 mm, surfaces plane, cylinder, cone, sphere, torus, spline extrusions
+  2.5D along x (98.9 % of the area) with 1 off-axis cylinder(s): boss d=25.000
+  snapping: 3 of 3 loop(s) snapped to clean geometry
+  2.5D along x: 4 levels, 3 extrusion(s) and 0 cut(s), 0 revolved feature(s), 17 profile edges, volume error 0.003 %, max distance mesh->model 0.0000 mm, model->mesh 0.0466 mm, valid=True (0.2s)
+  STL vertices to the model's faces: max 0.0000 mm (exact distances)
+  STL volume 379941.95, with the chord error over each triangle 379954.37 mm^3 (largest chord error 0.0423 mm)
+  STL surface to the model's faces, beyond each triangle's chord error: max 0.0282 mm
+  model faces to the STL: max 0.0466 mm; beyond the STL triangles' chord error 0.0424 mm
+mode: exact
+tolerance: 0.0832 mm
+symmetry imposed: none
+solid valid: True, faces: 15
+deviation:
+  ref_to_model  mean 0.0000  median 0.0000  p95 0.0000  max 0.0000 mm
+  model_to_ref  mean 0.0004  median 0.0000  p95 0.0000  max 0.0466 mm
+  volume ref 379954.37  model 379954.38 mm^3  (+0.00 %)
+time: 15.8 s
+script: feature script, verified: volume 0.0000 %, max distance 0.0000 mm (0.1s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 14 dimension(s), 20 relation(s)) (2.2s)
+saved: out/exact-real-acc\HeatBlock\HeatBlock.step, out/exact-real-acc\HeatBlock\HeatBlock.stl, out/exact-real-acc\HeatBlock\HeatBlock_cadquery.py, out/exact-real-acc\HeatBlock\HeatBlock_solidworks.py, out/exact-real-acc\HeatBlock\HeatBlock_report.txt
+stage times (s): bars 2.3, symmetry 6.0, prism 0.3, heal+mesh 0.1, check 4.8, volume 0.1, CQ script 0.1, SW script 2.2

@@ -1,22 +1,22 @@
 connected to SolidWorks; new part created; building 4 feature(s)
 units: unit system MMGS; length unit mm, set [True, True, True]
   sketch (AddToDB): 1 closed region(s)
-  try reverse=False flip_start=True: volume 16125.090 mm^3, centre of mass (37.423, 0.859, -0.000) mm
-Boss 1 y -5.5 to 5.5: volume 16125.090 mm^3 (expected 16125.090)
+  try reverse=False flip_start=True depth=11: volume 16124.139 mm^3, centre of mass (37.423, 0.859, 0.000) mm
+Boss 1 y -5.5 to 5.5: volume 16124.139 mm^3 (expected 16124.139)
   sketch (AddToDB): 1 closed region(s)
-  try reverse=True flip_start=True: volume 14898.567 mm^3, centre of mass (37.517, 0.863, 0.412) mm
-Cut 1 y -5.5 to -4.5: volume 14898.567 mm^3 (expected 14898.567)
+  try reverse=True flip_start=True depth=1: volume 14896.548 mm^3, centre of mass (37.518, 0.863, 0.412) mm
+Cut 1 y -5.5 to -4.5: volume 14896.548 mm^3 (expected 14896.548)
   sketch (AddToDB): 1 closed region(s)
-  try reverse=True flip_start=True: volume 14260.627 mm^3, centre of mass (39.195, 0.901, 0.430) mm
-Holes 1 (dia 9.5) y -4.5 to 4.5: volume 14260.627 mm^3 (expected 14260.627)
+  try reverse=True flip_start=True depth=9: volume 14258.608 mm^3, centre of mass (39.197, 0.902, 0.430) mm
+Holes 1 (dia 9.5) y -4.5 to 4.5: volume 14258.608 mm^3 (expected 14258.609)
   sketch (AddToDB): 1 closed region(s)
-  try reverse=True flip_start=False: volume 13034.104 mm^3, centre of mass (39.469, 0.909, 0.000) mm
-Cut 2 y 4.5 to 5.5: volume 13034.104 mm^3 (expected 13034.105)
+  try reverse=True flip_start=False depth=1: volume 13031.017 mm^3, centre of mass (39.473, 0.911, 0.000) mm
+Cut 2 y 4.5 to 5.5: volume 13031.017 mm^3 (expected 13031.017)
 rotated back to the STL's orientation (Move/Copy Body, angle argument 3, -90 deg)
-linked dimensions: 12 in 6 global variable(s)
-rounded 36 dimension(s) to 3 significant digits; volume 13034.074 -> 13028.273 mm^3 (-0.04 %)
-independent dimensions: 53 (59 dimensions, 12 of them driven by 6 global variable(s))
-dimensions: 59 added
-relations: 21 added
+linked dimensions: 10 in 5 global variable(s)
+rounded 36 dimension(s) to 3 significant digits; volume 13031.017 -> 13005.674 mm^3 (-0.19 %)
+independent dimensions: 42 (47 dimensions, 10 of them driven by 5 global variable(s))
+dimensions: 47 added
+relations: 33 added
 sketch status: fully defined, fully defined, fully defined, fully defined
 planned: fully defined, fully defined, fully defined, fully defined

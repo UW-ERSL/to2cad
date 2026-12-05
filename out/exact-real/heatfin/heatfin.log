@@ -1,0 +1,27 @@
+loaded heatfin_design.stl: 188 triangles, extents [61.258, 35.0, 80.0] mm, watertight=True
+  ellipses: a member has too few vertices
+only got 3714/4000 samples!
+symmetry (detected): detected: D2 about frame axis z  (group order 4, max element error 0.0091 mm, threshold 0.2133)
+auto mode: coplanar-area fraction 1.00 -> exact
+exact mode: detected symmetry is reported, not imposed (choose 'Impose' to enforce it)
+exact mode: tolerance 0.0533 mm, surfaces plane, cylinder, cone, sphere, torus, spline extrusions
+  snapping: 1 of 1 loop(s) snapped to clean geometry
+  linear pattern: 11 copies of 4 edge(s), step (-5.1445, 0.0000) mm
+  2.5D along z: 2 levels, 1 extrusion(s) and 0 cut(s), 0 revolved feature(s), 48 profile edges, volume error 0.000 %, max distance mesh->model 0.0000 mm, model->mesh 0.0000 mm, valid=True (0.2s)
+  STL vertices to the model's faces: max 0.0000 mm (exact distances)
+  STL volume 98478.59, with the chord error over each triangle 98478.58 mm^3 (largest chord error 0.0000 mm)
+  STL surface to the model's faces, beyond each triangle's chord error: max 0.0000 mm
+  model faces to the STL: max 0.0000 mm; beyond the STL triangles' chord error 0.0000 mm
+mode: exact
+tolerance: 0.0533 mm
+symmetry imposed: none (detected: D2 about frame axis z)
+solid valid: True, faces: 50
+deviation:
+  ref_to_model  mean 0.0000  median 0.0000  p95 0.0000  max 0.0000 mm
+  model_to_ref  mean 0.0000  median 0.0000  p95 0.0000  max 0.0000 mm
+  volume ref 98478.58  model 98478.58 mm^3  (-0.00 %)
+time: 18.0 s
+script: feature script, verified: volume 0.0000 %, max distance 0.0000 mm (3.0s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 5 dimension(s), 10 relation(s)) (1.2s)
+saved: out/exact-real-acc\heatfin\heatfin.step, out/exact-real-acc\heatfin\heatfin.stl, out/exact-real-acc\heatfin\heatfin_cadquery.py, out/exact-real-acc\heatfin\heatfin_solidworks.py, out/exact-real-acc\heatfin\heatfin_report.txt
+stage times (s): bars 6.8, heightfield 6.1, symmetry 1.3, prism 0.2, heal+mesh 0.2, check 3.1, volume 0.3, readback 0.1, CQ script 3.0, SW script 1.0

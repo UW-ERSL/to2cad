@@ -1,0 +1,25 @@
+loaded StepBlock_design.stl: 188 triangles, extents [60.0, 75.0, 28.0] mm, watertight=True
+  bars: straight bars do not fit (1 sides grouped, not four)
+  ellipses: a member has too few vertices
+symmetry (detected): detected: none  (group order 1, max element error 0.0000 mm, threshold 0.2001)
+auto mode: coplanar-area fraction 1.00 -> exact
+exact mode: tolerance 0.0500 mm, surfaces plane, cylinder, cone, sphere, torus, spline extrusions
+  snapping: 3 of 3 loop(s) snapped to clean geometry
+  2.5D along z: 3 levels, 2 extrusion(s) and 1 cut(s), 0 revolved feature(s), 15 profile edges, volume error 0.022 %, max distance mesh->model 0.0000 mm, model->mesh 0.0224 mm, valid=True (0.2s)
+  STL vertices to the model's faces: max 0.0000 mm (exact distances)
+  STL volume 72609.33, with the chord error over each triangle 72593.29 mm^3 (largest chord error 0.0203 mm)
+  STL surface to the model's faces, beyond each triangle's chord error: max 0.0203 mm
+  model faces to the STL: max 0.0224 mm; beyond the STL triangles' chord error 0.0145 mm
+mode: exact
+tolerance: 0.0500 mm
+symmetry imposed: none
+solid valid: True, faces: 14
+deviation:
+  ref_to_model  mean 0.0000  median 0.0000  p95 0.0000  max 0.0000 mm
+  model_to_ref  mean 0.0011  median 0.0000  p95 0.0117  max 0.0224 mm
+  volume ref 72593.29  model 72593.27 mm^3  (-0.00 %)
+time: 9.1 s
+script: feature script, verified: volume 0.0000 %, max distance 0.0000 mm (0.1s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 11 dimension(s), 18 relation(s)) (1.7s)
+saved: out/exact-real-acc\StepBlock\StepBlock.step, out/exact-real-acc\StepBlock\StepBlock.stl, out/exact-real-acc\StepBlock\StepBlock_cadquery.py, out/exact-real-acc\StepBlock\StepBlock_solidworks.py, out/exact-real-acc\StepBlock\StepBlock_report.txt
+stage times (s): bars 2.0, symmetry 2.8, prism 0.2, heal+mesh 0.1, check 1.9, volume 0.1, CQ script 0.1, SW script 1.7

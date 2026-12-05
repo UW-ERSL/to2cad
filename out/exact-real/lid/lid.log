@@ -1,0 +1,28 @@
+loaded lid_design.stl: 1604 triangles, extents [112.0, 31.0, 3.125] mm, watertight=True
+  bars: straight bars do not fit (7 sides grouped, not four)
+  bars: a pair of flat faces (3116 mm^2) has no bent bar's cylinders (0, 0 vertices; span 144.6 mm; sector 218 mm^2)
+  bars: a pair of flat faces (2794 mm^2) has no bent bar's cylinders (0, 0 vertices; span 144.6 mm; sector 218 mm^2)
+  ellipses: a member fits 39 of its 134 vertices to 0.2747 mm (tol 0.0581); not an elliptical member
+symmetry (detected): detected: D2 about frame axis x + mirror x  (group order 8, max element error 0.1062 mm, threshold 0.2325)
+auto mode: coplanar-area fraction 1.00 -> exact
+exact mode: detected symmetry is reported, not imposed (choose 'Impose' to enforce it)
+exact mode: tolerance 0.0581 mm, surfaces plane, cylinder, cone, sphere, torus, spline extrusions
+  snapping: 6 of 8 loop(s) snapped to clean geometry
+  2.5D along z: 5 levels, 5 extrusion(s) and 3 cut(s), 0 revolved feature(s), 38 profile edges, volume error 0.001 %, max distance mesh->model 0.0008 mm, model->mesh 0.0335 mm, valid=True (0.6s)
+  STL vertices to the model's faces: max 0.0000 mm (exact distances)
+  STL volume 4418.84, with the chord error over each triangle 4418.88 mm^3 (largest chord error 0.0300 mm)
+  STL surface to the model's faces, beyond each triangle's chord error: max 0.0262 mm
+  model faces to the STL: max 0.0337 mm; beyond the STL triangles' chord error 0.0308 mm
+mode: exact
+tolerance: 0.0581 mm
+symmetry imposed: none (detected: D2 about frame axis x + mirror x)
+solid valid: True, faces: 45
+deviation:
+  ref_to_model  mean 0.0000  median 0.0000  p95 0.0000  max 0.0000 mm
+  model_to_ref  mean 0.0009  median 0.0000  p95 0.0075  max 0.0337 mm
+  volume ref 4418.88  model 4418.88 mm^3  (+0.00 %)
+time: 13.7 s
+script: feature script, verified: volume 0.0001 %, max distance 0.0001 mm (0.4s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 35 dimension(s), 59 relation(s)) (4.3s)
+saved: out/exact-real-acc\lid\lid.step, out/exact-real-acc\lid\lid.stl, out/exact-real-acc\lid\lid_cadquery.py, out/exact-real-acc\lid\lid_solidworks.py, out/exact-real-acc\lid\lid_report.txt
+stage times (s): bars 3.7, symmetry 2.6, prism 1.1, heal+mesh 0.1, check 3.4, volume 0.5, readback 0.1, CQ script 0.4, SW script 4.1

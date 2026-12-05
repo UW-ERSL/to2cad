@@ -1,0 +1,78 @@
+mode: exact
+tolerance: 0.0785 mm
+symmetry imposed: none (detected: D2 about frame axis x)
+solid valid: True, faces: 20
+deviation:
+  ref_to_model  mean 0.0000  median 0.0000  p95 0.0001  max 0.0001 mm
+  model_to_ref  mean 0.0049  median 0.0000  p95 0.0335  max 0.0466 mm
+  volume ref 153239.75  model 153239.77 mm^3  (+0.00 %)
+time: 11.5 s
+script: feature script, verified: volume 0.0000 %, max distance 0.0000 mm
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0062 mm, 16 dimension(s), 23 relation(s)) (2.8s)
+
+options:
+{
+  "units": "m",
+  "mode": "auto",
+  "tolerance": 0.0,
+  "symmetry": "auto",
+  "mirror_x": false,
+  "mirror_y": false,
+  "mirror_z": false,
+  "cyclic": 1,
+  "cyclic_axis": "z",
+  "dihedral": false,
+  "surfaces": [
+    "plane",
+    "cylinder",
+    "cone",
+    "sphere",
+    "torus"
+  ],
+  "algebraic_only": false,
+  "allow_extrusion": true,
+  "snap_directions_deg": 1.0,
+  "snap_angle_step_deg": 15.0,
+  "tangency": true,
+  "separators": false,
+  "fillets": true,
+  "prism25": true,
+  "wires": true,
+  "rods": true,
+  "heightfield": true,
+  "quadshell": true,
+  "hybrid": true,
+  "export_script": true,
+  "export_solidworks": true,
+  "accept_distance": 10.0,
+  "accept_volume": 0.01,
+  "keep_rejected": false,
+  "grid": 0.0,
+  "pitch": 0.0,
+  "blur": 0.0,
+  "prune": 1.0,
+  "min_copy_frac": 0.5,
+  "holes": true,
+  "keep_free_ends": true,
+  "clip": "thin",
+  "area_radius": true,
+  "out_dir": "out/exact-real-acc\\Knuckle",
+  "name": "Knuckle",
+  "export_step": true,
+  "export_stl": true
+}
+
+symmetry analysis:
+frame center [45.0, 59.5024, 15.0]
+frame axes (columns):
+[[ 0.  1. -0.]
+ [ 1.  0. -0.]
+ [ 0.  0. -1.]]
+mirror normal to frame x: mean error 30.8987 mm
+mirror normal to frame y: mean error 0.0017 mm
+mirror normal to frame z: mean error 0.0028 mm
+rotation about frame x: C2:0.003 C3:48.800 C4:57.207 C5:57.485 C6:48.937 C7:42.087 C8:37.163 C9:33.604 C10:30.854 C11:28.413 C12:26.317
+rotation about frame y: C2:31.298 C3:65.688 C4:73.177 C5:67.214 C6:60.092 C7:53.743 C8:48.358 C9:43.661 C10:39.915 C11:36.875 C12:34.280
+rotation about frame z: C2:31.299 C3:34.583 C4:30.136 C5:30.537 C6:33.879 C7:34.672 C8:34.030 C9:33.669 C10:33.478 C11:32.336 C12:31.361
+detected: D2 about frame axis x  (group order 4, max element error 0.0021 mm, threshold 0.3138)
+center [45.0, 59.5024, 15.0]

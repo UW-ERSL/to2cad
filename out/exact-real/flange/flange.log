@@ -1,0 +1,27 @@
+loaded flange_design.stl: 1608 triangles, extents [222.333, 63.0, 105.0] mm, watertight=True
+  bars: straight bars do not fit (90 sides grouped, not four)
+  ellipses: a member has too few vertices
+symmetry (detected): detected: D2 about frame axis z  (group order 4, max element error 0.0045 mm, threshold 0.5076)
+auto mode: coplanar-area fraction 0.98 -> exact
+exact mode: detected symmetry is reported, not imposed (choose 'Impose' to enforce it)
+exact mode: tolerance 0.1269 mm, surfaces plane, cylinder, cone, sphere, torus, spline extrusions
+  a circle track over 2 slabs is 2 circles (radii 52.4976, 52.4947)
+  snapping: 5 of 10 loop(s) snapped to clean geometry
+  2.5D along y: 5 levels, 5 extrusion(s) and 5 cut(s), 0 revolved feature(s), 31 profile edges, volume error 0.078 %, max distance mesh->model 0.0167 mm, model->mesh 0.1141 mm, valid=True (0.7s)
+  STL vertices to the model's faces: max 0.0167 mm (exact distances)
+  STL volume 325315.11, with the chord error over each triangle 325585.73 mm^3 (largest chord error 0.1034 mm)
+  STL surface to the model's faces, beyond each triangle's chord error: max 0.0913 mm
+  model faces to the STL: max 0.1164 mm; beyond the STL triangles' chord error 0.1101 mm
+  STEP: the STEP file reads back as an invalid solid
+mode: exact
+tolerance: 0.1269 mm
+symmetry imposed: none (detected: D2 about frame axis z)
+solid valid: True, faces: 40
+deviation:
+  ref_to_model  mean 0.0015  median 0.0000  p95 0.0167  max 0.0167 mm
+  model_to_ref  mean 0.0368  median 0.0230  p95 0.1007  max 0.1164 mm
+  volume ref 325585.73  model 325569.00 mm^3  (-0.01 %)
+time: 20.8 s
+REJECTED: the STEP file reads back as an invalid solid; no model or script is written
+saved: out/exact-real-acc\flange\flange_report.txt
+stage times (s): bars 4.8, symmetry 2.3, prism 6.2, heal+mesh 0.2, check 4.4, volume 0.6, readback 0.1

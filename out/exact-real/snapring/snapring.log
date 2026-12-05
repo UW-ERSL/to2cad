@@ -1,0 +1,30 @@
+loaded snapring_design.stl: 1620 triangles, extents [52.997, 9.0, 52.955] mm, watertight=True
+  bars: straight bars do not fit (1 sides grouped, not four)
+  ellipses: a member has too few vertices
+symmetry (detected): detected: D2 about frame axis x  (group order 4, max element error 0.0011 mm, threshold 0.1509)
+auto mode: coplanar-area fraction 0.95 -> exact
+exact mode: detected symmetry is reported, not imposed (choose 'Impose' to enforce it)
+exact mode: tolerance 0.0377 mm, surfaces plane, cylinder, cone, sphere, torus, spline extrusions
+  2.5D along y (76.2 % of the area) with 4 off-axis cylinder(s): hole d=4.000, hole d=4.000, hole d=6.000, hole d=6.000
+  2.5D along y with 1 revolved group(s) about axes along y
+  2.5D along y with 2 slanted planar face(s)
+  snapping: 1 of 1 loop(s) snapped to clean geometry
+  2.5D: construction failed (StdFail_NotDone: BRep_API: command not done); using the surface arrangement
+  2.5D: passes with the greedy profile fit
+  STL vertices to the model's faces: max 0.0108 mm (exact distances)
+  STL volume 10165.91, with the chord error over each triangle 10173.09 mm^3 (largest chord error 0.0307 mm)
+  STL surface to the model's faces, beyond each triangle's chord error: max 0.0224 mm
+  model faces to the STL: max 0.0345 mm; beyond the STL triangles' chord error 0.0191 mm
+mode: exact
+tolerance: 0.0377 mm
+symmetry imposed: none (detected: D2 about frame axis x)
+solid valid: True, faces: 24
+deviation:
+  ref_to_model  mean 0.0009  median 0.0000  p95 0.0053  max 0.0108 mm
+  model_to_ref  mean 0.0085  median 0.0029  p95 0.0279  max 0.0345 mm
+  volume ref 10173.09  model 10173.17 mm^3  (+0.00 %)
+time: 16.8 s
+script: feature script, verified: volume 0.0000 %, max distance 0.0032 mm (0.9s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0032 mm, 33 dimension(s), 24 relation(s)) (7.1s)
+saved: out/exact-real-acc\snapring\snapring.step, out/exact-real-acc\snapring\snapring.stl, out/exact-real-acc\snapring\snapring_cadquery.py, out/exact-real-acc\snapring\snapring_solidworks.py, out/exact-real-acc\snapring\snapring_report.txt
+stage times (s): bars 4.8, symmetry 1.6, prism 1.8, heal+mesh 0.1, check 5.8, volume 0.5, readback 0.1, CQ script 0.9, SW script 6.7

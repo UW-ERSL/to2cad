@@ -1,0 +1,78 @@
+mode: exact
+tolerance: 0.0401 mm
+symmetry imposed: none (detected: mirror y)
+solid valid: True, faces: 10
+deviation:
+  ref_to_model  mean 0.0000  median 0.0000  p95 0.0000  max 0.0000 mm
+  model_to_ref  mean 0.0114  median 0.0058  p95 0.0328  max 0.0360 mm
+  volume ref 16267.89  model 16267.92 mm^3  (+0.00 %)
+time: 16.5 s
+script: feature script, verified: volume 0.0001 %, max distance 0.0040 mm
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0036 mm, 11 dimension(s), 10 relation(s)) (2.8s)
+
+options:
+{
+  "units": "m",
+  "mode": "auto",
+  "tolerance": 0.0,
+  "symmetry": "auto",
+  "mirror_x": false,
+  "mirror_y": false,
+  "mirror_z": false,
+  "cyclic": 1,
+  "cyclic_axis": "z",
+  "dihedral": false,
+  "surfaces": [
+    "plane",
+    "cylinder",
+    "cone",
+    "sphere",
+    "torus"
+  ],
+  "algebraic_only": false,
+  "allow_extrusion": true,
+  "snap_directions_deg": 1.0,
+  "snap_angle_step_deg": 15.0,
+  "tangency": true,
+  "separators": false,
+  "fillets": true,
+  "prism25": true,
+  "wires": true,
+  "rods": true,
+  "heightfield": true,
+  "quadshell": true,
+  "hybrid": true,
+  "export_script": true,
+  "export_solidworks": true,
+  "accept_distance": 10.0,
+  "accept_volume": 0.01,
+  "keep_rejected": false,
+  "grid": 0.0,
+  "pitch": 0.0,
+  "blur": 0.0,
+  "prune": 1.0,
+  "min_copy_frac": 0.5,
+  "holes": true,
+  "keep_free_ends": true,
+  "clip": "thin",
+  "area_radius": true,
+  "out_dir": "out/exact-real-acc\\lever",
+  "name": "lever",
+  "export_step": true,
+  "export_stl": true
+}
+
+symmetry analysis:
+frame center [17.897, 0.1566, 0.0002]
+frame axes (columns):
+[[-9.274e-01 -2.000e-04  3.740e-01]
+ [ 3.740e-01  1.500e-03  9.274e-01]
+ [-8.000e-04  1.000e+00 -1.300e-03]]
+mirror normal to frame x: mean error 13.9819 mm
+mirror normal to frame y: mean error 0.0239 mm
+mirror normal to frame z: mean error 12.4804 mm
+rotation about frame x: C2:12.504 C3:16.248 C4:16.019 C5:15.797 C6:14.158 C7:12.321 C8:10.874 C9:9.851 C10:9.055 C11:8.401 C12:7.837
+rotation about frame y: C2:16.272 C3:32.448 C4:38.377 C5:40.031 C6:37.445 C7:33.463 C8:29.433 C9:26.286 C10:23.769 C11:21.623 C12:19.830
+rotation about frame z: C2:14.240 C3:29.451 C4:32.547 C5:33.309 C6:31.454 C7:28.668 C8:25.309 C9:22.571 C10:20.348 C11:18.516 C12:16.939
+detected: mirror y  (group order 2, max element error 0.0239 mm, threshold 0.1604)
+center [17.897, 0.1566, -0.0011]

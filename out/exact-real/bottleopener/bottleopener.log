@@ -1,0 +1,28 @@
+loaded bottleopener_design.stl: 1140 triangles, extents [101.0, 11.0, 18.0] mm, watertight=True
+  bars: straight bars do not fit (8 sides grouped, not four)
+  bars: a pair of flat faces (238 mm^2) has no bent bar's cylinders (72, 36 vertices; span 40.9 mm; sector 41 mm^2)
+  bars: a pair of flat faces (238 mm^2) has no bent bar's cylinders (72, 36 vertices; span 40.9 mm; sector 41 mm^2)
+  ellipses: a member has too few vertices
+symmetry (detected): detected: mirror z  (group order 2, max element error 0.0015 mm, threshold 0.2064)
+auto mode: coplanar-area fraction 1.00 -> exact
+exact mode: detected symmetry is reported, not imposed (choose 'Impose' to enforce it)
+exact mode: tolerance 0.0516 mm, surfaces plane, cylinder, cone, sphere, torus, spline extrusions
+  snapping: 1 of 4 loop(s) snapped to clean geometry
+  2.5D along y: 4 levels, 1 extrusion(s) and 3 cut(s), 0 revolved feature(s), 31 profile edges, volume error 0.030 %, max distance mesh->model 0.0005 mm, model->mesh 0.0335 mm, valid=True (0.5s)
+  STL vertices to the model's faces: max 0.0000 mm (exact distances)
+  STL volume 13027.09, with the chord error over each triangle 13031.01 mm^3 (largest chord error 0.0304 mm)
+  STL surface to the model's faces, beyond each triangle's chord error: max 0.0168 mm
+  model faces to the STL: max 0.0335 mm; beyond the STL triangles' chord error 0.0310 mm
+mode: exact
+tolerance: 0.0516 mm
+symmetry imposed: none (detected: mirror z)
+solid valid: True, faces: 35
+deviation:
+  ref_to_model  mean 0.0000  median 0.0000  p95 0.0000  max 0.0000 mm
+  model_to_ref  mean 0.0028  median 0.0000  p95 0.0171  max 0.0335 mm
+  volume ref 13031.01  model 13031.02 mm^3  (+0.00 %)
+time: 29.5 s
+script: feature script, verified: volume 0.0001 %, max distance 0.0001 mm (0.3s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 47 dimension(s), 33 relation(s)) (2.7s)
+saved: out/exact-real-acc\bottleopener\bottleopener.step, out/exact-real-acc\bottleopener\bottleopener.stl, out/exact-real-acc\bottleopener\bottleopener_cadquery.py, out/exact-real-acc\bottleopener\bottleopener_solidworks.py, out/exact-real-acc\bottleopener\bottleopener_report.txt
+stage times (s): bars 3.5, heightfield 17.5, symmetry 2.7, prism 0.9, heal+mesh 0.1, check 4.2, volume 0.5, readback 0.1, CQ script 0.3, SW script 2.6

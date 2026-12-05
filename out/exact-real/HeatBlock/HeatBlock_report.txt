@@ -1,0 +1,78 @@
+mode: exact
+tolerance: 0.0832 mm
+symmetry imposed: none
+solid valid: True, faces: 15
+deviation:
+  ref_to_model  mean 0.0000  median 0.0000  p95 0.0000  max 0.0000 mm
+  model_to_ref  mean 0.0004  median 0.0000  p95 0.0000  max 0.0466 mm
+  volume ref 379954.37  model 379954.38 mm^3  (+0.00 %)
+time: 15.8 s
+script: feature script, verified: volume 0.0000 %, max distance 0.0000 mm
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 14 dimension(s), 20 relation(s)) (2.2s)
+
+options:
+{
+  "units": "m",
+  "mode": "auto",
+  "tolerance": 0.0,
+  "symmetry": "auto",
+  "mirror_x": false,
+  "mirror_y": false,
+  "mirror_z": false,
+  "cyclic": 1,
+  "cyclic_axis": "z",
+  "dihedral": false,
+  "surfaces": [
+    "plane",
+    "cylinder",
+    "cone",
+    "sphere",
+    "torus"
+  ],
+  "algebraic_only": false,
+  "allow_extrusion": true,
+  "snap_directions_deg": 1.0,
+  "snap_angle_step_deg": 15.0,
+  "tangency": true,
+  "separators": false,
+  "fillets": true,
+  "prism25": true,
+  "wires": true,
+  "rods": true,
+  "heightfield": true,
+  "quadshell": true,
+  "hybrid": true,
+  "export_script": true,
+  "export_solidworks": true,
+  "accept_distance": 10.0,
+  "accept_volume": 0.01,
+  "keep_rejected": false,
+  "grid": 0.0,
+  "pitch": 0.0,
+  "blur": 0.0,
+  "prune": 1.0,
+  "min_copy_frac": 0.5,
+  "holes": true,
+  "keep_free_ends": true,
+  "clip": "thin",
+  "area_radius": true,
+  "out_dir": "out/exact-real-acc\\HeatBlock",
+  "name": "HeatBlock",
+  "export_step": true,
+  "export_stl": true
+}
+
+symmetry analysis:
+frame center [37.5, -34.5649, -65.5621]
+frame axes (columns):
+[[-0.2446  0.9695 -0.0116]
+ [ 0.748   0.1963  0.6339]
+ [ 0.6169  0.1464 -0.7733]]
+mirror normal to frame x: mean error 31.0801 mm
+mirror normal to frame y: mean error 28.9095 mm
+mirror normal to frame z: mean error 40.2039 mm
+rotation about frame x: C2:43.336 C3:50.225 C4:49.824 C5:46.433 C6:42.842 C7:39.290 C8:36.087 C9:33.266 C10:30.808 C11:28.728 C12:26.668
+rotation about frame y: C2:41.727 C3:43.786 C4:62.752 C5:66.121 C6:63.426 C7:59.151 C8:54.772 C9:50.587 C10:46.853 C11:43.544 C12:40.653
+rotation about frame z: C2:16.850 C3:45.882 C4:43.660 C5:45.741 C6:44.698 C7:42.271 C8:39.640 C9:37.101 C10:34.532 C11:32.150 C12:30.084
+detected: none  (group order 1, max element error 0.0000 mm, threshold 0.3327)
+center [37.5, -34.5649, -65.5621]

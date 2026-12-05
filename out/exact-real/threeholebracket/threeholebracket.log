@@ -1,0 +1,25 @@
+loaded threeholebracket_design.stl: 452 triangles, extents [100.0, 100.0, 20.0] mm, watertight=True
+  ellipses: a member has too few vertices
+symmetry (detected): detected: D2 about frame axis y  (group order 4, max element error 0.3077 mm, threshold 0.2857)
+auto mode: coplanar-area fraction 1.00 -> exact
+exact mode: detected symmetry is reported, not imposed (choose 'Impose' to enforce it)
+exact mode: tolerance 0.0714 mm, surfaces plane, cylinder, cone, sphere, torus, spline extrusions
+  snapping: 4 of 4 loop(s) snapped to clean geometry
+  2.5D along z: 2 levels, 1 extrusion(s) and 3 cut(s), 0 revolved feature(s), 6 profile edges, volume error 0.025 %, max distance mesh->model 0.0000 mm, model->mesh 0.0186 mm, valid=True (0.2s)
+  STL vertices to the model's faces: max 0.0000 mm (exact distances)
+  STL volume 95311.50, with the chord error over each triangle 95287.64 mm^3 (largest chord error 0.0169 mm)
+  STL surface to the model's faces, beyond each triangle's chord error: max 0.0054 mm
+  model faces to the STL: max 0.0186 mm; beyond the STL triangles' chord error 0.0071 mm
+mode: exact
+tolerance: 0.0714 mm
+symmetry imposed: none (detected: D2 about frame axis y)
+solid valid: True, faces: 8
+deviation:
+  ref_to_model  mean 0.0000  median 0.0000  p95 0.0000  max 0.0000 mm
+  model_to_ref  mean 0.0012  median 0.0000  p95 0.0132  max 0.0186 mm
+  volume ref 95287.64  model 95287.61 mm^3  (-0.00 %)
+time: 10.2 s
+script: feature script, verified: volume 0.0000 %, max distance 0.0000 mm (0.1s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 8 dimension(s), 6 relation(s)) (1.2s)
+saved: out/exact-real-acc\threeholebracket\threeholebracket.step, out/exact-real-acc\threeholebracket\threeholebracket.stl, out/exact-real-acc\threeholebracket\threeholebracket_cadquery.py, out/exact-real-acc\threeholebracket\threeholebracket_solidworks.py, out/exact-real-acc\threeholebracket\threeholebracket_report.txt
+stage times (s): bars 2.0, symmetry 2.0, prism 0.3, check 3.8, volume 0.1, CQ script 0.1, SW script 1.2

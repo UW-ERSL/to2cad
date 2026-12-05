@@ -1,0 +1,32 @@
+loaded Gear_design.stl: 7300 triangles, extents [211.602, 211.601, 40.0] mm, watertight=True
+  3 overlapping closed shells merged into 1 body/bodies (overlap 455.2 mm^3)
+  bars: a pair of flat faces (24856 mm^2) is not an annular sector (fit 0.0271 mm, radii 24.99, 25.00)
+  bars: a pair of flat faces (24856 mm^2) is not an annular sector (fit 0.0271 mm, radii 24.99, 25.00)
+  bars: a pair of flat faces (5257 mm^2) is not an annular sector (fit 0.2514 mm, radii 96.40, 105.73)
+  bars: a pair of flat faces (5257 mm^2) is not an annular sector (fit 0.2514 mm, radii 96.40, 105.73)
+  ellipses: a member has too few vertices
+symmetry (detected): detected: D12 about frame axis z + mirror z  (group order 48, max element error 0.5293 mm, threshold 0.6038)
+auto mode: coplanar-area fraction 1.00 -> exact
+exact mode: detected symmetry is reported, not imposed (choose 'Impose' to enforce it)
+exact mode: tolerance 0.1510 mm, surfaces plane, cylinder, cone, sphere, torus, spline extrusions
+  snapping: 0 of 6 loop(s) snapped to clean geometry
+  2.5D along z: 6 levels, 3 extrusion(s) and 3 cut(s), 0 revolved feature(s), 4520 profile edges, volume error 0.138 %, max distance mesh->model inf mm, model->mesh inf mm, valid=False (21.4s)
+  2.5D: checks failed; using the surface arrangement
+  2.5D: passes with the greedy profile fit
+  STL vertices to the model's faces: max 0.1347 mm (exact distances)
+  STL volume 753311.56, with the chord error over each triangle 753632.39 mm^3 (largest chord error 5.5141 mm)
+  STL surface to the model's faces, beyond each triangle's chord error: max 0.1032 mm
+  model faces to the STL: max 0.1345 mm; beyond the STL triangles' chord error 0.1144 mm
+mode: exact
+tolerance: 0.1510 mm
+symmetry imposed: none (detected: D12 about frame axis z + mirror z)
+solid valid: True, faces: 302
+deviation:
+  ref_to_model  mean 0.0216  median 0.0000  p95 0.1092  max 0.1347 mm
+  model_to_ref  mean 0.0237  median 0.0024  p95 0.0923  max 0.1345 mm
+  volume ref 753632.39  model 753037.32 mm^3  (-0.08 %)
+time: 74.1 s
+script: feature script, verified: volume 0.0001 %, max distance 0.0001 mm (1.3s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 31 dimension(s), 4 relation(s)) (15.1s)
+saved: out/exact-real-acc\Gear\Gear.step, out/exact-real-acc\Gear\Gear.stl, out/exact-real-acc\Gear\Gear_cadquery.py, out/exact-real-acc\Gear\Gear_solidworks.py, out/exact-real-acc\Gear\Gear_report.txt
+stage times (s): load 0.1, ellipsoids 0.2, bars 3.6, symmetry 2.5, prism 26.3, heal+mesh 0.8, check 28.5, volume 9.2, readback 0.7, CQ script 1.3, SW script 9.9

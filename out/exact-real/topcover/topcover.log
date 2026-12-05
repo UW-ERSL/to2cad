@@ -1,0 +1,34 @@
+loaded topcover_design.stl: 5006 triangles, extents [65.0, 11.425, 50.0] mm, watertight=True
+  bars: straight bars do not fit (1 sides grouped, not four)
+  bars: a pair of flat faces (1552 mm^2) is not an annular sector
+  bars: a pair of flat faces (1430 mm^2) is not an annular sector
+  ellipses: a member has too few vertices
+symmetry (detected): detected: D2 about frame axis z  (group order 4, max element error 0.0019 mm, threshold 0.1656)
+auto mode: coplanar-area fraction 0.76 -> exact
+exact mode: detected symmetry is reported, not imposed (choose 'Impose' to enforce it)
+exact mode: tolerance 0.0414 mm, surfaces plane, cylinder, cone, sphere, torus, spline extrusions
+  2.5D along y with 5 revolved group(s) about axes along y
+  snapping: 6 of 6 loop(s) snapped to clean geometry
+  revolved group 1 (disk, axis through (0.000, 0.000, 0.000), r 7.000..22.500, half plane -x): 1 boss(es), 0 cut(s), 28 profile edges
+  revolved group 2 (local, axis through (-26.500, 0.000, 19.000), r 2.500..4.000, half plane +x): 0 boss(es), 1 cut(s), 3 profile edges
+  revolved group 3 (local, axis through (-26.500, 0.000, -19.000), r 2.500..4.000, half plane +x): 0 boss(es), 1 cut(s), 3 profile edges
+  revolved group 4 (local, axis through (26.500, 0.000, 19.000), r 2.500..4.000, half plane +x): 0 boss(es), 1 cut(s), 3 profile edges
+  revolved group 5 (local, axis through (26.500, 0.000, -19.000), r 2.500..4.000, half plane +x): 0 boss(es), 1 cut(s), 3 profile edges
+  2.5D along y: 2 levels, 1 extrusion(s) and 5 cut(s), 5 revolved feature(s), 13 profile edges, volume error 0.004 %, max distance mesh->model 0.0084 mm, model->mesh 0.0224 mm, valid=True (0.8s)
+  STL vertices to the model's faces: max 0.0084 mm (exact distances)
+  STL volume 9599.13, with the chord error over each triangle 9599.32 mm^3 (largest chord error 0.0203 mm)
+  STL surface to the model's faces, beyond each triangle's chord error: max 0.0091 mm
+  model faces to the STL: max 0.0228 mm; beyond the STL triangles' chord error 0.0208 mm
+mode: exact
+tolerance: 0.0414 mm
+symmetry imposed: none (detected: D2 about frame axis z)
+solid valid: True, faces: 43
+deviation:
+  ref_to_model  mean 0.0003  median 0.0000  p95 0.0000  max 0.0084 mm
+  model_to_ref  mean 0.0022  median 0.0005  p95 0.0083  max 0.0228 mm
+  volume ref 9599.32  model 9599.52 mm^3  (+0.00 %)
+time: 20.5 s
+script: feature script, verified: volume 0.0000 %, max distance 0.0041 mm (0.7s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0041 mm, 67 dimension(s), 62 relation(s)) (5.3s)
+saved: out/exact-real-acc\topcover\topcover.step, out/exact-real-acc\topcover\topcover.stl, out/exact-real-acc\topcover\topcover_cadquery.py, out/exact-real-acc\topcover\topcover_solidworks.py, out/exact-real-acc\topcover\topcover_report.txt
+stage times (s): ellipsoids 0.1, bars 2.5, symmetry 6.2, prism 1.6, heal+mesh 0.2, check 6.3, volume 1.1, readback 0.1, CQ script 0.7, SW script 4.9
