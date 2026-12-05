@@ -4,12 +4,13 @@ Usage (in the exchange folder, with SolidWorks running):
     python run_solidworks.py [NAME ...] [--again] [--close]
 
 NAME: parts in outbox/ (default: every part with a script and no log yet; --again: every part).
-Each script builds its part in SolidWorks and saves it to models/NAME.SLDPRT; its output goes to
-logs/NAME_solidworks.log. --close closes the part afterwards. Needs Python 3 and pywin32.
+Each script NAME_solidworks.py builds its part in SolidWorks and saves it to outbox/NAME.SLDPRT; its
+output goes to outbox/NAME_solidworks.log. --close closes the part afterwards. Needs Python 3 and pywin32.
 """
 import argparse, glob, os, subprocess, sys, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+SUFFIX = '_solidworks.py'
 
 
 def solidworks_revision():
@@ -27,18 +28,15 @@ def main():
     ap.add_argument('--again', action='store_true', help='run parts that have a log too')
     ap.add_argument('--close', action='store_true', help='close each part after it is built')
     a = ap.parse_args()
-    outbox, logs, models = (os.path.join(HERE, d) for d in ('outbox', 'logs', 'models'))
-    os.makedirs(logs, exist_ok=True)
-    os.makedirs(models, exist_ok=True)
-    names = a.names or sorted(os.path.basename(os.path.dirname(p))
-                              for p in glob.glob(os.path.join(outbox, '*', '*_solidworks.py')))
+    outbox = os.path.join(HERE, 'outbox')
+    names = a.names or sorted(os.path.basename(p)[:-len(SUFFIX)] for p in glob.glob(os.path.join(outbox, '*' + SUFFIX)))
     rev = solidworks_revision()
     done = []
     for name in names:
-        script = os.path.join(outbox, name, name + '_solidworks.py')
-        log = os.path.join(logs, name + '_solidworks.log')
+        script = os.path.join(outbox, name + SUFFIX)
+        log = os.path.join(outbox, name + '_solidworks.log')
         if not os.path.exists(script):
-            print('%s: no SolidWorks script (see outbox/%s/%s_result.txt)' % (name, name, name))
+            print('%s: no SolidWorks script (see outbox/%s_result.txt)' % (name, name))
             continue
         if os.path.exists(log) and not (a.names or a.again):
             continue
@@ -47,10 +45,10 @@ def main():
         with open(log, 'w') as f:
             f.write('SolidWorks %s, Python %s, %s\n' % (rev, sys.version.split()[0], time.strftime('%Y-%m-%d %H:%M:%S')))
             f.flush()
-            rc = subprocess.run([sys.executable, script, os.path.join(models, name + '.SLDPRT')],
-                                stdout=f, stderr=subprocess.STDOUT, cwd=os.path.dirname(script)).returncode
+            rc = subprocess.run([sys.executable, script, os.path.join(outbox, name + '.SLDPRT')],
+                                stdout=f, stderr=subprocess.STDOUT, cwd=outbox).returncode
             f.write('exit code %d, %.1f s\n' % (rc, time.time() - t0))
-        print('ok' if rc == 0 else 'FAILED (see logs/%s_solidworks.log)' % name, '%.0f s' % (time.time() - t0))
+        print('ok' if rc == 0 else 'FAILED (see outbox/%s_solidworks.log)' % name, '%.0f s' % (time.time() - t0))
         done.append((name, rc))
         if a.close:
             try:
