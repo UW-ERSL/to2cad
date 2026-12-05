@@ -122,7 +122,9 @@ def _profile(loops, tol, log, UV=None):
         E = None
         if UV is not None:                            # vertex rings are exact: fit them closely
             from to2cad.mesh.snap2d import _dist_to_loop
-            E = _chain_edges(H, 0, 0, tol / 4)
+            from to2cad.exact.prism25 import sag_tol
+            with sag_tol(tol):
+                E = _chain_edges(H, 0, 0, tol / 4)
             if E and _dist_to_loop(H, [e for e in E]) > tol / 2:
                 E = None
         if not E:

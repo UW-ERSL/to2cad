@@ -409,6 +409,8 @@ def fit_region(poly, tol, UV=None):
     from to2cad.mesh.snap2d import _dist_to_loop
     loops = []
     for P in rings:                              # the vertex rings are exact: fit them closely
+        # the sag rule stays at tol / 4 here: with the part's tolerance, topcover's dome (arcs revolved into tori)
+        # failed the distance check (10.7 mm reported, the solid itself correct), cause not found
         L = build_loop(P, tol / 4)
         if L is None or _dist_to_loop(P, L.edges) > tol / 2:
             L = build_loop(P, tol)

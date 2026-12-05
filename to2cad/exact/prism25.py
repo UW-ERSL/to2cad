@@ -666,7 +666,7 @@ def fit_chain(Q, tol):
             sw = _sweep(Q[i:j + 1], cc)
             if sw is None or abs(sw) > 1.9 * np.pi:
                 break
-            if _RULES['arc3'] and _max_sag(Q[i:j + 1], cc, rr) > tol and not any(
+            if _RULES['arc3'] and _max_sag(Q[i:j + 1], cc, rr) > (_SAG_TOL[0] or tol) and not any(
                     s_ <= i and j <= e_ for s_, e_ in tess):
                 break                                  # a facet of a tessellated arc sags less than tol: with a
                 # larger sag the points are corners of a polygon (three or four of them fit a circle within tol)
@@ -697,6 +697,23 @@ def fit_chain(Q, tol):
             cc, rr, _ = _circle_fit(Qm)
             p[3] = dict(c=cc, r=rr)
     return [tuple(p) for p in merged]
+
+
+_SAG_TOL = [None]    # the facet sag above which a run of points is a polygon, not an arc: the part's tolerance.
+                     # A refit at tol / 4 (exact vertex rings) sets it to the part's tolerance, or every arc of a
+                     # tessellation within tol would read as a polygon (chesspawn: 0.010 mm sag at tol 0.024 mm).
+
+
+class sag_tol:
+    """Context: fit_chain's sag rule uses tol (the part's tolerance) while it is open."""
+    def __init__(self, tol):
+        self.tol = tol
+
+    def __enter__(self):
+        self.old, _SAG_TOL[0] = _SAG_TOL[0], self.tol
+
+    def __exit__(self, *a):
+        _SAG_TOL[0] = self.old
 
 
 _TESS = [False]      # fit_chain accepts coarsely tessellated tangent arcs: set while the prism's section
@@ -1870,7 +1887,8 @@ def _reconstruct_body_(mesh, tol, log=print, snap=True, axis=None):
             P = tracks[m]["P"]
             if _dist_to_loop(P, L.edges) <= tol / 2:
                 continue
-            Lf = build_loop(P, tol / 4)
+            with sag_tol(tol):
+                Lf = build_loop(P, tol / 4)
             if len(Lf.edges) <= 1.75 * len(L.edges) and _dist_to_loop(P, Lf.edges) <= tol / 4:
                 log(f"  loop {m + 1}: refitted at tol/4 ({len(L.edges)} -> {len(Lf.edges)} edges)")
                 loops[m] = Lf
