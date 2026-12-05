@@ -15,7 +15,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 def solidworks_revision():
     try:
         import win32com.client
-        return str(win32com.client.Dispatch('SldWorks.Application').RevisionNumber())
+        rev = win32com.client.Dispatch('SldWorks.Application').RevisionNumber
+        return str(rev() if callable(rev) else rev)    # a property under late binding, a method under makepy
     except Exception as e:
         return 'unknown (%s)' % e
 
