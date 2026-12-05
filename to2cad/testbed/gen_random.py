@@ -369,8 +369,45 @@ def g_frame_bars(rng):
                         section='square' if w == h else 'rectangle')
 
 
+def bar_taper(a, b, w0, h0, w1, h1, twist):
+    """A tapered bar: a ruled loft from a w0 x h0 rectangle at a to a w1 x h1 rectangle at b (centred on the line,
+    the same orientation), turned by twist (deg) about its axis."""
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    d = b - a
+    z = d / np.linalg.norm(d)
+    x = np.cross(z, [0, 0, 1.0] if abs(z[2]) < 0.9 else [1.0, 0, 0])
+    x /= np.linalg.norm(x)
+    y = np.cross(z, x)
+    c, sn = math.cos(math.radians(twist)), math.sin(math.radians(twist))
+    x, y = c * x + sn * y, -sn * x + c * y
+    rect = lambda p, w, h: cq.Wire.makePolygon([cq.Vector(*(p + sx * w / 2 * x + sy * h / 2 * y))
+                                                for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))], close=True)
+    return cq.Solid.makeLoft([rect(a, w0, h0), rect(b, w1, h1)], True)
+
+
+def g_frame_bars_taper(rng):
+    """Tapered bars: square or rectangular sections that shrink from one end to the other (0.5 to 0.8 of the
+    width and of the height, each its own ratio)."""
+    P, edges, keep, r = frame_layout(rng)
+    w = 2 * r * rng.uniform(0.95, 1.2)
+    h = w if rng.random() < 0.5 else w * rng.uniform(0.5, 0.8)
+    tw = rng.uniform(0, 90, len(edges))
+    fw = rng.uniform(0.5, 0.8, len(edges))
+    fh = fw if w == h else rng.uniform(0.5, 0.8, len(edges))
+    flip = rng.random(len(edges)) < 0.5
+
+    def member(i, j, k):
+        a, b = (P[j], P[i]) if flip[k] else (P[i], P[j])
+        return bar_taper(a, b, w, h, w * fw[k], h * fh[k], tw[k])
+    reach = [0.5 * math.hypot(w, h)] * len(edges)
+    dom, s = frame(P, edges, keep, member, reach)
+    return dom, s, dict(regions=['%d tapered bars %.1f x %.1f, %d nodes' % (len(edges), w, h, len(keep))],
+                        section='square, tapered' if w == h else 'rectangle, tapered')
+
+
 def g_frame_mix(rng):
-    return mixed(rng, ((g_frame, 0), (g_frame_radii, 0.15), (g_frame_taper, 0.15), (g_frame_bars, 0.15)))
+    return mixed(rng, ((g_frame, 0), (g_frame_radii, 0.15), (g_frame_taper, 0.15), (g_frame_bars, 0.15),
+                       (g_frame_bars_taper, 0.15)))
 
 
 def arc_rod(a, m, b, r):

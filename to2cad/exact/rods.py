@@ -375,6 +375,11 @@ def _assemble(V, rods, on, tol, log, t0, gap=NODE_GAP, rest_out=None):
         o = dict(p0=pts[0], p1=pts[1], r=x["r"], r0=x["r"], r1=x["r"], taper=False, spin=SPIN_ROD)
         if x.get("sec") is not None:                        # a bar (to2cad.exact.bars): its section
             o["sec"] = x["sec"]
+            if x.get("taper") is not None:                  # a tapered bar: its section at the two end points
+                hw, kw, hh, kh = x["taper"]
+                tt = [float((np.asarray(pt, float) - x["q"]) @ x["u"]) for pt in pts]
+                o["sec"] = dict(x["sec"], w=round(2 * (hw + kw * tt[0]), 6), h=round(2 * (hh + kh * tt[0]), 6),
+                                w1=round(2 * (hw + kw * tt[1]), 6), h1=round(2 * (hh + kh * tt[1]), 6))
         if x.get("k"):                                      # a cone: its radii at the two end points
             o["r0"], o["r1"] = (round(_radius_at(x, pt), 6) for pt in pts)
             o["r"], o["taper"] = 0.5 * (o["r0"] + o["r1"]), o["r0"] != o["r1"]

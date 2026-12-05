@@ -20,6 +20,7 @@ LONG = 3.0          # a side's length over its width: at least this
 PARALLEL = 0.99     # |cos| of the angle between two sides' long directions in one bar (each from its vertices:
                     # the node spheres cut a side's ends, so its direction is good to about a degree)
 SQUARE = 1e-3       # |cos| within this of -1 (opposite sides) or 0 (adjacent sides): STL normals to about 1e-5
+SQUARE_TAPER = 0.02 # the same for a tapered bar's sides (not parallel: each tilted by its taper, up to 8 degrees)
 MIN_SIDE = 0.002    # x the mesh's area: smaller face groups are not bar sides
 
 
@@ -78,10 +79,10 @@ def _group(sides, V):
             if abs(si["a"] @ sj["a"]) < PARALLEL:
                 continue
             nn = si["n"] @ sj["n"]
-            if not (nn < -1 + SQUARE or abs(nn) < SQUARE):
+            if not (nn < -1 + SQUARE_TAPER or abs(nn) < SQUARE_TAPER):
                 continue
             # the bar's axis: across two adjacent sides' normals, else a side's long direction
-            a = np.cross(si["n"], sj["n"]) if abs(nn) < SQUARE else si["a"]
+            a = np.cross(si["n"], sj["n"]) if abs(nn) < SQUARE_TAPER else si["a"]
             a = a / np.linalg.norm(a)
             if abs(a @ si["a"]) < PARALLEL or abs(a @ sj["a"]) < PARALLEL:
                 continue
@@ -100,41 +101,48 @@ def _group(sides, V):
     return list(groups.values())
 
 
-def _fit_bar(V, sides, tol):
-    """The bar through its four sides: (centre point q, axis u, x, w, h, err) or None. x: the normal of the first
-    pair of sides (across the width w); y = u x x (across the height h)."""
+def _fit_bar(V, sides, tol, taper=False):
+    """The bar through its four sides: (centre point q, axis u, x, w, h, kw, kh, err) or None. x: the normal of
+    the first pair of sides (across the width w); y = u x x (across the height h); w and h at q. taper: the half
+    width and half height change along the axis at rates kw and kh (a frustum: its sides not parallel), else 0."""
     from scipy.optimize import least_squares
     from scipy.spatial.transform import Rotation
+    sq = SQUARE_TAPER if taper else SQUARE
     n0 = sides[0]["n"]
-    pair = [s for s in sides if s["n"] @ n0 < -1 + SQUARE]
-    perp = [s for s in sides if abs(s["n"] @ n0) < SQUARE]
-    if len(sides) != 4 or len(pair) != 1 or len(perp) != 2 or perp[0]["n"] @ perp[1]["n"] > -1 + SQUARE:
+    pair = [s for s in sides if s["n"] @ n0 < -1 + sq]
+    perp = [s for s in sides if abs(s["n"] @ n0) < sq]
+    if len(sides) != 4 or len(pair) != 1 or len(perp) != 2 or perp[0]["n"] @ perp[1]["n"] > -1 + sq:
         return None
-    x0 = n0
-    y0 = perp[0]["n"] - (perp[0]["n"] @ x0) * x0
+    x0 = n0 - pair[0]["n"]
+    x0 /= np.linalg.norm(x0)
+    y0 = perp[0]["n"] - perp[1]["n"]
+    y0 -= (y0 @ x0) * x0
     y0 /= np.linalg.norm(y0)
     B = np.c_[x0, y0, np.cross(x0, y0)]
-    # each side: its vertices, its axis (0 x, 1 y) and its sign along it
-    data = [(V[s["vid"]], 0 if abs(s["n"] @ x0) > 0.5 else 1, np.sign(s["n"] @ (x0 if abs(s["n"] @ x0) > 0.5 else y0)))
-            for s in sides]
-    c0 = [float(np.mean(X @ B[:, ax])) for X, ax, _ in data]
+    # each side: its vertices, its axis (0 x, 1 y) and its side (sign) along it
+    data = []
+    for s_ in sides:
+        ax = 0 if abs(s_["n"] @ x0) > 0.5 else 1
+        data.append((V[s_["vid"]], ax, float(np.sign(s_["n"] @ B[:, ax]))))
+    t0 = float(np.mean(np.concatenate([X @ B[:, 2] for X, _, _ in data])))
+    off = {ax: [float(np.mean(X @ B[:, ax])) for X, a, _ in data if a == ax] for ax in (0, 1)}
+    p0 = np.r_[0, 0, 0, np.mean(off[0]), np.mean(off[1]), 0.5 * np.ptp(off[0]), 0.5 * np.ptp(off[1])]
 
     def res(p):
         M = Rotation.from_rotvec(p[:3]).as_matrix() @ B
-        return np.concatenate([X @ M[:, ax] - p[3 + i] for i, (X, ax, _) in enumerate(data)])
-    s = least_squares(res, np.r_[0, 0, 0, c0])
+        k = (p[7], p[8]) if taper else (0.0, 0.0)
+        out = []
+        for X, ax, sg in data:
+            t = X @ M[:, 2] - t0
+            out.append((sg * (X @ M[:, ax] - p[3 + ax]) - (p[5 + ax] + k[ax] * t)) / np.sqrt(1 + k[ax] ** 2))
+        return np.concatenate(out)
+    s = least_squares(res, np.r_[p0, 0, 0] if taper else p0)
     M = Rotation.from_rotvec(s.x[:3]).as_matrix() @ B
     err = float(np.abs(s.fun).max())
-    cs = s.x[3:]
-    lo = {ax: [] for ax in (0, 1)}
-    for (X, ax, sg), c in zip(data, cs):
-        lo[ax].append(c)
-    if len(lo[0]) != 2 or len(lo[1]) != 2:
-        return None
-    w, h = abs(lo[0][1] - lo[0][0]), abs(lo[1][1] - lo[1][0])
     x, y, u = M[:, 0], M[:, 1], M[:, 2]
-    q = x * 0.5 * sum(lo[0]) + y * 0.5 * sum(lo[1])
-    return q, u, x, float(w), float(h), err
+    q = x * s.x[3] + y * s.x[4] + u * t0
+    kw, kh = (float(s.x[7]), float(s.x[8])) if taper else (0.0, 0.0)
+    return q, u, x, 2 * float(s.x[5]), 2 * float(s.x[6]), kw, kh, err
 
 
 def fit_bars(mesh, tol, log=print):
@@ -147,26 +155,35 @@ def fit_bars(mesh, tol, log=print):
     groups = _group(sides, V)
     bars, on = [], np.zeros(len(V), bool)
     for g in groups:
-        f = _fit_bar(V, [sides[i] for i in g], tol)
+        gs = [sides[i] for i in g]
+        f = _fit_bar(V, gs, tol)
+        if f is None or f[7] > tol:                 # parallel sides do not fit: a tapered bar
+            ft = _fit_bar(V, gs, tol, taper=True)
+            if ft is not None and ft[7] <= tol:
+                f = ft
         if f is None:
             log(f"  bars: straight bars do not fit ({len(g)} sides grouped, not four)")
             return None
-        q, u, x, w, h, err = f
+        q, u, x, w, h, kw, kh, err = f
         if err > tol:
             log(f"  bars: a bar fits its sides to {err:.4f} mm only (tol {tol:.4f})")
             return None
         y = np.cross(u, x)
         D = V - q
         t, px, py = D @ u, D @ x, D @ y
-        side = ((np.abs(np.abs(px) - 0.5 * w) < R.ON_SURFACE * tol) & (np.abs(py) <= 0.5 * h + tol)) | \
-            ((np.abs(np.abs(py) - 0.5 * h) < R.ON_SURFACE * tol) & (np.abs(px) <= 0.5 * w + tol))
-        ts = np.concatenate([V[sides[i]["vid"]] @ u - q @ u for i in g])
+        aw, ah = 0.5 * w + kw * t, 0.5 * h + kh * t          # half width and height along the bar
+        side = ((np.abs(np.abs(px) - aw) < R.ON_SURFACE * tol) & (np.abs(py) <= ah + tol)) | \
+            ((np.abs(np.abs(py) - ah) < R.ON_SURFACE * tol) & (np.abs(px) <= aw + tol))
+        ts = np.concatenate([V[s_["vid"]] @ u - q @ u for s_ in gs])
         inside = side & (t >= ts.min() - tol) & (t <= ts.max() + tol)
         on |= inside
         t0, t1 = float(ts.min()), float(ts.max())
-        reach = 0.5 * float(np.hypot(w, h))
-        bars.append(dict(q=q, u=u, r=reach, t0=t0, t1=t1, ends=[q + t0 * u, q + t1 * u], out=[-u, u],
-                         sec=dict(kind="rect", w=round(w, 6), h=round(h, 6), x=[float(v) for v in x])))
+        reach = max(float(np.hypot(0.5 * w + kw * tt, 0.5 * h + kh * tt)) for tt in (t0, t1))
+        bar = dict(q=q, u=u, r=reach, t0=t0, t1=t1, ends=[q + t0 * u, q + t1 * u], out=[-u, u],
+                   sec=dict(kind="rect", w=round(w, 6), h=round(h, 6), x=[float(v) for v in x]))
+        if kw or kh:                                # the section's half sizes at q and their rates along u
+            bar["taper"] = (0.5 * w, kw, 0.5 * h, kh)
+        bars.append(bar)
     if not bars:
         return None
     return V, bars, on

@@ -557,8 +557,13 @@ def bar_solid(p0, p1, sec):
     x = np.asarray(sec["x"], float)
     x = x - (x @ u) * u
     x /= np.linalg.norm(x)
-    loc = cq.Location(cq.Plane(origin=cq.Vector(*p0), xDir=cq.Vector(*x), normal=cq.Vector(*u)))
     w, h = float(sec["w"]), float(sec["h"])
+    if sec.get("w1") is not None:                # tapered: a ruled loft from the w x h rectangle to w1 x h1
+        y = np.cross(u, x)
+        rect = lambda p, a, b: cq.Wire.makePolygon([cq.Vector(*(p + sx * a / 2 * x + sy * b / 2 * y))
+                                                    for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))], close=True)
+        return cq.Solid.makeLoft([rect(p0, w, h), rect(p1, float(sec["w1"]), float(sec["h1"]))], True)
+    loc = cq.Location(cq.Plane(origin=cq.Vector(*p0), xDir=cq.Vector(*x), normal=cq.Vector(*u)))
     return cq.Solid.makeBox(w, h, L, cq.Vector(-w / 2, -h / 2, 0)).moved(loc)
 
 
@@ -893,10 +898,14 @@ def solidworks_code(res, name):
         x /= np.linalg.norm(x)
         y = np.cross(u, x)
         w, h = float(s["sec"]["w"]), float(s["sec"]["h"])
-        corners = [(sx * 0.5 * w, sy * 0.5 * h) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+        w1, h1 = float(s["sec"].get("w1", w)), float(s["sec"].get("h1", h))
+        sg = ((-1, -1), (1, -1), (1, 1), (-1, 1))
+        L = float(np.linalg.norm(p1 - p0))
         bars.append(dict(p0=[float(v) for v in p0], p1=[float(v) for v in p1], w=w, h=h,
-                         c0=[[float(v) for v in p0 + a * x + b * y] for a, b in corners],
-                         c1=[[float(v) for v in p1 + a * x + b * y] for a, b in corners]))
+                         c0=[[float(v) for v in p0 + sx * 0.5 * w * x + sy * 0.5 * h * y] for sx, sy in sg],
+                         c1=[[float(v) for v in p1 + sx * 0.5 * w1 * x + sy * 0.5 * h1 * y] for sx, sy in sg],
+                         # the loft's volume (a frustum of rectangles: L (w h + w1 h1) / 3 + L (w h1 + w1 h) / 6)
+                         volume=L * (w * h + w1 * h1) / 3 + L * (w * h1 + w1 * h) / 6))
     cones = [dict(p0=[float(v) for v in s["p0"]], p1=[float(v) for v in s["p1"]], r0=float(s["r0"]),
                   r1=float(s["r1"])) for s in res["segs"] if s.get("taper") and s["r0"] != s["r1"]]
     knobs = [dict(c=[float(v) for v in k["c"]], r=float(k["r"])) for k in res["spheres"]]
@@ -1225,7 +1234,7 @@ class SW:
             sm.InsertSketch(True)
             secs.append(self.last())
         v0 = self.volume()
-        L = math.sqrt(sum((b - a) ** 2 for a, b in zip(c["p0"], c["p1"])))
+        vb = c.get("volume") or c["w"] * c["h"] * math.sqrt(sum((b - a) ** 2 for a, b in zip(c["p0"], c["p1"])))
         for label, centerline in (("along its line", True), ("between the end rectangles", False)):
             self.model.ClearSelection2(True)
             secs[0].Select2(False, 1)
@@ -1236,7 +1245,7 @@ class SW:
                                                0, True, True, True, 0)
             # the first bar: its volume must be w h L; later bars overlap the body at the nodes: only grow it
             dv = self.volume() - v0
-            if f is not None and dv > 0 and (v0 > 0 or abs(dv - c["w"] * c["h"] * L) <= 1e-4 * c["w"] * c["h"] * L):
+            if f is not None and dv > 0 and (v0 > 0 or abs(dv - vb) <= 1e-4 * vb):
                 f.Name = f"Bar {k}"
                 if not centerline:
                     print(f"  bar {k}: loft {label}")
@@ -1547,6 +1556,14 @@ def build():
             x = V(s["sec"]["x"])
             x = (x - u * x.dot(u)).normalized()
             w, h = s["sec"]["w"], s["sec"]["h"]
+            if s["sec"].get("w1") is not None:     # tapered: a ruled loft to the w1 x h1 rectangle at p1
+                y = u.cross(x)
+                rect = lambda p, a, b: cq.Wire.makePolygon([V(p) + x * (sx * a / 2) + y * (sy * b / 2)
+                                                            for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))],
+                                                           close=True)
+                parts.append(cq.Solid.makeLoft([rect(s["p0"], w, h), rect(s["p1"], s["sec"]["w1"], s["sec"]["h1"])],
+                                               True))
+                continue
             loc = cq.Location(cq.Plane(origin=V(s["p0"]), xDir=x, normal=u))
             parts.append(cq.Solid.makeBox(w, h, L, cq.Vector(-w / 2, -h / 2, 0)).moved(loc))
         elif s["taper"]:
