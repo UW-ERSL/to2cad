@@ -54,10 +54,11 @@ shared with the machine that runs to2cad; you only need SolidWorks, Python 3 and
    SolidWorks script (NAME_solidworks.py). "rejected" means to2cad could not rebuild the part
    within its tolerance; that is a result too.
 
-3. Start SolidWorks, then in a command prompt in this folder run
-       python run_solidworks.py NAME
-   or, for every part whose script is new or has changed since it was last run,
-       python run_solidworks.py
+3. Start SolidWorks, then in a command prompt run run_solidworks.py with the full path of the script:
+       python run_solidworks.py C:\\...\\to2cad-exchange\\outbox\\NAME_solidworks.py
+   or with the full path of the outbox, for every script that is new or has changed since it was
+   last run:
+       python run_solidworks.py C:\\...\\to2cad-exchange\\outbox
    The part is built in SolidWorks and saved to outbox\\NAME.SLDPRT; the script's output goes to
    outbox\\NAME_solidworks.log (both are picked up automatically, no need to send them).
 
@@ -157,7 +158,7 @@ def result_text(name, src, units, s, seconds, script):
         lines.append('deviation: max %.4f mm between model and STL, volume %s %%' % (s['deviation'], s['volume']))
     if script:
         lines.append('SolidWorks script: %s_solidworks.py' % name)
-        lines.append('run (SolidWorks open, in the exchange folder): python run_solidworks.py %s' % name)
+        lines.append('run (SolidWorks open): python run_solidworks.py <full path of the outbox>\\%s_solidworks.py' % name)
     else:
         lines.append('SolidWorks script: none' + (' (%s)' % s['solidworks'] if s['solidworks'] else ''))
     lines.append('time: %.0f s' % seconds)
