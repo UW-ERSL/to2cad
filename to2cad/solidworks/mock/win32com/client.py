@@ -1030,7 +1030,9 @@ def _boolean(a, b, cut):
 
 def _mesh(shape, tol=(0.01, 0.1)):
     import trimesh, manifold3d as mf
-    vs, fs = shape.tessellate(*tol)
+    if tol[0] < 0.01 and any(f.geomType() == "BSPLINE" for f in shape.Faces()):
+        tol = (0.01, max(tol[1], 0.05))    # OCC's mesher on B-spline faces (a loft between ellipses) at 0.002 mm
+    vs, fs = shape.tessellate(*tol)        # ran out of memory; at 0.01 mm: 650 triangles, overlaps to ~1e-5
     t = trimesh.Trimesh(np.array([v.toTuple() for v in vs]), np.array(fs), process=True)
     t.merge_vertices(); t.fix_normals()
     return mf.Manifold(mf.Mesh(np.asarray(t.vertices, np.float32), np.asarray(t.faces, np.uint32)))
@@ -1276,7 +1278,12 @@ class FeatureManager:
                 all(e.geomType() == "LINE" for e in w.Edges()) for w in profs) and \
                 len(profs[0].Edges()) == len(profs[1].Edges()) and all(
                 min((w.Center() - q).Length for q in (ce[0].startPoint(), ce[0].endPoint())) < 1e-6 for w in profs)
-            body = (_cone(profs) if straight else None) or (cq.Solid.makeLoft(profs, True) if poly else None) \
+            # two ellipses along the straight line through their centres: the ruled loft (an elliptic cylinder or cone)
+            ellp = ce and len(ce) == 1 and ce[0].geomType() == "LINE" and len(profs) == 2 and all(
+                len(w.Edges()) == 1 and w.Edges()[0].geomType() == "ELLIPSE" for w in profs) and all(
+                min((w.Edges()[0].arcCenter() - q).Length for q in (ce[0].startPoint(), ce[0].endPoint())) < 1e-6
+                for w in profs)
+            body = (_cone(profs) if straight else None) or (cq.Solid.makeLoft(profs, True) if poly or ellp else None) \
                 or cq.Solid.sweep_multi(profs, cl[0], True, False)
         else:                                # straight loft between the sections
             body = (_cone(profs) or cq.Solid.makeLoft(profs, True)) if len(profs) == 2 else \

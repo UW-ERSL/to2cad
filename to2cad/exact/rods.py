@@ -375,6 +375,11 @@ def _assemble(V, rods, on, tol, log, t0, gap=NODE_GAP, rest_out=None):
         o = dict(p0=pts[0], p1=pts[1], r=x["r"], r0=x["r"], r1=x["r"], taper=False, spin=SPIN_ROD)
         if x.get("sec") is not None:                        # a bar (to2cad.exact.bars): its section
             o["sec"] = x["sec"]
+            if x.get("etaper") is not None:                 # a tapered elliptical member: its semi-axes there
+                ea, ka, eb, kb = x["etaper"]
+                tt = [float((np.asarray(pt, float) - x["q"]) @ x["u"]) for pt in pts]
+                o["sec"] = dict(x["sec"], a=round(ea + ka * tt[0], 6), b=round(eb + kb * tt[0], 6),
+                                a1=round(ea + ka * tt[1], 6), b1=round(eb + kb * tt[1], 6))
             if x.get("taper") is not None:                  # a tapered bar: its section at the two end points
                 hw, kw, hh, kh = x["taper"]
                 tt = [float((np.asarray(pt, float) - x["q"]) @ x["u"]) for pt in pts]

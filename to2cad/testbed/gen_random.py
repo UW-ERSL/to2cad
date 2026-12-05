@@ -405,9 +405,49 @@ def g_frame_bars_taper(rng):
                         section='square, tapered' if w == h else 'rectangle, tapered')
 
 
+def ellipse_member(a, b, a0, b0, a1, b1, twist):
+    """A member of elliptical section: a ruled loft from the ellipse of semi-axes a0, b0 at a to a1, b1 at b
+    (centred on the line, the a semi-axis along the same direction), turned by twist (deg) about its axis."""
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    d = b - a
+    z = d / np.linalg.norm(d)
+    x = np.cross(z, [0, 0, 1.0] if abs(z[2]) < 0.9 else [1.0, 0, 0])
+    x /= np.linalg.norm(x)
+    y = np.cross(z, x)
+    c, sn = math.cos(math.radians(twist)), math.sin(math.radians(twist))
+    x = c * x + sn * y
+    ell = lambda p, ra, rb: cq.Wire.assembleEdges([cq.Edge.makeEllipse(ra, rb, cq.Vector(*p), cq.Vector(*z),
+                                                                       cq.Vector(*x))])
+    if abs(a0 - a1) < 1e-12 and abs(b0 - b1) < 1e-12:      # constant: the ellipse extruded
+        f = cq.Face.makeFromWires(ell(a, a0, b0))
+        return cq.Solid.extrudeLinear(f, cq.Vector(*d))
+    return cq.Solid.makeLoft([ell(a, a0, b0), ell(b, a1, b1)], True)
+
+
+def g_frame_ellipse(rng):
+    """Members of elliptical section (semi-axes a and 0.5 to 0.8 a), each turned about its axis; a third of
+    them (by case) tapered: 0.5 to 0.8 of each semi-axis at the far end, each its own ratio."""
+    P, edges, keep, r = frame_layout(rng)
+    A = r * rng.uniform(1.0, 1.3)
+    B = A * rng.uniform(0.5, 0.8)
+    tw = rng.uniform(0, 180, len(edges))
+    taper = rng.random() < 0.5
+    fa = rng.uniform(0.5, 0.8, len(edges)) if taper else np.ones(len(edges))
+    fb = rng.uniform(0.5, 0.8, len(edges)) if taper else np.ones(len(edges))
+    flip = rng.random(len(edges)) < 0.5
+
+    def member(i, j, k):
+        a, b = (P[j], P[i]) if flip[k] else (P[i], P[j])
+        return ellipse_member(a, b, A, B, A * fa[k], B * fb[k], tw[k])
+    dom, s = frame(P, edges, keep, member, [A] * len(edges))
+    return dom, s, dict(regions=['%d %selliptical members %.1f x %.1f, %d nodes' % (
+        len(edges), 'tapered ' if taper else '', 2 * A, 2 * B, len(keep))],
+                        section='ellipse, tapered' if taper else 'ellipse')
+
+
 def g_frame_mix(rng):
     return mixed(rng, ((g_frame, 0), (g_frame_radii, 0.15), (g_frame_taper, 0.15), (g_frame_bars, 0.15),
-                       (g_frame_bars_taper, 0.15)))
+                       (g_frame_bars_taper, 0.15), (g_frame_ellipse, 0.15)))
 
 
 def arc_rod(a, m, b, r):

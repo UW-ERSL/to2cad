@@ -366,6 +366,10 @@ def detect(mesh, tol, log=print):
     if found is None:
         found = fit_bent_bars(mesh, tol, log)
         gap = R.BENT_NODE_GAP
+    if found is None:                               # members of elliptical section
+        from to2cad.exact import ellmembers
+        found = ellmembers.fit_members(mesh, tol, log)
+        gap = R.NODE_GAP
     if found is None:
         return None
     V, bars, on = found

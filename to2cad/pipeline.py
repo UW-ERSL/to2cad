@@ -272,7 +272,7 @@ def run(path, o: Options, log=None, mesh=None):
             res.deviation["ref_to_model"] = dict(mean=float(dd.mean()), median=float(np.median(dd)),
                                                  p95=float(np.percentile(dd, 95)), max=float(dd.max()))
             log(f"  STL vertices to the model's faces: max {dd.max():.4f} mm (exact distances)")
-            if len(mesh.faces) <= 200000:
+            if len(mesh.faces) <= 600000:
                 from to2cad.codegen.exact import surface_volume
                 from to2cad.core import mass_props, closest_faces
                 with stage("volume"):
@@ -311,8 +311,9 @@ def run(path, o: Options, log=None, mesh=None):
                     f"{res.deviation['ref_to_model_beyond_chord']:.4f} mm")
                 log(f"  model faces to the STL: max {dm.max():.4f} mm; beyond the STL triangles' chord error "
                     f"{beyond.max():.4f} mm")
-            else:                                   # a very large STL: the model's mesh against the STL, as before
-                res.deviation["model_to_ref_unused"] = False
+            else:                                   # a very large STL: the model's mesh against the STL, as before,
+                from to2cad.core import mass_props    # and the model's exact volume (its mesh's loses ~1 % on thin
+                res.deviation["volume_model"] = float(mass_props(res.shape)[0])   # members)
     res.extras["input_mesh"] = mesh
     res.extras["symmetry"] = sym_report
     if res.mode == "exact":

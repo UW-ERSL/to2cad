@@ -547,6 +547,27 @@ def attach(segs, free, tubes, spheres, nodes, log=print):
     return left
 
 
+def ellipse_solid(p0, p1, sec):
+    """A member of elliptical section (semi-axes a along x and b at p0; a1, b1 at p1 when tapered) from p0 to p1:
+    the ellipse extruded, or a ruled loft between the end ellipses."""
+    import cadquery as cq
+    p0, p1 = np.asarray(p0, float), np.asarray(p1, float)
+    d = p1 - p0
+    u = d / np.linalg.norm(d)
+    x = np.asarray(sec["x"], float)
+    x = x - (x @ u) * u
+    x /= np.linalg.norm(x)
+    y = np.cross(u, x)
+
+    def ell(p, a, b):                         # the larger semi-axis first (OCC's ellipse)
+        xa = x if a >= b else y
+        return cq.Wire.assembleEdges([cq.Edge.makeEllipse(float(max(a, b)), float(min(a, b)), cq.Vector(*p),
+                                                          cq.Vector(*u), cq.Vector(*xa))])
+    if sec.get("a1") is None:
+        return cq.Solid.extrudeLinear(cq.Face.makeFromWires(ell(p0, sec["a"], sec["b"])), cq.Vector(*d))
+    return cq.Solid.makeLoft([ell(p0, sec["a"], sec["b"]), ell(p1, sec["a1"], sec["b1"])], True)
+
+
 def bar_solid(p0, p1, sec):
     """A bar of the section sec (kind rect: w across x, h across axis x x) from p0 to p1."""
     import cadquery as cq
@@ -607,6 +628,8 @@ def _parts(res):
             struts_.append(bent_bar_solid(s))
         elif s.get("m") is not None:              # a bent rod: a circle swept along the arc through m
             struts_.append(_arc_rod(s))
+        elif s.get("sec") is not None and s["sec"]["kind"] == "ellipse":   # an elliptical member
+            struts_.append(ellipse_solid(s["p0"], s["p1"], s["sec"]))
         elif s.get("sec") is not None:            # a bar
             struts_.append(bar_solid(s["p0"], s["p1"], s["sec"]))
         elif s.get("taper") and abs(s["r0"] - s["r1"]) > 1e-9:   # seam turned as a cylinder's
@@ -887,9 +910,30 @@ def solidworks_code(res, name):
         bent_bars.append(dict(m=[float(v) for v in m], t=[float(v) for v in m + tg], corners=[[float(v) for v in p] for p in cm],
                               axis=[[float(v) for v in c - 5 * ax], [float(v) for v in c + 5 * ax]],
                               angle=float(np.radians(ang)), w=float(s["sec"]["w"]), h=float(s["sec"]["h"])))
+    ellipses = []
+    for s in res["segs"]:
+        if s.get("sec") is None or s["sec"]["kind"] != "ellipse":
+            continue
+        p0, p1 = np.asarray(s["p0"], float), np.asarray(s["p1"], float)
+        u = (p1 - p0) / np.linalg.norm(p1 - p0)
+        x = np.asarray(s["sec"]["x"], float)
+        x = x - (x @ u) * u
+        x /= np.linalg.norm(x)
+        y = np.cross(u, x)
+        a0, b0 = float(s["sec"]["a"]), float(s["sec"]["b"])
+        a1, b1 = float(s["sec"].get("a1", a0)), float(s["sec"].get("b1", b0))
+        L = float(np.linalg.norm(p1 - p0))
+        # on each end plane: the centre, the end of the a semi-axis and the end of the b semi-axis
+        ellipses.append(dict(p0=[float(v) for v in p0], p1=[float(v) for v in p1],
+                             # the end of the major semi-axis first
+                             e0=[[float(v) for v in q] for q in ((p0, p0 + a0 * x, p0 + b0 * y) if a0 >= b0 else
+                                                                 (p0, p0 + b0 * y, p0 + a0 * x))],
+                             e1=[[float(v) for v in q] for q in ((p1, p1 + a1 * x, p1 + b1 * y) if a1 >= b1 else
+                                                                 (p1, p1 + b1 * y, p1 + a1 * x))],
+                             volume=np.pi * L * (2 * a0 * b0 + 2 * a1 * b1 + a0 * b1 + a1 * b0) / 6))
     bars = []
     for s in res["segs"]:
-        if s.get("sec") is None or s.get("m") is not None:
+        if s.get("sec") is None or s.get("m") is not None or s["sec"]["kind"] != "rect":
             continue
         p0, p1 = np.asarray(s["p0"], float), np.asarray(s["p1"], float)
         u = (p1 - p0) / np.linalg.norm(p1 - p0)
@@ -918,15 +962,17 @@ def solidworks_code(res, name):
             raise ValueError("struts: a tube axis is not along a coordinate axis")
         tubes.append(dict(c=[float(v) for v in t["c"]], axis=ax, ro=float(t["ro"]), ri=float(t["ri"]),
                           h=float(t["h"])))
-    data = dict(struts=cyl, cones=cones, bars=bars, bent_bars=bent_bars, joints=joints, knobs=knobs, tubes=tubes, stages=stages,
+    data = dict(struts=cyl, cones=cones, bars=bars, bent_bars=bent_bars, ellipses=ellipses, joints=joints, knobs=knobs,
+                tubes=tubes, stages=stages,
                 classes=[float(c) for c in res["classes"]])
     head = (f'"""{name}: truss of {len(cyl) + len(cones)} round struts ({len(cones)} tapered; radii '
-            f'{min(s["r"] for s in res["segs"]):g}..{max(s["r"] for s in res["segs"]):g}), {len(bars) + len(bent_bars)} bar(s) of rectangular section ({len(bent_bars)} bent), '
+            f'{min(s["r"] for s in res["segs"]):g}..{max(s["r"] for s in res["segs"]):g}), {len(bars) + len(bent_bars)} bar(s) of rectangular section ({len(bent_bars)} bent), {len(ellipses)} elliptical member(s), '
             f'{len(joints)} joint sphere(s), {len(knobs)} knob(s), {len(tubes)} tube(s).\n'
             "SolidWorks script (pywin32), generated by to2cad (struts). Joint fillets are not made (open item).\n"
             "Stages: struts (3D sketch line + circular-profile sweep; tapered: loft between circles on planes\n"
             "normal to the line; bars: loft between rectangles on planes normal to the line; bent bars: the rectangle\n"
-            "revolved about the arc's axis, mid-plane), joint spheres at\n"
+            "revolved about the arc's axis, mid-plane; elliptical members: loft between ellipses on planes normal to\n"
+            "the line), joint spheres at\n"
             "strut ends (revolve), knobs (revolve), tubes (extrude), bores (cut); each stage's volume is checked\n"
             'against the CadQuery model."""\n')
     return head + "DATA_JSON = r'''" + json.dumps(data) + "'''\n" + _SW_STRUTS
@@ -1256,6 +1302,62 @@ class SW:
         self.delete(*secs, *planes, sk)
         return False
 
+    def ellipse_member(self, c, k):
+        """Member of elliptical section: planes normal to its line at the ends (as a tapered strut's), on each its
+        ellipse (centre, end of the first semi-axis, end of the second), a loft from one to the other along the
+        line; the first member's loft must have the member's volume; else made again from the other end."""
+        for cc in (c, dict(c, p0=c["p1"], p1=c["p0"], e0=c["e1"], e1=c["e0"])):
+            if self.ellipse_once(cc, k):
+                return True
+        raise RuntimeError(f"member {k}: no loft")
+
+    def ellipse_once(self, c, k):
+        sk, ln = self.line3d(c["p0"], c["p1"])
+        sk.Name = f"Member {k} line"
+        secs, planes = [], []
+        for end, pt, e in ((0, call0(ln, "GetStartPoint2"), c["e0"]), (1, call0(ln, "GetEndPoint2"), c["e1"])):
+            self.model.ClearSelection2(True)
+            sd0 = call0(self.model.SelectionManager, "CreateSelectData")
+            sd0.Mark = 0
+            sd1 = call0(self.model.SelectionManager, "CreateSelectData")
+            sd1.Mark = 1
+            ln.Select4(False, sd0)
+            pt.Select4(True, sd1)
+            if self.fm.InsertRefPlane(2, 0, 4, 0, 0, 0) is None:
+                raise RuntimeError(f"member {k}: no plane at end {end}")
+            pl = self.last()
+            pl.Name = f"Member {k} end {end}"
+            planes.append(pl)
+            sm, s_, T = self.open_sketch(pl)
+            q = [to_sk(T, p) for p in e]
+            sm.AddToDB = True
+            el = sm.CreateEllipse(q[0][0], q[0][1], 0.0, q[1][0], q[1][1], 0.0, q[2][0], q[2][1], 0.0)
+            sm.AddToDB = False
+            sm.InsertSketch(True)
+            if el is None:
+                raise RuntimeError(f"member {k}: no ellipse at end {end}")
+            secs.append(self.last())
+        v0 = self.volume()
+        for label, centerline in (("along its line", True), ("between the end ellipses", False)):
+            self.model.ClearSelection2(True)
+            secs[0].Select2(False, 1)
+            secs[1].Select2(True, 1)
+            if centerline:
+                sk.Select2(True, 4)
+            f = self.fm.InsertProtrusionBlend2(False, True, False, 1.0, 0, 0, 1.0, 1.0, True, True, False, 0.0, 0.0,
+                                               0, True, True, True, 0)
+            dv = self.volume() - v0
+            if f is not None and dv > 0 and (v0 > 0 or abs(dv - c["volume"]) <= 1e-4 * c["volume"]):
+                f.Name = f"Member {k}"
+                if not centerline:
+                    print(f"  member {k}: loft {label}")
+                return True
+            if f is None:
+                print(f"  member {k}: no loft {label}")
+            self.delete(f)
+        self.delete(*secs, *planes, sk)
+        return False
+
     def bent_bar(self, c, k):
         """Bent bar: a plane normal to the arc at its middle (through a short 3D line along the tangent there; the
         plane holds the arc's axis), on it the bar's rectangle and a centerline on the axis, revolved mid-plane
@@ -1425,7 +1527,8 @@ def check(sw, stage, expected):
 def build():
     sw = SW()
     st = dict(DATA["stages"])
-    n = len(DATA["struts"]) + len(DATA["cones"]) + len(DATA.get("bars", [])) + len(DATA.get("bent_bars", []))
+    n = len(DATA["struts"]) + len(DATA["cones"]) + len(DATA.get("bars", [])) + len(DATA.get("bent_bars", [])) + \
+        len(DATA.get("ellipses", []))
     print(f"connected to SolidWorks; {n} struts, {len(DATA['knobs'])} knobs, {len(DATA['tubes'])} tubes")
     failed = []
 
@@ -1449,6 +1552,9 @@ def build():
     for c in DATA.get("bent_bars", []):
         k += 1
         attempt(f"bar {k} (bent)", sw.bent_bar, c, k)
+    for c in DATA.get("ellipses", []):
+        k += 1
+        attempt(f"member {k} (elliptical)", sw.ellipse_member, c, k)
     check(sw, "struts", st["struts"])
     for j, kb in enumerate(DATA.get("joints", []), 1):
         attempt(f"joint {j}", sw.knob, kb, j, "Joint")
@@ -1551,6 +1657,17 @@ def build():
             if s.get("spin"):
                 prof = prof.rotate(V(s["p0"]), V(s["p0"]) + t, s["spin"])
             parts.append(cq.Solid.sweep(prof, [], cq.Wire.assembleEdges([e]), isFrenet=True))
+        elif s.get("sec") and s["sec"]["kind"] == "ellipse":   # elliptical: extruded, or lofted between ellipses
+            u = d.normalized()
+            x = V(s["sec"]["x"])
+            x = (x - u * x.dot(u)).normalized()
+            ell = lambda p, a, b: cq.Wire.assembleEdges([cq.Edge.makeEllipse(max(a, b), min(a, b), V(p), u,
+                                                                             x if a >= b else u.cross(x))])
+            if s["sec"].get("a1") is None:
+                parts.append(cq.Solid.extrudeLinear(cq.Face.makeFromWires(ell(s["p0"], s["sec"]["a"], s["sec"]["b"])), d))
+            else:
+                parts.append(cq.Solid.makeLoft([ell(s["p0"], s["sec"]["a"], s["sec"]["b"]),
+                                                ell(s["p1"], s["sec"]["a1"], s["sec"]["b1"])], True))
         elif s.get("sec"):              # a bar: a w x h box along p0 -> p1, its width across x
             u = d.normalized()
             x = V(s["sec"]["x"])
