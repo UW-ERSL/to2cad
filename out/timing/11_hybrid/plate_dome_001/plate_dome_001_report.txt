@@ -6,7 +6,7 @@ deviation:
   ref_to_model  mean 0.0200  median 0.0000  p95 0.0613  max 1.6678 mm
   model_to_ref  mean 0.1615  median 0.0000  p95 0.7634  max 3.2620 mm
   volume ref 96975.05  model 97189.02 mm^3  (+0.22 %)
-time: 71.2 s
+time: 71.3 s
 REJECTED: max distance 1.6678 mm > 10 x tolerance (1.0271 mm); no model or script is written
 
 options:

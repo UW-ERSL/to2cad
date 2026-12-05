@@ -25,8 +25,8 @@ solid valid: True, faces: 13
 deviation:
   ref_to_model  mean 0.0006  median 0.0000  p95 0.0034  max 0.0736 mm
   model_to_ref  mean 0.0006  median 0.0000  p95 0.0035  max 0.0792 mm
-  volume ref 97470.57  model 97447.00 mm^3  (-0.02 %)
-time: 16.3 s
-script: feature script, verified: volume 0.0001 %, max distance 0.0028 mm (9.4s)
+  volume ref 97470.57  model 97447.07 mm^3  (-0.02 %)
+time: 15.5 s
+script: feature script, verified: volume 0.0001 %, max distance 0.0027 mm (0.7s)
 saved: out/timing\11_hybrid/plate_rods_005\plate_rods_005.step, out/timing\11_hybrid/plate_rods_005\plate_rods_005.stl, out/timing\11_hybrid/plate_rods_005\plate_rods_005_cadquery.py, out/timing\11_hybrid/plate_rods_005\plate_rods_005_report.txt
-stage times (s): ellipsoids 0.1, symmetry 6.1, prism 1.0, hybrid 4.1, heal+mesh 0.2, check 1.1, readback 0.1, CQ script 9.4
+stage times (s): load 0.1, ellipsoids 0.1, symmetry 5.0, prism 0.9, hybrid 4.1, heal+mesh 0.1, check 1.1, readback 0.1, CQ script 0.7

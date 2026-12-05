@@ -3,11 +3,11 @@ tolerance: 0.1243 mm
 symmetry imposed: none
 solid valid: True, faces: 25
 deviation:
-  ref_to_model  mean 0.0029  median 0.0000  p95 0.0098  max 0.1535 mm
-  model_to_ref  mean 0.0030  median 0.0000  p95 0.0118  max 0.1501 mm
-  volume ref 110425.98  model 110377.18 mm^3  (-0.04 %)
-time: 38.2 s
-script: feature script, verified: volume 0.0005 %, max distance 0.0075 mm
+  ref_to_model  mean 0.0029  median 0.0000  p95 0.0107  max 0.1535 mm
+  model_to_ref  mean 0.0030  median 0.0000  p95 0.0124  max 0.1501 mm
+  volume ref 110425.98  model 110375.25 mm^3  (-0.05 %)
+time: 37.4 s
+script: feature script, verified: volume 0.0005 %, max distance 0.0089 mm
 
 options:
 {

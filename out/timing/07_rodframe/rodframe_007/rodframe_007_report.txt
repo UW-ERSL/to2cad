@@ -3,12 +3,12 @@ tolerance: 0.0809 mm
 symmetry imposed: none
 solid valid: True, faces: 19
 deviation:
-  ref_to_model  mean 0.0030  median 0.0013  p95 0.0148  max 0.0652 mm
-  model_to_ref  mean 0.0030  median 0.0013  p95 0.0148  max 0.0660 mm
-  volume ref 18188.02  model 18151.90 mm^3  (-0.20 %)
-time: 22.3 s
-script: feature script, verified: volume 0.0000 %, max distance 0.0017 mm
-SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0025 mm) (13.1s)
+  ref_to_model  mean 0.0000  median 0.0000  p95 0.0000  max 0.0000 mm
+  model_to_ref  mean 0.0031  median 0.0014  p95 0.0149  max 0.0617 mm
+  volume ref 18196.06  model 18196.07 mm^3  (+0.00 %)
+time: 19.6 s
+script: feature script, verified: volume 0.0000 %, max distance 0.0020 mm
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0025 mm) (5.5s)
 
 options:
 {

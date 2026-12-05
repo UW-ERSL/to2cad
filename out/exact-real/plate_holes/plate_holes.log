@@ -37,7 +37,7 @@ D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\exa
   revolved group 3 (local, axis through (39.900, 257.000, 0.000), r 3.352..6.465, half plane +x): 0 boss(es), 1 cut(s), 3 profile edges
   revolved group 4 (local, axis through (163.300, 257.000, 0.000), r 3.352..6.465, half plane -x): 0 boss(es), 1 cut(s), 3 profile edges
   blends: fillet 6.35 mm on 8 edge(s) (measured 6.3500)
-  2.5D along z: 3 levels, 1 extrusion(s) and 6 cut(s), 4 revolved feature(s), 14 profile edges, volume error 0.076 %, max distance mesh->model 0.0380 mm, model->mesh 0.2546 mm, valid=True (0.9s)
+  2.5D along z: 3 levels, 1 extrusion(s) and 6 cut(s), 4 revolved feature(s), 14 profile edges, volume error 0.076 %, max distance mesh->model 0.0380 mm, model->mesh 0.2546 mm, valid=True (1.1s)
   STL vertices to the model's faces: max 0.0380 mm (exact distances)
   STL volume 767362.11, with the chord error over each triangle 767940.26 mm^3 (largest chord error 0.2399 mm)
   STL surface to the model's faces, beyond each triangle's chord error: max 0.0308 mm
@@ -50,8 +50,8 @@ deviation:
   ref_to_model  mean 0.0027  median 0.0000  p95 0.0249  max 0.0380 mm
   model_to_ref  mean 0.0194  median 0.0000  p95 0.1446  max 0.2679 mm
   volume ref 767940.26  model 767942.02 mm^3  (+0.00 %)
-time: 12.5 s
-script: feature script, verified: volume 0.0000 %, max distance 0.0005 mm (0.5s)
-SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0004 mm, 43 dimension(s), 31 relation(s)) (6.4s)
-saved: out/exact-real-acc\plate_holes\plate_holes.step, out/exact-real-acc\plate_holes\plate_holes.stl, out/exact-real-acc\plate_holes\plate_holes_cadquery.py, out/exact-real-acc\plate_holes\plate_holes_solidworks.py, out/exact-real-acc\plate_holes\plate_holes_report.txt
-stage times (s): bars 2.1, symmetry 0.8, prism 2.7, general 0.1, heal+mesh 0.2, check 2.9, volume 0.3, readback 0.2, CQ script 0.5, SW script 5.9
+time: 17.1 s
+script: feature script, verified: volume 0.0000 %, max distance 0.0005 mm (0.7s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0004 mm, 43 dimension(s), 31 relation(s)) (7.9s)
+saved: out/exact-real\plate_holes\plate_holes.step, out/exact-real\plate_holes\plate_holes.stl, out/exact-real\plate_holes\plate_holes_cadquery.py, out/exact-real\plate_holes\plate_holes_solidworks.py, out/exact-real\plate_holes\plate_holes_report.txt
+stage times (s): bars 4.1, symmetry 1.6, prism 3.1, heal+mesh 0.2, check 4.1, volume 0.4, readback 0.2, CQ script 0.7, SW script 7.1

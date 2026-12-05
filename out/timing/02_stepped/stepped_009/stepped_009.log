@@ -2,7 +2,7 @@ loaded stepped_009_design.stl: 524 triangles, extents [98.792, 74.167, 18.2] mm,
 symmetry (detected): detected: none  (group order 1, max element error 0.0000 mm, threshold 0.2497)
 exact mode: tolerance 0.0624 mm, surfaces plane, cylinder, cone, sphere, torus, spline extrusions
   snapping: 0 of 2 loop(s) snapped to clean geometry
-  2.5D along z: 3 levels, 2 extrusion(s) and 0 cut(s), 0 revolved feature(s), 7 profile edges, volume error 0.001 %, max distance mesh->model 0.0000 mm, model->mesh 0.0015 mm, valid=True (0.3s)
+  2.5D along z: 3 levels, 2 extrusion(s) and 0 cut(s), 0 revolved feature(s), 7 profile edges, volume error 0.001 %, max distance mesh->model 0.0000 mm, model->mesh 0.0015 mm, valid=True (0.2s)
 mode: exact
 tolerance: 0.0624 mm
 symmetry imposed: none
@@ -11,8 +11,8 @@ deviation:
   ref_to_model  mean 0.0002  median 0.0000  p95 0.0000  max 0.0093 mm
   model_to_ref  mean 0.0002  median 0.0000  p95 0.0000  max 0.0093 mm
   volume ref 29278.09  model 29276.15 mm^3  (-0.01 %)
-time: 21.5 s
-script: feature script, verified: volume 0.0002 %, max distance 0.0000 mm (4.9s)
-SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 7 dimension(s), 7 relation(s)) (16.9s)
+time: 14.2 s
+script: feature script, verified: volume 0.0002 %, max distance 0.0000 mm (0.1s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 7 dimension(s), 7 relation(s)) (1.3s)
 saved: out/timing\02_stepped/stepped_009\stepped_009.step, out/timing\02_stepped/stepped_009\stepped_009.stl, out/timing\02_stepped/stepped_009\stepped_009_cadquery.py, out/timing\02_stepped/stepped_009\stepped_009_solidworks.py, out/timing\02_stepped/stepped_009\stepped_009_report.txt
-stage times (s): symmetry 15.8, prism 0.3, heal+mesh 0.1, check 0.6, CQ script 4.9, SW script 16.9
+stage times (s): symmetry 10.1, prism 0.3, heal+mesh 0.1, check 0.5, readback 0.1, CQ script 0.1, SW script 1.2

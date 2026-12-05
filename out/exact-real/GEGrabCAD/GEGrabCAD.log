@@ -12,7 +12,7 @@ exact mode: tolerance 0.1090 mm, surfaces plane, cylinder, cone, sphere, torus, 
   2.5D along z with 9 edge blend(s)
   snapping: 0 of 9 loop(s) snapped to clean geometry
   revolved group 1 (local, axis through (15.300, 15.240, 0.000), r 7.984..10.558, half plane -y): 1 boss(es), 0 cut(s), 9 profile edges
-  revolved group 2 (local, axis through (71.850, 163.322, 0.000), r 7.976..10.566, half plane -x): 1 boss(es), 0 cut(s), 7 profile edges
+  revolved group 2 (local, axis through (71.850, 163.322, 0.000), r 7.976..10.566, half plane -x): 1 boss(es), 0 cut(s), 12 profile edges
   revolved group 3 (local, axis through (33.750, 163.322, 0.000), r 7.976..10.566, half plane -x): 1 boss(es), 0 cut(s), 12 profile edges
   revolved group 4 (local, axis through (67.350, 15.240, 0.000), r 7.997..10.545, half plane -y): 1 boss(es), 0 cut(s), 5 profile edges
   blends: no sharp edge under a blend of 17 faces
@@ -25,7 +25,7 @@ exact mode: tolerance 0.1090 mm, surfaces plane, cylinder, cone, sphere, torus, 
   2.5D along z with 9 edge blend(s)
   snapping: 0 of 9 loop(s) snapped to clean geometry
   revolved group 1 (local, axis through (15.300, 15.240, 0.000), r 7.984..10.558, half plane -y): 1 boss(es), 0 cut(s), 9 profile edges
-  revolved group 2 (local, axis through (71.850, 163.322, 0.000), r 7.976..10.566, half plane -x): 1 boss(es), 0 cut(s), 7 profile edges
+  revolved group 2 (local, axis through (71.850, 163.322, 0.000), r 7.976..10.566, half plane -x): 1 boss(es), 0 cut(s), 12 profile edges
   revolved group 3 (local, axis through (33.750, 163.322, 0.000), r 7.976..10.566, half plane -x): 1 boss(es), 0 cut(s), 12 profile edges
   revolved group 4 (local, axis through (67.350, 15.240, 0.000), r 7.997..10.545, half plane -y): 1 boss(es), 0 cut(s), 5 profile edges
   blends: no sharp edge under a blend of 17 faces
@@ -45,7 +45,7 @@ exact mode: tolerance 0.1090 mm, surfaces plane, cylinder, cone, sphere, torus, 
   oblique prism: direction (0.1213, 0.9910, -0.0565), 17.1 % of the area on walls; caps normal to (0, 1, 0)
   oblique prism: 1 profile face(s), volume error 42.072 %, max distance mesh->model 46.3588 mm, model->mesh 20.1713 mm
   revolve: no axis with equal perpendicular moments
-  hybrid: cut at the plane [-0.0, -1.0, -0.0] . x = -99.7458 into 2 pieces (exact, exact), fused; volume error 0.002 % (67.4s)
+  hybrid: cut at the plane [-0.0, -1.0, -0.0] . x = -99.7458 into 2 pieces (exact, exact), fused; volume error 0.002 % (94.6s)
   STL vertices to the model's faces: max 0.0498 mm (exact distances)
   STL volume 463321.10, with the chord error over each triangle 463315.75 mm^3 (largest chord error 0.0838 mm)
   STL surface to the model's faces, beyond each triangle's chord error: max 0.0429 mm
@@ -58,7 +58,7 @@ deviation:
   ref_to_model  mean 0.0045  median 0.0008  p95 0.0290  max 0.0498 mm
   model_to_ref  mean 0.0106  median 0.0033  p95 0.0409  max 0.0876 mm
   volume ref 463315.75  model 463329.86 mm^3  (+0.00 %)
-time: 92.4 s
+time: 132.2 s
   plates: 2 plate(s) do not make up the solid (outside the solid 0.0000 %, uncovered 67.4500 %, sampled)
   plates (trimmed to the box): 2 plate(s) do not make up the solid (outside the solid 0.0216 %, uncovered 66.5000 %, sampled)
   plates: 2 plate(s) do not make up the solid (outside the solid 0.0000 %, uncovered 67.4500 %, sampled)
@@ -70,6 +70,6 @@ time: 92.4 s
   plates: 3 plate(s) do not make up the solid (outside the solid 0.0000 %, uncovered 60.3500 %, sampled)
   plates (trimmed to the box): 3 plate(s) do not make up the solid (outside the solid 0.0312 %, uncovered 59.4000 %, sampled)
   plates: 3 plate(s) do not make up the solid (outside the solid 0.0000 %, uncovered 60.3500 %, sampled)
-script: feature script, verified: volume 0.0000 %, max distance 0.0087 mm (149.1s)
-saved: out/exact-real-acc\GEGrabCAD\GEGrabCAD.step, out/exact-real-acc\GEGrabCAD\GEGrabCAD.stl, out/exact-real-acc\GEGrabCAD\GEGrabCAD_cadquery.py, out/exact-real-acc\GEGrabCAD\GEGrabCAD_report.txt
-stage times (s): ellipsoids 0.1, bars 2.4, symmetry 3.3, prism 17.5, oblique 1.2, hybrid 6.1, general 52.1, heal+mesh 0.3, check 6.0, volume 1.0, readback 0.2, CQ script 149.1
+script: feature script, verified: volume 0.0000 %, max distance 0.0087 mm (129.7s)
+saved: out/exact-real\GEGrabCAD\GEGrabCAD.step, out/exact-real\GEGrabCAD\GEGrabCAD.stl, out/exact-real\GEGrabCAD\GEGrabCAD_cadquery.py, out/exact-real\GEGrabCAD\GEGrabCAD_report.txt
+stage times (s): ellipsoids 0.2, bars 4.1, symmetry 11.3, prism 21.6, oblique 1.8, hybrid 8.0, general 74.7, heal+mesh 0.2, check 5.7, volume 1.0, readback 0.2, CQ script 129.7

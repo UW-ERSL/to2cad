@@ -3,7 +3,7 @@ symmetry (detected): detected: mirror z  (group order 2, max element error 0.004
 exact mode: detected symmetry is reported, not imposed (choose 'Impose' to enforce it)
 exact mode: tolerance 0.0574 mm, surfaces plane, cylinder, cone, sphere, torus, spline extrusions
   snapping: 0 of 12 loop(s) snapped to clean geometry
-  2.5D along z: 4 levels, 1 extrusion(s) and 11 cut(s), 0 revolved feature(s), 18 profile edges, volume error 0.003 %, max distance mesh->model 0.0000 mm, model->mesh 0.0021 mm, valid=True (0.9s)
+  2.5D along z: 4 levels, 1 extrusion(s) and 11 cut(s), 0 revolved feature(s), 18 profile edges, volume error 0.003 %, max distance mesh->model 0.0000 mm, model->mesh 0.0021 mm, valid=True (0.8s)
 mode: exact
 tolerance: 0.0574 mm
 symmetry imposed: none (detected: mirror z)
@@ -12,8 +12,8 @@ deviation:
   ref_to_model  mean 0.0002  median 0.0000  p95 0.0000  max 0.0132 mm
   model_to_ref  mean 0.0002  median 0.0000  p95 0.0000  max 0.0130 mm
   volume ref 38298.40  model 38303.57 mm^3  (+0.01 %)
-time: 7.7 s
-script: feature script, verified: volume 0.0011 %, max distance 0.0001 mm (5.9s)
-SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 36 dimension(s), 9 relation(s)) (22.6s)
+time: 6.3 s
+script: feature script, verified: volume 0.0011 %, max distance 0.0001 mm (0.4s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 36 dimension(s), 9 relation(s)) (3.1s)
 saved: out/timing\04_sandwich/sandwich_005\sandwich_005.step, out/timing\04_sandwich/sandwich_005\sandwich_005.stl, out/timing\04_sandwich/sandwich_005\sandwich_005_cadquery.py, out/timing\04_sandwich/sandwich_005\sandwich_005_solidworks.py, out/timing\04_sandwich/sandwich_005\sandwich_005_report.txt
-stage times (s): ellipsoids 0.2, symmetry 1.4, prism 0.9, heal+mesh 0.1, check 0.8, readback 0.1, CQ script 5.9, SW script 22.5
+stage times (s): ellipsoids 0.1, symmetry 1.1, prism 0.8, heal+mesh 0.1, check 0.6, readback 0.1, CQ script 0.4, SW script 3.0

@@ -4,7 +4,7 @@ symmetry (detected): detected: none  (group order 1, max element error 0.0000 mm
 exact mode: tolerance 0.0642 mm, surfaces plane, cylinder, cone, sphere, torus, spline extrusions
   2.5D: 2 closed shells; each is rebuilt and checked on its own
   snapping: 0 of 10 loop(s) snapped to clean geometry
-  2.5D along z: 4 levels, 1 extrusion(s) and 9 cut(s), 0 revolved feature(s), 22 profile edges, volume error 0.001 %, max distance mesh->model 0.0003 mm, model->mesh 0.0020 mm, valid=True (1.1s)
+  2.5D along z: 4 levels, 1 extrusion(s) and 9 cut(s), 0 revolved feature(s), 22 profile edges, volume error 0.001 %, max distance mesh->model 0.0003 mm, model->mesh 0.0020 mm, valid=True (0.6s)
   snapping: 0 of 1 loop(s) snapped to clean geometry
   2.5D along x: 2 levels, 1 extrusion(s) and 0 cut(s), 0 revolved feature(s), 4 profile edges, volume error 200.000 %, max distance mesh->model 0.0000 mm, model->mesh 0.0000 mm, valid=True (0.0s)
   2.5D: checks failed; using the surface arrangement
@@ -25,13 +25,13 @@ exact mode: tolerance 0.0642 mm, surfaces plane, cylinder, cone, sphere, torus, 
   revolve: no axis with equal perpendicular moments
   absorbed 2 fragments into larger surfaces
   region competition moved 0 boundary faces
-  segmentation (8.5s): plane x30 (98.8% area), cylinder x6 (1.2% area)
+  segmentation (5.1s): plane x30 (98.8% area), cylinder x6 (1.2% area)
   snapped 36 surface directions to the part frame
   unified 15 coplanar/coaxial surfaces; merged 3 duplicate curved regions
   enforced tangency on 0 cylinders
-  arrangement: 33 tool faces -> 17 cells (6.2s)
-  classified cells: 2 inside (0.9s)
-  fused and unified: 1 solid(s), 38 faces, valid=True (7.2s)
+  arrangement: 33 tool faces -> 17 cells (4.4s)
+  classified cells: 2 inside (0.8s)
+  fused and unified: 1 solid(s), 38 faces, valid=True (4.8s)
   result check: valid=True, solids=1 (mesh bodies 2), volume error 0.00 %
 mode: exact
 tolerance: 0.0642 mm
@@ -41,10 +41,10 @@ deviation:
   ref_to_model  mean 0.0001  median 0.0000  p95 0.0000  max 0.0121 mm
   model_to_ref  mean 0.0001  median 0.0000  p95 0.0000  max 0.0121 mm
   volume ref 49400.53  model 49403.55 mm^3  (+0.01 %)
-time: 32.5 s
+time: 22.2 s
   plates: 10 plate(s), thicknesses 2.1563, 2.1563, 2.1563, 2.4148, 2.1563, 2.4148, 2.1563, 2.1563, 32.8608, 2.1563
   plates (trimmed to the box): 10 plate(s), thicknesses 2.1563, 2.1563, 2.1563, 2.4148, 2.1563, 2.4148, 2.1563, 2.1563, 32.8608, 2.1563
   plates: 10 plate(s), thicknesses 2.1563, 2.1563, 2.1563, 2.4148, 2.1563, 2.4148, 2.1563, 2.1563, 32.8608, 2.1563
-script: construction script, verified: volume 0.0000 %, max distance 0.0000 mm (57.2s)
+script: construction script, verified: volume 0.0000 %, max distance 0.0000 mm (15.3s)
 saved: out/timing\04_sandwich/sandwich_007\sandwich_007.step, out/timing\04_sandwich/sandwich_007\sandwich_007.stl, out/timing\04_sandwich/sandwich_007\sandwich_007_cadquery.py, out/timing\04_sandwich/sandwich_007\sandwich_007_report.txt
-stage times (s): ellipsoids 0.1, symmetry 2.2, prism 1.6, oblique 0.2, general 23.0, heal+mesh 0.2, check 0.7, readback 0.2, CQ script 57.2
+stage times (s): ellipsoids 0.1, symmetry 1.8, prism 0.9, oblique 0.1, general 15.2, heal+mesh 0.2, check 0.6, readback 0.2, CQ script 15.3

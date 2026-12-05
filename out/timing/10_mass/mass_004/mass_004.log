@@ -10,7 +10,7 @@ deviation:
   ref_to_model  mean 0.0000  median 0.0000  p95 0.0000  max 0.0000 mm
   model_to_ref  mean 0.0616  median 0.0627  p95 0.1040  max 0.3556 mm
   volume ref 79934.57  model 79934.62 mm^3  (+0.00 %)
-time: 18.9 s
-script: feature script, verified: volume 0.0000 %, max distance 0.0047 mm (7.9s)
+time: 16.4 s
+script: feature script, verified: volume 0.0000 %, max distance 0.0047 mm (2.7s)
 saved: out/timing\10_mass/mass_004\mass_004.step, out/timing\10_mass/mass_004\mass_004.stl, out/timing\10_mass/mass_004\mass_004_cadquery.py, out/timing\10_mass/mass_004\mass_004_report.txt
-stage times (s): load 0.1, wires 0.1, ellipsoids 4.8, heal+mesh 0.2, check 3.7, volume 10.0, readback 0.1, CQ script 7.9
+stage times (s): load 0.1, wires 0.1, ellipsoids 4.9, heal+mesh 0.1, check 2.4, volume 8.7, readback 0.1, CQ script 2.7

@@ -1,0 +1,18 @@
+{
+ "regions": [
+  "rectangle, 0 holes, depth 39.1"
+ ],
+ "attempt": 0,
+ "spin": 0,
+ "step": "extrude_039.step",
+ "cad_script": "extrude_039_cad.py",
+ "cad_check": "exact",
+ "step_check": "exact",
+ "type": 1,
+ "type_name": "extrude",
+ "generator": "extrude",
+ "seed": 39,
+ "volume": 211318.25624619456,
+ "domain_volume": 211318.25624619453,
+ "solids": 1
+}

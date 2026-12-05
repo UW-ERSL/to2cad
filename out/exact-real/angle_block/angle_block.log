@@ -29,8 +29,8 @@ deviation:
   ref_to_model  mean 0.0014  median 0.0000  p95 0.0107  max 0.0205 mm
   model_to_ref  mean 0.0022  median 0.0000  p95 0.0144  max 0.0337 mm
   volume ref 18763.67  model 18763.68 mm^3  (+0.00 %)
-time: 11.6 s
-script: feature script, verified: volume 0.0001 %, max distance 0.0026 mm (0.4s)
-SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0025 mm, 45 dimension(s), 39 relation(s)) (6.4s)
-saved: out/exact-real-acc\angle_block\angle_block.step, out/exact-real-acc\angle_block\angle_block.stl, out/exact-real-acc\angle_block\angle_block_cadquery.py, out/exact-real-acc\angle_block\angle_block_solidworks.py, out/exact-real-acc\angle_block\angle_block_report.txt
-stage times (s): bars 2.1, symmetry 2.2, prism 1.0, heal+mesh 0.2, check 3.5, volume 0.3, readback 0.1, CQ script 0.4, SW script 6.0
+time: 22.0 s
+script: feature script, verified: volume 0.0001 %, max distance 0.0026 mm (0.5s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0025 mm, 45 dimension(s), 39 relation(s)) (7.1s)
+saved: out/exact-real\angle_block\angle_block.step, out/exact-real\angle_block\angle_block.stl, out/exact-real\angle_block\angle_block_cadquery.py, out/exact-real\angle_block\angle_block_solidworks.py, out/exact-real\angle_block\angle_block_report.txt
+stage times (s): bars 4.1, symmetry 7.3, prism 1.2, heal+mesh 0.1, check 5.0, volume 0.4, readback 0.2, CQ script 0.5, SW script 6.6

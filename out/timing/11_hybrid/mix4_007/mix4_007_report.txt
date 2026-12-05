@@ -5,9 +5,9 @@ solid valid: True, faces: 27
 deviation:
   ref_to_model  mean 0.0020  median 0.0000  p95 0.0169  max 0.0496 mm
   model_to_ref  mean 0.0020  median 0.0000  p95 0.0156  max 0.0468 mm
-  volume ref 395290.55  model 395122.24 mm^3  (-0.04 %)
-time: 24.7 s
-script: feature script, verified: volume 0.0000 %, max distance 0.0010 mm
+  volume ref 395290.55  model 395121.99 mm^3  (-0.04 %)
+time: 24.8 s
+script: feature script, verified: volume 0.0000 %, max distance 0.0012 mm
 
 options:
 {

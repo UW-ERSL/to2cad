@@ -1,11 +1,11 @@
 loaded mass_003_design.stl: 17668 triangles, extents [59.537, 52.749, 36.51] mm, watertight=True
   wires: 1 right-handed helices, pitch 203.23
-C:\Users\ksure\anaconda3\envs\stl2cad\Lib\site-packages\numpy\_core\fromnumeric.py:3862: RuntimeWarning: Mean of empty slice
+C:\Users\Public\anaconda3\envs\stl2cad\Lib\site-packages\numpy\_core\fromnumeric.py:3862: RuntimeWarning: Mean of empty slice
   return _methods._mean(a, axis=axis, dtype=dtype,
-C:\Users\ksure\anaconda3\envs\stl2cad\Lib\site-packages\numpy\_core\_methods.py:142: RuntimeWarning: invalid value encountered in scalar divide
+C:\Users\Public\anaconda3\envs\stl2cad\Lib\site-packages\numpy\_core\_methods.py:142: RuntimeWarning: invalid value encountered in scalar divide
   ret = ret.dtype.type(ret / rcount)
   wires: failed (IndexError: index -1 is out of bounds for axis 0 with size 0)
-  ellipsoids: 3 of material, 0 cavity (3 sphere(s)), 0 plane(s); surfaces fit to 2.01e-06 mm (1.3s)
+  ellipsoids: 3 of material, 0 cavity (3 sphere(s)), 0 plane(s); surfaces fit to 2.01e-06 mm (0.8s)
   STL vertices to the model's faces: max 0.0263 mm (exact distances)
   STL volume 45269.65, with the chord error over each triangle 45344.40 mm^3 (largest chord error 0.0398 mm)
 mode: exact
@@ -16,7 +16,7 @@ deviation:
   ref_to_model  mean 0.0000  median 0.0000  p95 0.0000  max 0.0263 mm
   model_to_ref  mean 0.0555  median 0.0568  p95 0.0918  max 0.2855 mm
   volume ref 45344.40  model 45344.44 mm^3  (+0.00 %)
-time: 15.6 s
-script: feature script, verified: volume 0.0000 %, max distance 0.0042 mm (6.0s)
+time: 13.2 s
+script: feature script, verified: volume 0.0000 %, max distance 0.0042 mm (1.4s)
 saved: out/timing\10_mass/mass_003\mass_003.step, out/timing\10_mass/mass_003\mass_003.stl, out/timing\10_mass/mass_003\mass_003_cadquery.py, out/timing\10_mass/mass_003\mass_003_report.txt
-stage times (s): load 0.1, wires 3.1, ellipsoids 6.4, heal+mesh 0.1, check 1.6, volume 4.2, readback 0.1, CQ script 6.0
+stage times (s): load 0.1, wires 3.1, ellipsoids 4.6, heal+mesh 0.1, check 1.3, volume 3.9, readback 0.1, CQ script 1.4

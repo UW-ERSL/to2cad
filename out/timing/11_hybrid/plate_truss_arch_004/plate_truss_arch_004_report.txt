@@ -4,9 +4,9 @@ symmetry imposed: none
 solid valid: True, faces: 21
 deviation:
   ref_to_model  mean 0.0026  median 0.0000  p95 0.0093  max 0.1169 mm
-  model_to_ref  mean 0.0025  median 0.0000  p95 0.0092  max 0.1176 mm
-  volume ref 130528.19  model 130486.63 mm^3  (-0.03 %)
-time: 37.6 s
+  model_to_ref  mean 0.0026  median 0.0000  p95 0.0095  max 0.1176 mm
+  volume ref 130528.19  model 130487.53 mm^3  (-0.03 %)
+time: 37.2 s
 script: feature script, verified: volume 0.0004 %, max distance 0.0049 mm
 
 options:

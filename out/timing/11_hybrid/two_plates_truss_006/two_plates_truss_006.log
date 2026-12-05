@@ -14,25 +14,24 @@ exact mode: tolerance 0.1190 mm, surfaces plane, cylinder, cone, sphere, torus, 
   oblique prism: direction (0.2965, -0.0143, 0.9549), 16.2 % of the area on walls; caps normal to (0, 0, 1)
   oblique prism: 1 profile face(s), volume error 1333.828 %, max distance mesh->model 14.2333 mm, model->mesh 50.0371 mm
   revolve: no axis with equal perpendicular moments
-  hybrid: cut at the plane [-0.0, -0.0, -1.0] . x = -138.6585 into 2 pieces (exact, exact), fused; volume error 0.008 % (42.5s)
-  STL vertices to the model's faces: max 0.0000 mm (exact distances)
-  STL volume 165512.55, with the chord error over each triangle 165523.95 mm^3 (largest chord error 0.0067 mm)
+  hybrid: 6 rod(s), 0 node sphere(s) on a base of 1257 faces
+    base: exact mode: tolerance 0.1190 mm, surfaces plane, cylinder, cone, sphere, torus, spline extrusions
+    base: 2.5D: 2 closed shells; each is rebuilt and checked on its own
+    base: snapping: 0 of 1 loop(s) snapped to clean geometry
+    base: 2.5D along x: 2 levels, 1 extrusion(s) and 0 cut(s), 0 revolved feature(s), 4 profile edges, volume error 0.000 %, max distance mesh->model 0.0000 mm, model->mesh 0.0000 mm, valid=True (0.1s)
+    base: snapping: 0 of 1 loop(s) snapped to clean geometry
+    base: 2.5D along x: 2 levels, 1 extrusion(s) and 0 cut(s), 0 revolved feature(s), 7 profile edges, volume error 0.000 %, max distance mesh->model 0.0000 mm, model->mesh 0.0000 mm, valid=True (0.1s)
+    base: 2.5D: fused 2 shells into 2 solid(s); union volume 136914.3 mm^3 vs 136914.3 summed over the shells (overlap -0.0) (0.2s)
+  hybrid: base and 6 rod(s) fused, volume error 0.007 % (1.0s)
 mode: exact
 tolerance: 0.1190 mm
 symmetry imposed: none
-solid valid: True, faces: 19
+solid valid: True, faces: 22
 deviation:
-  ref_to_model  mean 0.0000  median 0.0000  p95 0.0000  max 0.0000 mm
-  model_to_ref  mean 0.0006  median 0.0000  p95 0.0039  max 0.0430 mm
-  volume ref 165523.95  model 165523.95 mm^3  (+0.00 %)
-time: 61.4 s
-  plates: 1 plate(s) do not make up the solid (outside the solid 0.0000 %, uncovered 29.1500 %, sampled)
-  plates (trimmed to the box): 1 plate(s) do not make up the solid (outside the solid 0.0000 %, uncovered 29.1500 %, sampled)
-  plates: 1 plate(s) do not make up the solid (outside the solid 0.0000 %, uncovered 29.1500 %, sampled)
-  plates (trimmed to the box): 1 plate(s) do not make up the solid (outside the solid 0.0000 %, uncovered 29.1500 %, sampled)
-  plates: 1 plate(s) do not make up the solid (outside the solid 0.0000 %, uncovered 29.1500 %, sampled)
-  plates (trimmed to the box): 1 plate(s) do not make up the solid (outside the solid 0.0000 %, uncovered 29.1500 %, sampled)
-  plates: 1 plate(s), thicknesses 4.1106
-script: feature script, verified: volume 0.0001 %, max distance 0.0019 mm (65.6s)
+  ref_to_model  mean 0.0005  median 0.0000  p95 0.0034  max 0.0485 mm
+  model_to_ref  mean 0.0005  median 0.0000  p95 0.0034  max 0.0481 mm
+  volume ref 165512.55  model 165466.24 mm^3  (-0.03 %)
+time: 16.0 s
+script: feature script, verified: volume 0.0003 %, max distance 0.0017 mm (0.8s)
 saved: out/timing\11_hybrid/two_plates_truss_006\two_plates_truss_006.step, out/timing\11_hybrid/two_plates_truss_006\two_plates_truss_006.stl, out/timing\11_hybrid/two_plates_truss_006\two_plates_truss_006_cadquery.py, out/timing\11_hybrid/two_plates_truss_006\two_plates_truss_006_report.txt
-stage times (s): ellipsoids 0.1, symmetry 4.6, prism 1.0, oblique 1.8, general 37.3, hybrid 10.0, heal+mesh 0.1, check 2.3, volume 0.5, readback 0.1, CQ script 65.6
+stage times (s): ellipsoids 0.1, symmetry 4.3, prism 0.6, oblique 0.8, hybrid 5.8, heal+mesh 0.1, check 0.9, readback 0.2, CQ script 0.8

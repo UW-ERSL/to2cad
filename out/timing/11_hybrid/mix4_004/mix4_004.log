@@ -21,10 +21,11 @@ exact mode: tolerance 0.1350 mm, surfaces plane, cylinder, cone, sphere, torus, 
   oblique prism: direction (0.8004, 0.5994, 0.0000), 69.3 % of the area on walls; caps normal to (0, 1, 0)
   oblique prism: the profile could not be fitted with lines and arcs
   revolve: no axis with equal perpendicular moments
-  hybrid: the base's boundary touches itself
+  hybrid: an opening of 161 vertices is not planar
   hybrid: the base does not close
-  hybrid: cut at the plane [0.0, 0.0, 1.0] . x = 8.6562 into 4 pieces (exact, exact, ellipsoids, rods), fused; volume error 0.019 % (17.6s)
+  hybrid: cut at the plane [0.0, 0.0, 1.0] . x = 8.6562 into 4 pieces (exact, exact, ellipsoids, rods), fused; volume error 0.019 % (5.7s)
   STL vertices to the model's faces: max 0.0000 mm (exact distances)
+  STL volume 358131.42, with the chord error over each triangle 358242.20 mm^3 (largest chord error 0.2479 mm)
 mode: exact
 tolerance: 0.1350 mm
 symmetry imposed: none
@@ -32,9 +33,9 @@ solid valid: True, faces: 16
 deviation:
   ref_to_model  mean 0.0000  median 0.0000  p95 0.0000  max 0.0000 mm
   model_to_ref  mean 0.0844  median 0.0000  p95 0.6203  max 1.1517 mm
-  volume ref 358131.42  model 357158.81 mm^3  (-0.27 %)
-time: 48.9 s
+  volume ref 358242.20  model 358242.31 mm^3  (+0.00 %)
+time: 43.2 s
   plates: 1 plate(s), thicknesses 8.6562
-script: feature script, verified: volume 0.0001 %, max distance 0.0135 mm (35.5s)
+script: feature script, verified: volume 0.0001 %, max distance 0.0135 mm (16.5s)
 saved: out/timing\11_hybrid/mix4_004\mix4_004.step, out/timing\11_hybrid/mix4_004\mix4_004.stl, out/timing\11_hybrid/mix4_004\mix4_004_cadquery.py, out/timing\11_hybrid/mix4_004\mix4_004_report.txt
-stage times (s): load 0.1, ellipsoids 0.4, symmetry 9.2, prism 11.8, oblique 0.3, hybrid 20.9, heal+mesh 0.3, check 2.1, readback 0.2, CQ script 35.5
+stage times (s): load 0.2, ellipsoids 0.4, symmetry 7.8, prism 11.4, oblique 0.3, hybrid 10.4, heal+mesh 0.2, check 2.3, volume 6.8, readback 0.2, CQ script 16.5

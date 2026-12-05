@@ -1,14 +1,14 @@
 connected to SolidWorks; new part created; building 2 feature(s)
 units: unit system MMGS; length unit mm, set [True, True, True]
   sketch (AddToDB): 2 closed region(s)
-  try reverse=False flip_start=False depth=7.62: volume 10064.099 mm^3, centre of mass (52.291, 0.000, 3.810) mm
-Boss 1 z 0 to 7.62: volume 10064.099 mm^3 (expected 10064.094)
+  try reverse=False flip_start=False depth=7.62: volume 10064.096 mm^3, centre of mass (52.291, 0.000, 3.810) mm
+Boss 1 z 0 to 7.62: volume 10064.096 mm^3 (expected 10064.094)
   sketch (AddToDB): 2 closed region(s)
-  try reverse=True flip_start=False depth=7.62: volume 8999.728 mm^3, centre of mass (47.081, 0.000, 3.810) mm
-Cut 1 z 0 to 7.62: volume 8999.728 mm^3 (expected 8999.722)
+  try reverse=True flip_start=False depth=7.62: volume 8999.724 mm^3, centre of mass (47.081, 0.000, 3.810) mm
+Cut 1 z 0 to 7.62: volume 8999.724 mm^3 (expected 8999.722)
 part is in the STL's orientation
 linked dimensions: none (no equal radius or diameter in two sketches)
-rounding to 3 significant digits undone (rebuild ok, volume 8999.728 -> 9256.324 mm^3)
+rounding to 3 significant digits undone (rebuild ok, volume 8999.724 -> 9256.324 mm^3)
 independent dimensions: 14 (14 dimensions, 0 of them driven by 0 global variable(s))
 dimensions: 14 added
 relations: 22 added

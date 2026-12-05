@@ -20,17 +20,17 @@ exact mode: tolerance 0.1283 mm, surfaces plane, cylinder, cone, sphere, torus, 
     base: exact mode: tolerance 0.1283 mm, surfaces plane, cylinder, cone, sphere, torus, spline extrusions
     base: snapping: 0 of 1 loop(s) snapped to clean geometry
     base: 2.5D along x: 2 levels, 1 extrusion(s) and 0 cut(s), 0 revolved feature(s), 9 profile edges, volume error 0.000 %, max distance mesh->model 0.0000 mm, model->mesh 0.0000 mm, valid=True (0.3s)
-  hybrid: base and 5 rod(s) fused, volume error 0.009 % (0.9s)
+  hybrid: base and 5 rod(s) fused, volume error 0.009 % (0.8s)
 mode: exact
 tolerance: 0.1283 mm
 symmetry imposed: none
 solid valid: True, faces: 23
 deviation:
-  ref_to_model  mean 0.0026  median 0.0000  p95 0.0096  max 0.1428 mm
-  model_to_ref  mean 0.0026  median 0.0000  p95 0.0096  max 0.1470 mm
-  volume ref 115106.21  model 115054.79 mm^3  (-0.04 %)
-time: 42.9 s
+  ref_to_model  mean 0.0026  median 0.0000  p95 0.0108  max 0.1428 mm
+  model_to_ref  mean 0.0026  median 0.0000  p95 0.0109  max 0.1470 mm
+  volume ref 115106.21  model 115053.19 mm^3  (-0.05 %)
+time: 44.5 s
   plates: 1 plate(s), thicknesses 3.7989
-script: feature script, verified: volume 0.0004 %, max distance 0.0052 mm (19.9s)
+script: feature script, verified: volume 0.0004 %, max distance 0.0052 mm (11.7s)
 saved: out/timing\11_hybrid/plate_truss_arch_006\plate_truss_arch_006.step, out/timing\11_hybrid/plate_truss_arch_006\plate_truss_arch_006.stl, out/timing\11_hybrid/plate_truss_arch_006\plate_truss_arch_006_cadquery.py, out/timing\11_hybrid/plate_truss_arch_006\plate_truss_arch_006_report.txt
-stage times (s): load 0.1, ellipsoids 0.6, symmetry 20.5, prism 4.0, oblique 0.1, freeform 0.1, hybrid 11.2, heal+mesh 0.2, check 1.0, readback 0.2, CQ script 19.9
+stage times (s): load 0.2, ellipsoids 0.7, symmetry 19.9, prism 3.8, oblique 0.1, freeform 0.1, hybrid 13.1, heal+mesh 0.2, check 1.0, readback 0.2, CQ script 11.7

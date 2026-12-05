@@ -20,10 +20,10 @@ tolerance: 0.1141 mm
 symmetry imposed: none
 solid valid: True, faces: 27
 deviation:
-  ref_to_model  mean 0.0015  median 0.0000  p95 0.0063  max 0.0862 mm
-  model_to_ref  mean 0.0015  median 0.0000  p95 0.0063  max 0.0968 mm
-  volume ref 182655.96  model 182570.33 mm^3  (-0.05 %)
-time: 22.7 s
-script: feature script, verified: volume 0.0000 %, max distance 0.0046 mm (12.9s)
+  ref_to_model  mean 0.0016  median 0.0000  p95 0.0066  max 0.0862 mm
+  model_to_ref  mean 0.0016  median 0.0000  p95 0.0066  max 0.0959 mm
+  volume ref 182655.96  model 182562.18 mm^3  (-0.05 %)
+time: 22.0 s
+script: feature script, verified: volume 0.0000 %, max distance 0.0033 mm (1.3s)
 saved: out/timing\11_hybrid/plate_rods_008\plate_rods_008.step, out/timing\11_hybrid/plate_rods_008\plate_rods_008.stl, out/timing\11_hybrid/plate_rods_008\plate_rods_008_cadquery.py, out/timing\11_hybrid/plate_rods_008\plate_rods_008_report.txt
-stage times (s): load 0.1, ellipsoids 0.3, symmetry 8.9, prism 2.4, oblique 0.1, hybrid 4.5, heal+mesh 0.3, check 2.1, readback 0.3, CQ script 12.9
+stage times (s): load 0.1, ellipsoids 0.3, symmetry 8.7, prism 2.3, oblique 0.1, hybrid 4.3, heal+mesh 0.3, check 1.9, readback 0.3, CQ script 1.3

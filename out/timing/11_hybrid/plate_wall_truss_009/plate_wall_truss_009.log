@@ -18,17 +18,17 @@ exact mode: tolerance 0.1003 mm, surfaces plane, cylinder, cone, sphere, torus, 
   hybrid: 3 rod(s), 0 node sphere(s) on a base of 350 faces
     base: exact mode: tolerance 0.1003 mm, surfaces plane, cylinder, cone, sphere, torus, spline extrusions
     base: snapping: 0 of 2 loop(s) snapped to clean geometry
-    base: 2.5D along x: 3 levels, 2 extrusion(s) and 0 cut(s), 0 revolved feature(s), 9 profile edges, volume error 0.000 %, max distance mesh->model 0.0000 mm, model->mesh 0.0000 mm, valid=True (0.4s)
-  hybrid: base and 3 rod(s) fused, volume error 0.002 % (1.1s)
+    base: 2.5D along x: 3 levels, 2 extrusion(s) and 0 cut(s), 0 revolved feature(s), 9 profile edges, volume error 0.000 %, max distance mesh->model 0.0000 mm, model->mesh 0.0000 mm, valid=True (0.1s)
+  hybrid: base and 3 rod(s) fused, volume error 0.002 % (0.3s)
 mode: exact
 tolerance: 0.1003 mm
 symmetry imposed: none
 solid valid: True, faces: 15
 deviation:
-  ref_to_model  mean 0.0004  median 0.0000  p95 0.0029  max 0.0272 mm
-  model_to_ref  mean 0.0004  median 0.0000  p95 0.0028  max 0.0268 mm
-  volume ref 164184.47  model 164164.68 mm^3  (-0.01 %)
-time: 20.7 s
-script: feature script, verified: volume 0.0000 %, max distance 0.0016 mm (10.0s)
+  ref_to_model  mean 0.0004  median 0.0000  p95 0.0031  max 0.0307 mm
+  model_to_ref  mean 0.0004  median 0.0000  p95 0.0030  max 0.0306 mm
+  volume ref 164184.47  model 164164.43 mm^3  (-0.01 %)
+time: 17.5 s
+script: feature script, verified: volume 0.0000 %, max distance 0.0011 mm (0.5s)
 saved: out/timing\11_hybrid/plate_wall_truss_009\plate_wall_truss_009.step, out/timing\11_hybrid/plate_wall_truss_009\plate_wall_truss_009.stl, out/timing\11_hybrid/plate_wall_truss_009\plate_wall_truss_009_cadquery.py, out/timing\11_hybrid/plate_wall_truss_009\plate_wall_truss_009_report.txt
-stage times (s): symmetry 9.1, prism 0.8, oblique 0.2, hybrid 4.7, heal+mesh 0.3, check 1.9, readback 0.2, CQ script 10.0
+stage times (s): symmetry 8.3, prism 0.5, oblique 0.2, hybrid 4.2, heal+mesh 0.1, check 0.6, readback 0.1, CQ script 0.5

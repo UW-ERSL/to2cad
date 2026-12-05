@@ -17,7 +17,7 @@ exact mode: tolerance 0.0787 mm, surfaces plane, cylinder, cone, sphere, torus, 
   region competition moved 7265 boundary faces
   validation expelled 47 faces from drifted surfaces
   merged 3 curved fragments into 1 spline extrusion(s), 0 spline revolution(s) and 1 cylinder(s)
-  segmentation (628.1s): plane x53 (5.4% area), cylinder x120 (82.8% area), sphere x3 (6.4% area), cone x10 (1.6% area), torus x12 (2.7% area), extrusion x1 (0.0% area), facets x15 (0.8% area)
+  segmentation (594.3s): plane x53 (5.4% area), cylinder x120 (82.8% area), sphere x3 (6.4% area), cone x10 (1.6% area), torus x12 (2.7% area), extrusion x1 (0.0% area), facets x15 (0.8% area)
   simplified 8 degenerate surface fits
   replaced 1 sphere fit(s) by cylinders
   decomposed 1 spline surface(s) into 2 analytic surfaces

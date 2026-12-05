@@ -6,7 +6,7 @@ deviation:
   ref_to_model  mean 0.0011  median 0.0007  p95 0.0038  max 0.0122 mm
   model_to_ref  mean 0.0338  median 0.0148  p95 0.1370  max 0.3681 mm
   volume ref 121100.94  model 121023.71 mm^3  (-0.06 %)
-time: 32.2 s
+time: 28.2 s
 script: surface script, verified: volume 0.0000 %, max distance 0.0061 mm
 
 options:

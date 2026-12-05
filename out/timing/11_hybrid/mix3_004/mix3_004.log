@@ -40,16 +40,16 @@ exact mode: tolerance 0.1372 mm, surfaces plane, cylinder, cone, sphere, torus, 
     base: oblique prism: direction (0.4947, 0.8691, -0.0000), 81.0 % of the area on walls; caps normal to (1, 0, 0)
     base: oblique prism: the profile could not be fitted with lines and arcs
     base: revolve: no axis with equal perpendicular moments
-  hybrid: base and 4 rod(s) fused, volume error 0.009 % (7.7s)
+  hybrid: base and 4 rod(s) fused, volume error 0.009 % (5.2s)
 mode: exact
 tolerance: 0.1372 mm
 symmetry imposed: none
 solid valid: True, faces: 22
 deviation:
   ref_to_model  mean 0.0220  median 0.0000  p95 0.2004  max 0.7432 mm
-  model_to_ref  mean 0.0220  median 0.0000  p95 0.1991  max 0.7422 mm
-  volume ref 292179.91  model 291895.20 mm^3  (-0.10 %)
-time: 54.6 s
-script: feature script, verified: volume 0.0000 %, max distance 0.0134 mm (14.0s)
+  model_to_ref  mean 0.0220  median 0.0000  p95 0.1983  max 0.7422 mm
+  volume ref 292179.91  model 291895.86 mm^3  (-0.10 %)
+time: 43.7 s
+script: feature script, verified: volume 0.0000 %, max distance 0.0134 mm (4.4s)
 saved: out/timing\11_hybrid/mix3_004\mix3_004.step, out/timing\11_hybrid/mix3_004\mix3_004.stl, out/timing\11_hybrid/mix3_004\mix3_004_cadquery.py, out/timing\11_hybrid/mix3_004\mix3_004_report.txt
-stage times (s): load 0.1, ellipsoids 0.3, symmetry 22.4, prism 6.5, oblique 0.3, hybrid 7.7, heal+mesh 0.3, check 1.0, readback 10.1, CQ script 14.0
+stage times (s): load 0.1, ellipsoids 0.4, symmetry 17.5, prism 5.1, oblique 0.2, hybrid 5.8, heal+mesh 0.4, check 0.9, readback 9.2, CQ script 4.4

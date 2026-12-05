@@ -1,7 +1,7 @@
 loaded curved_008_design.stl: 166446 triangles, extents [70.213, 70.213, 85.458] mm, watertight=True
   wires: 5 right-handed helices, pitch 338.3
   wires: helices explain 65 % of the centre points; not a wire part
-  rods: 47784 vertices lie on no rod or node sphere (e.g. [23.15  16.679 33.478])
+  rods: 53627 vertices lie on no rod or node sphere (e.g. [23.15  16.679 33.478])
   rods: a run of centre points is not a circular arc (off by 0.615 mm)
 symmetry (detected): detected: C5 about frame axis x  (group order 5, max element error 0.0050 mm, threshold 0.2620)
 exact mode: detected symmetry is reported, not imposed (choose 'Impose' to enforce it)
@@ -11,7 +11,7 @@ exact mode: tolerance 0.0655 mm, surfaces plane, cylinder, cone, sphere, torus, 
   snapping: 5 of 11 loop(s) snapped to clean geometry
   2.5D: a slanted face at a compound angle
   snapping: 0 of 2 loop(s) snapped to clean geometry
-  revolve about z: 2 profile loop(s), 30 edges, volume error 3.596 %, max distance mesh->model 27.3873 mm, model->mesh 13.2526 mm, valid=True (19.3s)
+  revolve about z: 2 profile loop(s), 30 edges, volume error 3.596 %, max distance mesh->model 27.3873 mm, model->mesh 13.2526 mm, valid=True (15.8s)
   revolve: checks failed
   hybrid: the base's boundary touches itself
   hybrid: the base does not close
@@ -19,3 +19,10 @@ exact mode: tolerance 0.0655 mm, surfaces plane, cylinder, cone, sphere, torus, 
   hybrid: the base does not close
   hybrid: the base's boundary touches itself
   hybrid: the base does not close
+  absorbed 1086 fragments into larger surfaces
+  region competition moved 10422 boundary faces
+  validation expelled 32 faces from drifted surfaces
+  segmentation (757.1s): plane x14 (2.6% area), cylinder x196 (88.6% area), sphere x3 (4.2% area), cone x7 (1.5% area), torus x4 (3.1% area), facets x9 (0.0% area)
+  simplified 6 degenerate surface fits
+  replaced 1 cone/revolution fits by tori
+  symmetric consensus: 2 class(es) of mirror-image surfaces fitted jointly

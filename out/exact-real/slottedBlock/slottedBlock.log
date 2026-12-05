@@ -6,7 +6,7 @@ auto mode: coplanar-area fraction 1.00 -> exact
 exact mode: tolerance 0.0516 mm, surfaces plane, cylinder, cone, sphere, torus, spline extrusions
   2.5D along x (98.4 % of the area) with 2 off-axis cylinder(s): boss d=6.000, boss d=6.000
   snapping: 2 of 2 loop(s) snapped to clean geometry
-  2.5D along x: 3 levels, 2 extrusion(s) and 0 cut(s), 0 revolved feature(s), 22 profile edges, volume error 0.002 %, max distance mesh->model 0.0000 mm, model->mesh 0.0114 mm, valid=True (0.2s)
+  2.5D along x: 3 levels, 2 extrusion(s) and 0 cut(s), 0 revolved feature(s), 22 profile edges, volume error 0.002 %, max distance mesh->model 0.0000 mm, model->mesh 0.0114 mm, valid=True (0.3s)
   STL vertices to the model's faces: max 0.0000 mm (exact distances)
   STL volume 70037.48, with the chord error over each triangle 70039.20 mm^3 (largest chord error 0.0101 mm)
   STL surface to the model's faces, beyond each triangle's chord error: max 0.0010 mm
@@ -19,8 +19,8 @@ deviation:
   ref_to_model  mean 0.0000  median 0.0000  p95 0.0000  max 0.0000 mm
   model_to_ref  mean 0.0002  median 0.0000  p95 0.0000  max 0.0113 mm
   volume ref 70039.20  model 70039.20 mm^3  (+0.00 %)
-time: 14.2 s
-script: feature script, verified: volume 0.0001 %, max distance 0.0001 mm (0.1s)
-SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 27 dimension(s), 21 relation(s)) (2.3s)
-saved: out/exact-real-acc\slottedBlock\slottedBlock.step, out/exact-real-acc\slottedBlock\slottedBlock.stl, out/exact-real-acc\slottedBlock\slottedBlock_cadquery.py, out/exact-real-acc\slottedBlock\slottedBlock_solidworks.py, out/exact-real-acc\slottedBlock\slottedBlock_report.txt
-stage times (s): bars 4.2, heightfield 4.4, symmetry 1.9, prism 0.3, heal+mesh 0.1, check 3.0, volume 0.1, CQ script 0.1, SW script 2.3
+time: 25.6 s
+script: feature script, verified: volume 0.0001 %, max distance 0.0001 mm (0.2s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 27 dimension(s), 21 relation(s)) (2.5s)
+saved: out/exact-real\slottedBlock\slottedBlock.step, out/exact-real\slottedBlock\slottedBlock.stl, out/exact-real\slottedBlock\slottedBlock_cadquery.py, out/exact-real\slottedBlock\slottedBlock_solidworks.py, out/exact-real\slottedBlock\slottedBlock_report.txt
+stage times (s): bars 3.7, heightfield 9.2, symmetry 7.4, prism 0.4, heal+mesh 0.1, check 4.4, volume 0.2, readback 0.1, CQ script 0.2, SW script 2.5

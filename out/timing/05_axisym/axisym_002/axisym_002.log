@@ -4,7 +4,7 @@ exact mode: detected symmetry is reported, not imposed (choose 'Impose' to enfor
 exact mode: tolerance 0.0769 mm, surfaces plane, cylinder, cone, sphere, torus, spline extrusions
   a circle track over 2 slabs is 2 circles (radii 23.2146, 23.2641)
   snapping: 0 of 7 loop(s) snapped to clean geometry
-  2.5D along z: 7 levels, 6 extrusion(s) and 1 cut(s), 0 revolved feature(s), 7 profile edges, volume error 0.041 %, max distance mesh->model 0.0000 mm, model->mesh 0.0145 mm, valid=True (0.8s)
+  2.5D along z: 7 levels, 6 extrusion(s) and 1 cut(s), 0 revolved feature(s), 7 profile edges, volume error 0.041 %, max distance mesh->model 0.0000 mm, model->mesh 0.0145 mm, valid=True (0.7s)
 mode: exact
 tolerance: 0.0769 mm
 symmetry imposed: none (detected: D12 about frame axis z)
@@ -13,8 +13,8 @@ deviation:
   ref_to_model  mean 0.0163  median 0.0044  p95 0.0613  max 0.0881 mm
   model_to_ref  mean 0.0163  median 0.0045  p95 0.0613  max 0.0880 mm
   volume ref 229994.19  model 229507.93 mm^3  (-0.21 %)
-time: 13.6 s
-script: feature script, verified: volume 0.0003 %, max distance 0.0001 mm (4.8s)
-SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 7 dimension(s), 7 relation(s)) (19.3s)
+time: 8.7 s
+script: feature script, verified: volume 0.0003 %, max distance 0.0001 mm (0.2s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 7 dimension(s), 7 relation(s)) (3.9s)
 saved: out/timing\05_axisym/axisym_002\axisym_002.step, out/timing\05_axisym/axisym_002\axisym_002.stl, out/timing\05_axisym/axisym_002\axisym_002_cadquery.py, out/timing\05_axisym/axisym_002\axisym_002_solidworks.py, out/timing\05_axisym/axisym_002\axisym_002_report.txt
-stage times (s): ellipsoids 0.1, symmetry 6.6, prism 1.5, heal+mesh 0.1, check 1.1, readback 0.1, CQ script 4.8, SW script 19.2
+stage times (s): ellipsoids 0.1, symmetry 3.6, prism 1.2, heal+mesh 0.1, check 0.6, readback 0.1, CQ script 0.2, SW script 3.8

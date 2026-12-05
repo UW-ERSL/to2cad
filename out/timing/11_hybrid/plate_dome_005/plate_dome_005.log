@@ -35,8 +35,8 @@ deviation:
   ref_to_model  mean 0.0000  median 0.0000  p95 0.0000  max 0.0000 mm
   model_to_ref  mean 0.1052  median 0.0000  p95 0.6137  max 1.3210 mm
   volume ref 222834.87  model 222834.84 mm^3  (-0.00 %)
-time: 38.7 s
+time: 35.1 s
   plates: 1 plate(s), thicknesses 6.8328
-script: feature script, verified: volume 0.0005 %, max distance 0.0119 mm (28.4s)
+script: feature script, verified: volume 0.0005 %, max distance 0.0119 mm (30.3s)
 saved: out/timing\11_hybrid/plate_dome_005\plate_dome_005.step, out/timing\11_hybrid/plate_dome_005\plate_dome_005.stl, out/timing\11_hybrid/plate_dome_005\plate_dome_005_cadquery.py, out/timing\11_hybrid/plate_dome_005\plate_dome_005_report.txt
-stage times (s): load 0.1, ellipsoids 0.3, symmetry 6.8, prism 1.5, oblique 0.4, hybrid 6.9, heal+mesh 0.2, check 2.8, volume 9.1, readback 7.2, CQ script 28.4
+stage times (s): load 0.1, ellipsoids 0.4, symmetry 8.3, prism 0.9, oblique 0.3, hybrid 4.5, heal+mesh 0.2, check 2.7, volume 7.0, readback 6.8, CQ script 30.3

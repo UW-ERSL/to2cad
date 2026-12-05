@@ -22,17 +22,17 @@ exact mode: tolerance 0.1202 mm, surfaces plane, cylinder, cone, sphere, torus, 
     base: snapping: 0 of 1 loop(s) snapped to clean geometry
     base: 2.5D along x: 2 levels, 1 extrusion(s) and 0 cut(s), 0 revolved feature(s), 5 profile edges, volume error 0.000 %, max distance mesh->model 0.0000 mm, model->mesh 0.0000 mm, valid=True (0.1s)
     base: 2.5D: fused 2 shells into 2 solid(s); union volume 138840.4 mm^3 vs 138840.4 summed over the shells (overlap 0.0) (0.2s)
-  hybrid: base and 6 rod(s) fused, volume error 0.011 % (1.0s)
+  hybrid: base and 6 rod(s) fused, volume error 0.012 % (0.9s)
 mode: exact
 tolerance: 0.1202 mm
 symmetry imposed: none
 solid valid: True, faces: 26
 deviation:
-  ref_to_model  mean 0.0012  median 0.0000  p95 0.0050  max 0.0791 mm
-  model_to_ref  mean 0.0012  median 0.0000  p95 0.0051  max 0.0800 mm
-  volume ref 189214.00  model 189116.52 mm^3  (-0.05 %)
-time: 15.4 s
+  ref_to_model  mean 0.0010  median 0.0000  p95 0.0049  max 0.0767 mm
+  model_to_ref  mean 0.0010  median 0.0000  p95 0.0049  max 0.0784 mm
+  volume ref 189214.00  model 189129.71 mm^3  (-0.04 %)
+time: 14.9 s
   plates: 2 plate(s), thicknesses 4.8160, 4.8160
-script: feature script, verified: volume 0.0007 %, max distance 0.0039 mm (17.0s)
+script: feature script, verified: volume 0.0007 %, max distance 0.0039 mm (8.7s)
 saved: out/timing\11_hybrid/two_plates_truss_007\two_plates_truss_007.step, out/timing\11_hybrid/two_plates_truss_007\two_plates_truss_007.stl, out/timing\11_hybrid/two_plates_truss_007\two_plates_truss_007_cadquery.py, out/timing\11_hybrid/two_plates_truss_007\two_plates_truss_007_report.txt
-stage times (s): ellipsoids 0.1, symmetry 4.0, prism 0.7, oblique 0.9, hybrid 4.7, heal+mesh 0.2, check 1.0, readback 0.1, CQ script 17.0
+stage times (s): ellipsoids 0.1, symmetry 3.9, prism 0.6, oblique 0.8, hybrid 5.0, heal+mesh 0.2, check 1.0, readback 0.2, CQ script 8.7

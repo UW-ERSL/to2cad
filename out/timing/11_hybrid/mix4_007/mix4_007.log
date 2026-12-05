@@ -18,8 +18,8 @@ exact mode: tolerance 0.1374 mm, surfaces plane, cylinder, cone, sphere, torus, 
   hybrid: 3 rod(s), 1 node sphere(s) on a base of 3027 faces
     base: exact mode: tolerance 0.1374 mm, surfaces plane, cylinder, cone, sphere, torus, spline extrusions
     base: snapping: 0 of 6 loop(s) snapped to clean geometry
-    base: 2.5D along z: 6 levels, 5 extrusion(s) and 1 cut(s), 0 revolved feature(s), 16 profile edges, volume error 0.008 %, max distance mesh->model 0.0005 mm, model->mesh 0.0077 mm, valid=True (0.7s)
-  hybrid: base and 3 rod(s) fused, volume error 0.008 % (1.8s)
+    base: 2.5D along z: 6 levels, 5 extrusion(s) and 1 cut(s), 0 revolved feature(s), 16 profile edges, volume error 0.008 %, max distance mesh->model 0.0005 mm, model->mesh 0.0077 mm, valid=True (0.5s)
+  hybrid: base and 3 rod(s) fused, volume error 0.008 % (1.5s)
 mode: exact
 tolerance: 0.1374 mm
 symmetry imposed: none
@@ -27,8 +27,8 @@ solid valid: True, faces: 27
 deviation:
   ref_to_model  mean 0.0020  median 0.0000  p95 0.0169  max 0.0496 mm
   model_to_ref  mean 0.0020  median 0.0000  p95 0.0156  max 0.0468 mm
-  volume ref 395290.55  model 395122.24 mm^3  (-0.04 %)
-time: 24.7 s
-script: feature script, verified: volume 0.0000 %, max distance 0.0010 mm (12.3s)
+  volume ref 395290.55  model 395121.99 mm^3  (-0.04 %)
+time: 24.8 s
+script: feature script, verified: volume 0.0000 %, max distance 0.0012 mm (0.9s)
 saved: out/timing\11_hybrid/mix4_007\mix4_007.step, out/timing\11_hybrid/mix4_007\mix4_007.stl, out/timing\11_hybrid/mix4_007\mix4_007_cadquery.py, out/timing\11_hybrid/mix4_007\mix4_007_report.txt
-stage times (s): ellipsoids 0.2, symmetry 12.9, prism 2.6, oblique 0.4, hybrid 3.9, heal+mesh 0.2, check 0.9, readback 0.2, CQ script 12.3
+stage times (s): load 0.1, ellipsoids 0.2, symmetry 13.0, prism 2.5, oblique 0.4, hybrid 4.0, heal+mesh 0.2, check 0.9, readback 0.2, CQ script 0.9

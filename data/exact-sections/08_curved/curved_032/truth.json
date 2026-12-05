@@ -1,0 +1,20 @@
+{
+ "regions": [
+  "5 bent bars 4.5 x 3.5"
+ ],
+ "section": "rectangle",
+ "variant": "arcs_bars",
+ "attempt": 0,
+ "spin": 1,
+ "step": "curved_032.step",
+ "cad_script": "curved_032_cad.py",
+ "cad_check": "exact",
+ "step_check": "exact",
+ "type": 8,
+ "type_name": "curved rods",
+ "generator": "curved",
+ "seed": 32,
+ "volume": 9569.14145671394,
+ "domain_volume": 899031.2714312664,
+ "solids": 1
+}

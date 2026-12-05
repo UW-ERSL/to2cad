@@ -3,7 +3,7 @@ symmetry (detected): detected: mirror y  (group order 2, max element error 0.079
 exact mode: detected symmetry is reported, not imposed (choose 'Impose' to enforce it)
 exact mode: tolerance 0.0677 mm, surfaces plane, cylinder, cone, sphere, torus, spline extrusions
   snapping: 0 of 4 loop(s) snapped to clean geometry
-  2.5D along z: 4 levels, 3 extrusion(s) and 1 cut(s), 0 revolved feature(s), 7 profile edges, volume error 0.004 %, max distance mesh->model 0.0000 mm, model->mesh 0.0028 mm, valid=True (1.0s)
+  2.5D along z: 4 levels, 3 extrusion(s) and 1 cut(s), 0 revolved feature(s), 7 profile edges, volume error 0.004 %, max distance mesh->model 0.0000 mm, model->mesh 0.0028 mm, valid=True (0.4s)
 mode: exact
 tolerance: 0.0677 mm
 symmetry imposed: none (detected: mirror y)
@@ -12,8 +12,8 @@ deviation:
   ref_to_model  mean 0.0006  median 0.0000  p95 0.0050  max 0.0171 mm
   model_to_ref  mean 0.0006  median 0.0000  p95 0.0050  max 0.0168 mm
   volume ref 35057.20  model 35050.16 mm^3  (-0.02 %)
-time: 16.9 s
-script: feature script, verified: volume 0.0002 %, max distance 0.0001 mm (6.1s)
-SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 11 dimension(s), 5 relation(s)) (15.9s)
+time: 11.7 s
+script: feature script, verified: volume 0.0002 %, max distance 0.0001 mm (0.1s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 11 dimension(s), 5 relation(s)) (2.2s)
 saved: out/timing\02_stepped/stepped_000\stepped_000.step, out/timing\02_stepped/stepped_000\stepped_000.stl, out/timing\02_stepped/stepped_000\stepped_000_cadquery.py, out/timing\02_stepped/stepped_000\stepped_000_solidworks.py, out/timing\02_stepped/stepped_000\stepped_000_report.txt
-stage times (s): symmetry 11.1, prism 1.0, heal+mesh 0.1, check 0.7, CQ script 6.1, SW script 15.9
+stage times (s): symmetry 7.5, prism 0.4, heal+mesh 0.1, check 0.6, CQ script 0.1, SW script 2.2

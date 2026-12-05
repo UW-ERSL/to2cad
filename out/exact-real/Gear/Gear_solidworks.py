@@ -13,7 +13,7 @@ PLANE_NAME = "Front Plane"
 PLANE_INDEX = 0                 # its position among the template planes
 ROT = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]   # STL frame -> build frame (extrusion axis z -> z)
 ROT_BACK = (0.0, 0.0, 0.0)   # rotation (rad) about x, y, z back to the STL frame
-FINAL_CENTROID = (105.80490, 105.73592, 19.99995)   # STL frame, mm
+FINAL_CENTROID = (105.80481, 105.73588, 19.99997)   # STL frame, mm
 ROUND_DIGITS = 3                # significant digits of the dimensions, set after the checks (0: as fitted)
 SIZE = 301.98                  # part diagonal (mm), scale of the centre-of-mass check
 HELPER_AB = (90.804, 83.298)   # helper circle (a, b), outside the part
@@ -21,62 +21,62 @@ HELPER_AB = (90.804, 83.298)   # helper circle (a, b), outside the part
 # ---- features, in order: sketch loops (a, b in mm), levels, expected volume (mm^3) ----
 FEATURES = [
     dict(
-        name="Boss 1 z 0.95 to 39.05", op="add", lo=0.95, hi=39.05, volume=1222328.2812, centroid=(105.80487, 105.79718, 20.00000), holes=False,
+        name="Boss 1 z 0.95 to 39.05", op="add", lo=0.95, hi=39.05, volume=1222328.2812, centroid=(105.80479, 105.79714, 20.00000), holes=False,
         expect="fully defined",
-        plans=[[('dim', 'H', [('SKETCHPOINT', (201.84201, 113.341684)), ('ORIGIN', None)], (100.921005, 105.341684), 'x of corner (201.84200951771612, 113.34168380244887)'), ('dim', 'V', [('SKETCHPOINT', (201.84201, 113.341684)), ('ORIGIN', None)], (193.84201, 56.670842), 'y of corner (201.84200951771612, 113.34168380244887)'), ('dim', 'H', [('SKETCHPOINT', (211.629976, 107.968522)), ('SKETCHPOINT', (211.369158, 111.993271))], (211.499567, 101.968522), 'horizontal extent of slanted edge at (211.49956674464698, 109.9808963365337)'), ('dim', 'V', [('SKETCHPOINT', (211.629976, 107.968522)), ('SKETCHPOINT', (211.369158, 111.993271))], (205.369158, 109.980896), 'vertical extent of slanted edge at (211.49956674464698, 109.9808963365337)'), ('dim', 'H', [('SKETCHPOINT', (211.369158, 111.993271)), ('SKETCHPOINT', (205.010799, 113.452667))], (208.189978, 102.993271), 'horizontal extent of slanted edge at (208.18997835439353, 112.7229689990663)'), ('dim', 'V', [('SKETCHPOINT', (211.369158, 111.993271)), ('SKETCHPOINT', (205.010799, 113.452667))], (196.010799, 112.722969), 'vertical extent of slanted edge at (208.18997835439353, 112.7229689990663)'), ('dim', 'H', [('SKETCHPOINT', (205.010799, 113.452667)), ('SKETCHPOINT', (201.84201, 113.341684))], (203.426404, 101.341684), 'horizontal extent of slanted edge at (203.42640416598383, 113.39717538521225)'), ('dim', 'V', [('SKETCHPOINT', (205.010799, 113.452667)), ('SKETCHPOINT', (201.84201, 113.341684))], (189.84201, 113.397175), 'vertical extent of slanted edge at (203.42640416598383, 113.39717538521225)'), ('dim', 'H', [('SKETCHPOINT', (201.84201, 113.341684)), ('SKETCHPOINT', (201.37699, 118.25921))], (201.6095, 98.341684), 'horizontal extent of slanted edge at (201.60949989035493, 115.80044669930867)'), ('dim', 'V', [('SKETCHPOINT', (201.84201, 113.341684)), ('SKETCHPOINT', (201.37699, 118.25921))], (186.37699, 115.800447), 'vertical extent of slanted edge at (201.60949989035493, 115.80044669930867)'), ('dim', 'H', [('SKETCHPOINT', (201.37699, 118.25921)), ('SKETCHPOINT', (206.862679, 119.729422))], (204.119835, 112.25921), 'horizontal extent of slanted edge at (204.11983487629365, 118.99431568375948)'), ('dim', 'V', [('SKETCHPOINT', (201.37699, 118.25921)), ('SKETCHPOINT', (206.862679, 119.729422))], (195.37699, 118.994316), 'vertical extent of slanted edge at (204.11983487629365, 118.99431568375948)')]],
+        plans=[[('dim', 'H', [('SKETCHPOINT', (201.841928, 113.341648)), ('ORIGIN', None)], (100.920964, 105.341648), 'x of corner (201.84192771189228, 113.34164792473082)'), ('dim', 'V', [('SKETCHPOINT', (201.841928, 113.341648)), ('ORIGIN', None)], (193.841928, 56.670824), 'y of corner (201.84192771189228, 113.34164792473082)'), ('dim', 'H', [('SKETCHPOINT', (211.629894, 107.968486)), ('SKETCHPOINT', (211.369076, 111.993235))], (211.499485, 101.968486), 'horizontal extent of slanted edge at (211.49948493882317, 109.98086045881567)'), ('dim', 'V', [('SKETCHPOINT', (211.629894, 107.968486)), ('SKETCHPOINT', (211.369076, 111.993235))], (205.369076, 109.98086), 'vertical extent of slanted edge at (211.49948493882317, 109.98086045881567)'), ('dim', 'H', [('SKETCHPOINT', (211.369076, 111.993235)), ('SKETCHPOINT', (205.010717, 113.452631))], (208.189897, 102.993235), 'horizontal extent of slanted edge at (208.18989654856972, 112.72293312134823)'), ('dim', 'V', [('SKETCHPOINT', (211.369076, 111.993235)), ('SKETCHPOINT', (205.010717, 113.452631))], (196.010717, 112.722933), 'vertical extent of slanted edge at (208.18989654856972, 112.72293312134823)'), ('dim', 'H', [('SKETCHPOINT', (205.010717, 113.452631)), ('SKETCHPOINT', (201.841928, 113.341648))], (203.426322, 101.341648), 'horizontal extent of slanted edge at (203.42632236016, 113.39713950749422)'), ('dim', 'V', [('SKETCHPOINT', (205.010717, 113.452631)), ('SKETCHPOINT', (201.841928, 113.341648))], (189.841928, 113.39714), 'vertical extent of slanted edge at (203.42632236016, 113.39713950749422)'), ('dim', 'H', [('SKETCHPOINT', (201.841928, 113.341648)), ('SKETCHPOINT', (201.376908, 118.259174))], (201.609418, 98.341648), 'horizontal extent of slanted edge at (201.60941808453111, 115.80041082159062)'), ('dim', 'V', [('SKETCHPOINT', (201.841928, 113.341648)), ('SKETCHPOINT', (201.376908, 118.259174))], (186.376908, 115.800411), 'vertical extent of slanted edge at (201.60941808453111, 115.80041082159062)'), ('dim', 'H', [('SKETCHPOINT', (201.376908, 118.259174)), ('SKETCHPOINT', (206.862598, 119.729386))], (204.119753, 112.259174), 'horizontal extent of slanted edge at (204.11975307046984, 118.99427980604145)'), ('dim', 'V', [('SKETCHPOINT', (201.376908, 118.259174)), ('SKETCHPOINT', (206.862598, 119.729386))], (195.376908, 118.99428), 'vertical extent of slanted edge at (204.11975307046984, 118.99427980604145)')]],
         loops=[
-        dict(centre=(105.804872721, 105.797177261), count=48, period=[
-            ('line', (211.629975595, 107.968521643), (211.369157895, 111.99327103)),
-            ('line', (211.369157895, 111.99327103), (205.010798814, 113.452666968)),
-            ('line', (205.010798814, 113.452666968), (201.842009518, 113.341683802)),
-            ('line', (201.842009518, 113.341683802), (201.376990263, 118.259209596)),
-            ('line', (201.376990263, 118.259209596), (206.86267949, 119.729421771)),
-            ('line', (206.86267949, 119.729421771), (210.441209855, 121.76289321)),
+        dict(centre=(105.804790915, 105.797141383), count=48, period=[
+            ('line', (211.629893789, 107.968485765), (211.369076089, 111.993235152)),
+            ('line', (211.369076089, 111.993235152), (205.010717008, 113.45263109)),
+            ('line', (205.010717008, 113.45263109), (201.841927712, 113.341647925)),
+            ('line', (201.841927712, 113.341647925), (201.376908457, 118.259173718)),
+            ('line', (201.376908457, 118.259173718), (206.862597684, 119.729385894)),
+            ('line', (206.862597684, 119.729385894), (210.44112805, 121.762857332)),
         ]),
         ],
     ),
     dict(
-        name="Holes 1 (dia 184.892) z 0.95 to 10", op="cut", lo=0.95, hi=10.0, volume=979346.2685, centroid=(105.80487, 105.79718, 23.60374), holes=True,
+        name="Holes 1 (dia 184.892) z 0.95 to 10", op="cut", lo=0.95, hi=10.0, volume=979346.2685, centroid=(105.80479, 105.79714, 23.60374), holes=True,
         expect="fully defined",
         plans=[],
         loops=[
         [
-            ('circle', (105.804872721, 105.797177261), 92.445938704),
+            ('circle', (105.804790915, 105.797141383), 92.445938704),
         ],
         ],
     ),
     dict(
-        name="Holes 2 (dia 184.892) z 30 to 39.05", op="cut", lo=30.0, hi=39.05, volume=736364.2557, centroid=(105.80487, 105.79718, 20.00000), holes=True,
+        name="Holes 2 (dia 184.892) z 30 to 39.05", op="cut", lo=30.0, hi=39.05, volume=736364.2557, centroid=(105.80479, 105.79714, 20.00000), holes=True,
         expect="fully defined",
         plans=[],
         loops=[
         [
-            ('circle', (105.804872721, 105.797177261), 92.445938704),
+            ('circle', (105.804790915, 105.797141383), 92.445938704),
         ],
         ],
     ),
     dict(
-        name="Boss 2 z 0 to 10", op="add", lo=0.0, hi=10.0, volume=755979.0758, centroid=(105.80487, 105.79718, 19.61081), holes=False,
+        name="Boss 2 z 0 to 10", op="add", lo=0.0, hi=10.0, volume=755977.3333, centroid=(105.80479, 105.79714, 19.61084), holes=False,
         expect="fully defined",
         plans=[],
         loops=[
         [
-            ('circle', (105.804872721, 105.797177261), 24.987178993),
+            ('circle', (105.804790915, 105.797141383), 24.986069078),
         ],
         ],
     ),
     dict(
-        name="Boss 3 z 30 to 40", op="add", lo=30.0, hi=40.0, volume=775591.5739, centroid=(105.80486, 105.79719, 19.99996), holes=False,
+        name="Boss 3 z 30 to 40", op="add", lo=30.0, hi=40.0, volume=775588.6568, centroid=(105.80478, 105.79716, 19.99997), holes=False,
         expect="fully defined",
         plans=[],
         loops=[
         [
-            ('circle', (105.804558082, 105.797781926), 24.985699984),
+            ('circle', (105.804281911, 105.797693061), 24.984951809),
         ],
         ],
     ),
     dict(
-        name="Cut 1 z 0 to 40", op="cut", lo=0.0, hi=40.0, volume=753037.3198, centroid=(105.80490, 105.73592, 19.99995), holes=False,
+        name="Cut 1 z 0 to 40", op="cut", lo=0.0, hi=40.0, volume=753034.4027, centroid=(105.80481, 105.73588, 19.99997), holes=False,
         expect="fully defined",
         plans=[[('rel', 'sgHORIZONTAL2D', [('SKETCHSEGMENT', (105.803818, 125.254211))], 'horizontal edge at (105.80381774902344, 125.25421142578125)'), ('rel', 'sgVERTICAL2D', [('SKETCHSEGMENT', (110.803818, 121.254216))], 'vertical edge at (110.80381774902344, 121.25421590424091)'), ('rel', 'sgVERTICAL2D', [('SKETCHSEGMENT', (100.803818, 121.254216))], 'vertical edge at (100.80381774902344, 121.25421590424094)'), ('rel', 'sgSAMELENGTH', [('SKETCHSEGMENT', (110.803818, 121.254216)), ('SKETCHSEGMENT', (100.803818, 121.254216))], 'equal length, edges at (110.80381774902344, 121.25421590424091) and (100.80381774902344, 121.25421590424094)'), ('dim', 'H', [('SKETCHPOINT', (100.803818, 117.25422)), ('ORIGIN', None)], (50.401909, 109.25422), 'x of corner (100.80381774902344, 117.25422038270061)'), ('dim', 'V', [('SKETCHPOINT', (100.803818, 117.25422)), ('ORIGIN', None)], (92.803818, 58.62711), 'y of corner (100.80381774902344, 117.25422038270061)'), ('dim', 'any', [('SKETCHSEGMENT', (105.803818, 93.297784))], (105.803818, 80.797785), 'radius of arc at (105.80381774902344, 93.29778376303197)'), ('dim', 'any', [('SKETCHSEGMENT', (105.803818, 125.254211))], (105.803818, 131.254211), 'length of edge at (105.80381774902344, 125.25421142578125)'), ('dim', 'any', [('SKETCHSEGMENT', (110.803818, 121.254216))], (116.803818, 121.254216), 'length of edge at (110.80381774902344, 121.25421590424091)')]],
         loops=[
@@ -1179,7 +1179,13 @@ class SW:
         q = [v * MM for v in self.in_model_frame(cy["centre"])]
         cx, cyy = (sum(q[r] * A[3 * r + i] for r in range(3)) + A[9 + i] for i in range(2))
         r = cy["dia"] / 2 * MM
-        circ = sm.CreateCircleByRadius(cx, cyy, 0.0, r)
+        # no inference while drawing: in the normal mode SolidWorks 2025 snapped the circle to nearby model
+        # edges (rack: r 8 -> 8.0105 mm, centre 0.0105 mm off; angle_block: r 6.3484 -> 6.3502 mm)
+        sm.AddToDB = True
+        try:
+            circ = sm.CreateCircleByRadius(cx, cyy, 0.0, r)
+        finally:
+            sm.AddToDB = False
         tag = cy["name"]
 
         def to_model(sx, sy):

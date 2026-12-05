@@ -7,7 +7,7 @@ exact mode: detected symmetry is reported, not imposed (choose 'Impose' to enfor
 exact mode: tolerance 0.0533 mm, surfaces plane, cylinder, cone, sphere, torus, spline extrusions
   snapping: 1 of 1 loop(s) snapped to clean geometry
   linear pattern: 11 copies of 4 edge(s), step (-5.1445, 0.0000) mm
-  2.5D along z: 2 levels, 1 extrusion(s) and 0 cut(s), 0 revolved feature(s), 48 profile edges, volume error 0.000 %, max distance mesh->model 0.0000 mm, model->mesh 0.0000 mm, valid=True (0.2s)
+  2.5D along z: 2 levels, 1 extrusion(s) and 0 cut(s), 0 revolved feature(s), 48 profile edges, volume error 0.000 %, max distance mesh->model 0.0000 mm, model->mesh 0.0000 mm, valid=True (0.4s)
   STL vertices to the model's faces: max 0.0000 mm (exact distances)
   STL volume 98478.59, with the chord error over each triangle 98478.58 mm^3 (largest chord error 0.0000 mm)
   STL surface to the model's faces, beyond each triangle's chord error: max 0.0000 mm
@@ -20,8 +20,8 @@ deviation:
   ref_to_model  mean 0.0000  median 0.0000  p95 0.0000  max 0.0000 mm
   model_to_ref  mean 0.0000  median 0.0000  p95 0.0000  max 0.0000 mm
   volume ref 98478.58  model 98478.58 mm^3  (-0.00 %)
-time: 18.0 s
-script: feature script, verified: volume 0.0000 %, max distance 0.0000 mm (3.0s)
-SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 5 dimension(s), 10 relation(s)) (1.2s)
-saved: out/exact-real-acc\heatfin\heatfin.step, out/exact-real-acc\heatfin\heatfin.stl, out/exact-real-acc\heatfin\heatfin_cadquery.py, out/exact-real-acc\heatfin\heatfin_solidworks.py, out/exact-real-acc\heatfin\heatfin_report.txt
-stage times (s): bars 6.8, heightfield 6.1, symmetry 1.3, prism 0.2, heal+mesh 0.2, check 3.1, volume 0.3, readback 0.1, CQ script 3.0, SW script 1.0
+time: 27.2 s
+script: feature script, verified: volume 0.0000 %, max distance 0.0000 mm (4.4s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 5 dimension(s), 10 relation(s)) (1.4s)
+saved: out/exact-real\heatfin\heatfin.step, out/exact-real\heatfin\heatfin.stl, out/exact-real\heatfin\heatfin_cadquery.py, out/exact-real\heatfin\heatfin_solidworks.py, out/exact-real\heatfin\heatfin_report.txt
+stage times (s): bars 9.6, heightfield 9.2, symmetry 2.7, prism 0.4, heal+mesh 0.3, check 4.3, volume 0.4, readback 0.2, CQ script 4.4, SW script 1.2

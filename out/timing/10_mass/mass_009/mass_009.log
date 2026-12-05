@@ -1,5 +1,5 @@
 loaded mass_009_design.stl: 15832 triangles, extents [58.426, 44.372, 45.547] mm, watertight=True
-  ellipsoids: 3 of material, 0 cavity (3 sphere(s)), 0 plane(s); surfaces fit to 1.90e-06 mm (0.8s)
+  ellipsoids: 3 of material, 0 cavity (3 sphere(s)), 0 plane(s); surfaces fit to 1.90e-06 mm (0.5s)
   STL vertices to the model's faces: max 0.0000 mm (exact distances)
   STL volume 51314.83, with the chord error over each triangle 51393.10 mm^3 (largest chord error 0.0362 mm)
 mode: exact
@@ -10,7 +10,7 @@ deviation:
   ref_to_model  mean 0.0000  median 0.0000  p95 0.0000  max 0.0000 mm
   model_to_ref  mean 0.0535  median 0.0547  p95 0.0902  max 0.2403 mm
   volume ref 51393.10  model 51393.14 mm^3  (+0.00 %)
-time: 12.0 s
-script: feature script, verified: volume 0.0000 %, max distance 0.0042 mm (6.6s)
+time: 10.2 s
+script: feature script, verified: volume 0.0000 %, max distance 0.0042 mm (1.9s)
 saved: out/timing\10_mass/mass_009\mass_009.step, out/timing\10_mass/mass_009\mass_009.stl, out/timing\10_mass/mass_009\mass_009_cadquery.py, out/timing\10_mass/mass_009\mass_009_report.txt
-stage times (s): load 0.1, wires 0.1, ellipsoids 5.2, heal+mesh 0.1, check 1.9, volume 4.5, readback 0.1, CQ script 6.6
+stage times (s): load 0.1, wires 0.1, ellipsoids 4.2, heal+mesh 0.1, check 1.6, volume 4.1, readback 0.1, CQ script 1.9

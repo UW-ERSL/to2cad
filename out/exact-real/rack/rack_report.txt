@@ -6,9 +6,9 @@ deviation:
   ref_to_model  mean 0.0000  median 0.0000  p95 0.0000  max 0.0000 mm
   model_to_ref  mean 0.0028  median 0.0000  p95 0.0239  max 0.0298 mm
   volume ref 38144.09  model 38144.11 mm^3  (+0.00 %)
-time: 138.3 s
+time: 183.3 s
 script: feature script, verified: volume 0.0001 %, max distance 0.0000 mm
-SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 19 dimension(s), 19 relation(s)) (5.8s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 19 dimension(s), 19 relation(s)) (6.3s)
 
 options:
 {
@@ -56,7 +56,7 @@ options:
   "keep_free_ends": true,
   "clip": "thin",
   "area_radius": true,
-  "out_dir": "out/exact-real-acc\\rack",
+  "out_dir": "out/exact-real\\rack",
   "name": "rack",
   "export_step": true,
   "export_stl": true

@@ -6,9 +6,9 @@ deviation:
   ref_to_model  mean 0.0000  median 0.0000  p95 0.0000  max 0.0000 mm
   model_to_ref  mean 0.0462  median 0.0000  p95 0.2369  max 0.8540 mm
   volume ref 58021.19  model 58026.29 mm^3  (+0.01 %)
-time: 8.8 s
+time: 6.9 s
 script: feature script, verified: volume 0.0000 %, max distance 0.0055 mm
-SolidWorks script: written, no stand-in check (the script checks each loft's volume in SolidWorks) (1.4s)
+SolidWorks script: written, no stand-in check (the script checks each loft's volume in SolidWorks) (1.1s)
 
 options:
 {

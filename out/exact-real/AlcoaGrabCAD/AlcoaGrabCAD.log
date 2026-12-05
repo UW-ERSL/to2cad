@@ -12,10 +12,18 @@ exact mode: tolerance 0.0780 mm, surfaces plane, cylinder, cone, sphere, torus, 
   2.5D: trying the z axis (79.7 % of the area)
   2.5D along z (79.7 % of the area) with 8 off-axis cylinder(s): hole d=4.826, hole d=9.144, hole d=9.144, hole d=9.144, hole d=4.826, hole d=4.826, hole d=9.144, hole d=4.826
   2.5D along z with 1 revolved group(s) about axes along z
-  2.5D along z with 4 slanted planar face(s)
+  2.5D along z with 2 slanted planar face(s)
   2.5D along z with 4 edge blend(s)
-  snapping: 3 of 12 loop(s) snapped to clean geometry
-  2.5D: construction failed (ValueError: Null TopoDS_Shape object); using the surface arrangement
+  loop 7: refitted at tol/4 (32 -> 50 edges)
+  snapping: 4 of 8 loop(s) snapped to clean geometry
+  revolved group 1 (disk, axis through (101.600, -2.200, 0.000), r 7.005..7.946, half plane -y): 1 boss(es), 0 cut(s), 14 profile edges
+  2.5D: cut along x over [94.2500, 101.0700], 7 edges
+  2.5D: cut along x over [94.2500, 101.0700], 7 edges
+  blends: fillet 9 mm on 6 edge(s) (measured 8.9990)
+  blends: fillet 9.92188 mm on 8 edge(s) (measured 9.9327)
+  blends: fillet 17.6 mm on 3 edge(s) (measured 17.5981)
+  blends: fillet 6.3 mm on 4 edge(s) (measured 6.3004)
+  2.5D: construction failed (StdFail_NotDone: BRep_API: command not done); using the surface arrangement
   2.5D: trying the y axis (61.1 % of the area)
   2.5D along y (61.1 % of the area) with 3 off-axis cylinder(s): boss d=27.940, boss d=20.320, boss d=20.320
   2.5D along y with 3 slanted planar face(s)
@@ -31,15 +39,15 @@ exact mode: tolerance 0.0780 mm, surfaces plane, cylinder, cone, sphere, torus, 
   revolve: no axis with equal perpendicular moments
   absorbed 2 fragments into larger surfaces
   region competition moved 97 boundary faces
-  segmentation (10.5s): plane x23 (72.4% area), cylinder x16 (24.3% area), cone x1 (1.7% area), torus x3 (1.5% area), extrusion x2 (0.1% area)
+  segmentation (8.4s): plane x23 (72.4% area), cylinder x16 (24.3% area), cone x1 (1.7% area), torus x3 (1.5% area), extrusion x2 (0.1% area)
   simplified 4 degenerate surface fits
   decomposed 2 spline surface(s) into 2 analytic surfaces
   snapped 30 surface directions to the part frame
   unified 11 coplanar/coaxial surfaces; merged 1 duplicate curved regions
   enforced tangency on 9 cylinders
   tangent chains: 7 profile shells replace 15 surfaces
-  arrangement: 36 tool faces -> 41 cells (9.1s)
-  classified cells: 5 inside (1.3s)
+  arrangement: 36 tool faces -> 41 cells (7.7s)
+  classified cells: 5 inside (1.0s)
   fused and unified: 1 solid(s), 52 faces, valid=True (2.7s)
   STL vertices to the model's faces: max 0.0292 mm (exact distances)
   STL volume 109680.77, with the chord error over each triangle 109679.00 mm^3 (largest chord error 0.0615 mm)
@@ -53,7 +61,7 @@ deviation:
   ref_to_model  mean 0.0007  median 0.0000  p95 0.0023  max 0.0292 mm
   model_to_ref  mean 0.0035  median 0.0008  p95 0.0147  max 0.0637 mm
   volume ref 109679.00  model 109680.67 mm^3  (+0.00 %)
-time: 429.3 s
+time: 419.4 s
   plates: 3 plate(s) do not make up the solid (outside the solid 0.4093 %, uncovered 70.3500 %, sampled)
   plates (trimmed to the box): 3 plate(s) do not make up the solid (outside the solid 0.4093 %, uncovered 70.1500 %, sampled)
   plates: 3 plate(s) do not make up the solid (outside the solid 0.4093 %, uncovered 70.3500 %, sampled)
@@ -61,5 +69,5 @@ time: 429.3 s
   plates: 2 plate(s) do not make up the solid (outside the solid 0.1535 %, uncovered 70.3500 %, sampled)
   plates (trimmed to the box): 2 plate(s) do not make up the solid (outside the solid 0.2558 %, uncovered 70.1500 %, sampled)
 script: not written (construction script script solid is invalid)
-saved: out/exact-real-acc\AlcoaGrabCAD\AlcoaGrabCAD.step, out/exact-real-acc\AlcoaGrabCAD\AlcoaGrabCAD.stl, out/exact-real-acc\AlcoaGrabCAD\AlcoaGrabCAD_report.txt
-stage times (s): ellipsoids 0.1, bars 2.7, symmetry 4.0, prism 60.7, oblique 9.0, freeform 0.1, hybrid 15.8, general 329.4, heal+mesh 0.1, check 4.5, volume 1.0, readback 0.1, CQ script 20.1
+saved: out/exact-real\AlcoaGrabCAD\AlcoaGrabCAD.step, out/exact-real\AlcoaGrabCAD\AlcoaGrabCAD.stl, out/exact-real\AlcoaGrabCAD\AlcoaGrabCAD_report.txt
+stage times (s): ellipsoids 0.2, bars 5.0, symmetry 14.3, prism 84.4, oblique 8.7, freeform 0.1, hybrid 14.8, general 283.3, heal+mesh 0.1, check 4.0, volume 1.0, readback 0.1, CQ script 17.2

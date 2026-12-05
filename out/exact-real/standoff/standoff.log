@@ -5,7 +5,7 @@ auto mode: coplanar-area fraction 1.00 -> exact
 exact mode: detected symmetry is reported, not imposed (choose 'Impose' to enforce it)
 exact mode: tolerance 0.0731 mm, surfaces plane, cylinder, cone, sphere, torus, spline extrusions
   snapping: 3 of 11 loop(s) snapped to clean geometry
-  2.5D along y: 5 levels, 5 extrusion(s) and 6 cut(s), 0 revolved feature(s), 33 profile edges, volume error 0.168 %, max distance mesh->model 0.0033 mm, model->mesh 0.0620 mm, valid=True (0.7s)
+  2.5D along y: 5 levels, 5 extrusion(s) and 6 cut(s), 0 revolved feature(s), 33 profile edges, volume error 0.168 %, max distance mesh->model 0.0033 mm, model->mesh 0.0620 mm, valid=True (1.1s)
   STL vertices to the model's faces: max 0.0000 mm (exact distances)
   STL volume 42165.69, with the chord error over each triangle 42236.32 mm^3 (largest chord error 0.0556 mm)
   STL surface to the model's faces, beyond each triangle's chord error: max 0.0493 mm
@@ -18,8 +18,8 @@ deviation:
   ref_to_model  mean 0.0000  median 0.0000  p95 0.0000  max 0.0000 mm
   model_to_ref  mean 0.0064  median 0.0000  p95 0.0360  max 0.0626 mm
   volume ref 42236.32  model 42236.37 mm^3  (+0.00 %)
-time: 15.9 s
-script: feature script, verified: volume 0.0000 %, max distance 0.0001 mm (0.3s)
-SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0051 mm, 53 dimension(s), 40 relation(s)) (4.2s)
-saved: out/exact-real-acc\standoff\standoff.step, out/exact-real-acc\standoff\standoff.stl, out/exact-real-acc\standoff\standoff_cadquery.py, out/exact-real-acc\standoff\standoff_solidworks.py, out/exact-real-acc\standoff\standoff_report.txt
-stage times (s): bars 3.7, symmetry 3.0, prism 1.3, heal+mesh 0.1, check 5.0, volume 0.5, readback 0.1, CQ script 0.3, SW script 4.0
+time: 27.9 s
+script: feature script, verified: volume 0.0000 %, max distance 0.0001 mm (0.5s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0051 mm, 53 dimension(s), 40 relation(s)) (4.8s)
+saved: out/exact-real\standoff\standoff.step, out/exact-real\standoff\standoff.stl, out/exact-real\standoff\standoff_cadquery.py, out/exact-real\standoff\standoff_solidworks.py, out/exact-real\standoff\standoff_report.txt
+stage times (s): ellipsoids 0.1, bars 6.1, symmetry 8.0, prism 1.9, heal+mesh 0.2, check 7.7, volume 0.7, readback 0.1, CQ script 0.5, SW script 4.5

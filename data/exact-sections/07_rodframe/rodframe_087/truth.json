@@ -1,0 +1,20 @@
+{
+ "regions": [
+  "10 bars 4.7 x 3.6, 8 nodes"
+ ],
+ "section": "rectangle",
+ "variant": "frame_bars",
+ "attempt": 0,
+ "spin": 1,
+ "step": "rodframe_087.step",
+ "cad_script": "rodframe_087_cad.py",
+ "cad_check": "exact",
+ "step_check": "exact",
+ "type": 7,
+ "type_name": "rod frame",
+ "generator": "rodframe",
+ "seed": 87,
+ "volume": 12670.165899259155,
+ "domain_volume": 1518742.5663437578,
+ "solids": 1
+}

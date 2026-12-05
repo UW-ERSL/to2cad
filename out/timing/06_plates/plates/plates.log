@@ -2,7 +2,7 @@ loaded plates_design.stl: 44 triangles, extents [100.0, 100.0, 100.0] mm, watert
 symmetry (detected): detected: none  (group order 1, max element error 0.0000 mm, threshold 0.3464)
 exact mode: tolerance 0.0866 mm, surfaces plane, cylinder, cone, sphere, torus, spline extrusions
   snapping: 4 of 4 loop(s) snapped to clean geometry
-  2.5D along z: 5 levels, 4 extrusion(s) and 0 cut(s), 0 revolved feature(s), 25 profile edges, volume error 0.000 %, max distance mesh->model 0.0000 mm, model->mesh 0.0000 mm, valid=True (0.5s)
+  2.5D along z: 5 levels, 4 extrusion(s) and 0 cut(s), 0 revolved feature(s), 25 profile edges, volume error 0.000 %, max distance mesh->model 0.0000 mm, model->mesh 0.0000 mm, valid=True (0.3s)
 mode: exact
 tolerance: 0.0866 mm
 symmetry imposed: none
@@ -11,8 +11,8 @@ deviation:
   ref_to_model  mean 0.0000  median 0.0000  p95 0.0000  max 0.0000 mm
   model_to_ref  mean 0.0000  median 0.0000  p95 0.0000  max 0.0000 mm
   volume ref 200479.17  model 200479.17 mm^3  (-0.00 %)
-time: 17.6 s
-script: feature script, verified: volume 0.0001 %, max distance 0.0000 mm (5.3s)
-SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 10 dimension(s), 36 relation(s)) (16.7s)
+time: 13.0 s
+script: feature script, verified: volume 0.0001 %, max distance 0.0000 mm (0.2s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 10 dimension(s), 36 relation(s)) (2.4s)
 saved: out/timing\06_plates/plates\plates.step, out/timing\06_plates/plates\plates.stl, out/timing\06_plates/plates\plates_cadquery.py, out/timing\06_plates/plates\plates_solidworks.py, out/timing\06_plates/plates\plates_report.txt
-stage times (s): symmetry 12.0, prism 0.5, heal+mesh 0.1, check 0.8, readback 0.1, CQ script 5.3, SW script 16.6
+stage times (s): symmetry 9.1, prism 0.3, heal+mesh 0.1, check 0.5, readback 0.1, CQ script 0.2, SW script 2.3

@@ -1,0 +1,18 @@
+{
+ "regions": [
+  "6 bent rods r 2.8, nodes 16 r apart"
+ ],
+ "attempt": 0,
+ "spin": 1,
+ "step": "curved_076.step",
+ "cad_script": "curved_076_cad.py",
+ "cad_check": "exact",
+ "step_check": "exact",
+ "type": 8,
+ "type_name": "curved rods",
+ "generator": "curved",
+ "seed": 76,
+ "volume": 17649.878527005996,
+ "domain_volume": 1270547.459622424,
+ "solids": 1
+}

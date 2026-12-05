@@ -12,8 +12,8 @@ deviation:
   ref_to_model  mean 0.0000  median 0.0000  p95 0.0000  max 0.0000 mm
   model_to_ref  mean 0.0000  median 0.0000  p95 0.0000  max 0.0000 mm
   volume ref 68280.00  model 68280.00 mm^3  (+0.00 %)
-time: 6.3 s
-script: feature script, verified: volume 0.0000 %, max distance 0.0000 mm (4.3s)
-SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 30 dimension(s), 19 relation(s)) (17.2s)
+time: 6.6 s
+script: feature script, verified: volume 0.0000 %, max distance 0.0000 mm (0.2s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 30 dimension(s), 19 relation(s)) (4.4s)
 saved: out/timing\01_extrude/extrude\extrude.step, out/timing\01_extrude/extrude\extrude.stl, out/timing\01_extrude/extrude\extrude_cadquery.py, out/timing\01_extrude/extrude\extrude_solidworks.py, out/timing\01_extrude/extrude\extrude_report.txt
-stage times (s): symmetry 2.4, prism 0.3, heal+mesh 0.1, check 0.5, readback 0.1, CQ script 4.3, SW script 17.0
+stage times (s): symmetry 2.6, prism 0.2, heal+mesh 0.1, check 0.4, readback 0.1, CQ script 0.2, SW script 4.3

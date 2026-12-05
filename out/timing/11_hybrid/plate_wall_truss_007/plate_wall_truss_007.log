@@ -16,17 +16,17 @@ exact mode: tolerance 0.0933 mm, surfaces plane, cylinder, cone, sphere, torus, 
   hybrid: 3 rod(s), 0 node sphere(s) on a base of 348 faces
     base: exact mode: tolerance 0.0933 mm, surfaces plane, cylinder, cone, sphere, torus, spline extrusions
     base: snapping: 0 of 2 loop(s) snapped to clean geometry
-    base: 2.5D along x: 3 levels, 2 extrusion(s) and 0 cut(s), 0 revolved feature(s), 9 profile edges, volume error 0.000 %, max distance mesh->model 0.0000 mm, model->mesh 0.0000 mm, valid=True (1.5s)
-  hybrid: base and 3 rod(s) fused, volume error 0.004 % (2.1s)
+    base: 2.5D along x: 3 levels, 2 extrusion(s) and 0 cut(s), 0 revolved feature(s), 9 profile edges, volume error 0.000 %, max distance mesh->model 0.0000 mm, model->mesh 0.0000 mm, valid=True (0.2s)
+  hybrid: base and 3 rod(s) fused, volume error 0.004 % (0.5s)
 mode: exact
 tolerance: 0.0933 mm
 symmetry imposed: none
 solid valid: True, faces: 15
 deviation:
-  ref_to_model  mean 0.0004  median 0.0000  p95 0.0034  max 0.0268 mm
-  model_to_ref  mean 0.0004  median 0.0000  p95 0.0034  max 0.0264 mm
-  volume ref 93742.07  model 93722.84 mm^3  (-0.02 %)
-time: 22.9 s
-script: feature script, verified: volume 0.0003 %, max distance 0.0017 mm (10.1s)
+  ref_to_model  mean 0.0004  median 0.0000  p95 0.0033  max 0.0122 mm
+  model_to_ref  mean 0.0004  median 0.0000  p95 0.0034  max 0.0126 mm
+  volume ref 93742.07  model 93724.78 mm^3  (-0.02 %)
+time: 19.2 s
+script: feature script, verified: volume 0.0003 %, max distance 0.0015 mm (0.6s)
 saved: out/timing\11_hybrid/plate_wall_truss_007\plate_wall_truss_007.step, out/timing\11_hybrid/plate_wall_truss_007\plate_wall_truss_007.stl, out/timing\11_hybrid/plate_wall_truss_007\plate_wall_truss_007_cadquery.py, out/timing\11_hybrid/plate_wall_truss_007\plate_wall_truss_007_report.txt
-stage times (s): symmetry 10.2, prism 2.0, hybrid 4.5, heal+mesh 0.2, check 2.1, readback 0.3, CQ script 10.1
+stage times (s): symmetry 9.2, prism 0.6, hybrid 4.5, heal+mesh 0.1, check 0.7, readback 0.1, CQ script 0.6

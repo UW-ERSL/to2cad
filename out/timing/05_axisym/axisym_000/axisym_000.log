@@ -3,7 +3,7 @@ symmetry (detected): detected: D12 about frame axis z  (group order 24, max elem
 exact mode: detected symmetry is reported, not imposed (choose 'Impose' to enforce it)
 exact mode: tolerance 0.0662 mm, surfaces plane, cylinder, cone, sphere, torus, spline extrusions
   snapping: 0 of 2 loop(s) snapped to clean geometry
-  2.5D along z: 3 levels, 1 extrusion(s) and 1 cut(s), 0 revolved feature(s), 2 profile edges, volume error 0.041 %, max distance mesh->model 0.0000 mm, model->mesh 0.0140 mm, valid=True (0.8s)
+  2.5D along z: 3 levels, 1 extrusion(s) and 1 cut(s), 0 revolved feature(s), 2 profile edges, volume error 0.041 %, max distance mesh->model 0.0000 mm, model->mesh 0.0140 mm, valid=True (0.3s)
 mode: exact
 tolerance: 0.0662 mm
 symmetry imposed: none (detected: D12 about frame axis z)
@@ -12,8 +12,8 @@ deviation:
   ref_to_model  mean 0.0278  median 0.0151  p95 0.0740  max 0.0852 mm
   model_to_ref  mean 0.0278  median 0.0157  p95 0.0740  max 0.0851 mm
   volume ref 52373.06  model 52262.33 mm^3  (-0.21 %)
-time: 17.4 s
-script: feature script, verified: volume 0.0006 %, max distance 0.0000 mm (5.7s)
-SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 2 dimension(s), 2 relation(s)) (16.2s)
+time: 11.2 s
+script: feature script, verified: volume 0.0006 %, max distance 0.0000 mm (0.1s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 2 dimension(s), 2 relation(s)) (1.3s)
 saved: out/timing\05_axisym/axisym_000\axisym_000.step, out/timing\05_axisym/axisym_000\axisym_000.stl, out/timing\05_axisym/axisym_000\axisym_000_cadquery.py, out/timing\05_axisym/axisym_000\axisym_000_solidworks.py, out/timing\05_axisym/axisym_000\axisym_000_report.txt
-stage times (s): symmetry 11.2, prism 1.0, heal+mesh 0.1, check 1.0, readback 0.1, CQ script 5.7, SW script 16.2
+stage times (s): symmetry 6.9, prism 0.5, check 0.6, CQ script 0.1, SW script 1.3

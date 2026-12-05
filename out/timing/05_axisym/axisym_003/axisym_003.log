@@ -4,7 +4,7 @@ exact mode: detected symmetry is reported, not imposed (choose 'Impose' to enfor
 exact mode: tolerance 0.0562 mm, surfaces plane, cylinder, cone, sphere, torus, spline extrusions
   a circle track over 2 slabs is 2 circles (radii 25.9940, 25.8964)
   snapping: 0 of 6 loop(s) snapped to clean geometry
-  2.5D along z: 7 levels, 6 extrusion(s) and 0 cut(s), 0 revolved feature(s), 6 profile edges, volume error 0.041 %, max distance mesh->model 0.0000 mm, model->mesh 0.0109 mm, valid=True (0.6s)
+  2.5D along z: 7 levels, 6 extrusion(s) and 0 cut(s), 0 revolved feature(s), 6 profile edges, volume error 0.041 %, max distance mesh->model 0.0000 mm, model->mesh 0.0109 mm, valid=True (0.5s)
 mode: exact
 tolerance: 0.0562 mm
 symmetry imposed: none (detected: D12 about frame axis z)
@@ -13,8 +13,8 @@ deviation:
   ref_to_model  mean 0.0111  median 0.0000  p95 0.0472  max 0.0699 mm
   model_to_ref  mean 0.0110  median 0.0000  p95 0.0467  max 0.0701 mm
   volume ref 87191.88  model 87007.53 mm^3  (-0.21 %)
-time: 12.1 s
-script: feature script, verified: volume 0.0000 %, max distance 0.0001 mm (5.0s)
-SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 6 dimension(s), 6 relation(s)) (18.8s)
+time: 8.6 s
+script: feature script, verified: volume 0.0000 %, max distance 0.0001 mm (0.2s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 6 dimension(s), 6 relation(s)) (3.3s)
 saved: out/timing\05_axisym/axisym_003\axisym_003.step, out/timing\05_axisym/axisym_003\axisym_003.stl, out/timing\05_axisym/axisym_003\axisym_003_cadquery.py, out/timing\05_axisym/axisym_003\axisym_003_solidworks.py, out/timing\05_axisym/axisym_003\axisym_003_report.txt
-stage times (s): ellipsoids 0.1, symmetry 6.3, prism 1.0, heal+mesh 0.1, check 0.7, readback 0.1, CQ script 5.0, SW script 18.8
+stage times (s): ellipsoids 0.1, symmetry 3.4, prism 0.9, heal+mesh 0.1, check 0.6, readback 0.1, CQ script 0.2, SW script 3.3

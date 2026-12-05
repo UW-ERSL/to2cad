@@ -11,17 +11,17 @@ Holes 1 (dia 184.892) z 0.95 to 10: volume 979346.269 mm^3 (expected 979346.269)
   try reverse=True flip_start=False depth=9.05: volume 736364.256 mm^3, centre of mass (105.805, 105.797, 20.000) mm
 Holes 2 (dia 184.892) z 30 to 39.05: volume 736364.256 mm^3 (expected 736364.256)
   sketch (AddToDB): 1 closed region(s)
-  try reverse=False flip_start=False depth=10: volume 755979.076 mm^3, centre of mass (105.805, 105.797, 19.611) mm
-Boss 2 z 0 to 10: volume 755979.076 mm^3 (expected 755979.076)
+  try reverse=False flip_start=False depth=10: volume 755977.333 mm^3, centre of mass (105.805, 105.797, 19.611) mm
+Boss 2 z 0 to 10: volume 755977.333 mm^3 (expected 755977.333)
   sketch (AddToDB): 1 closed region(s)
-  try reverse=False flip_start=False depth=10: volume 775591.574 mm^3, centre of mass (105.805, 105.797, 20.000) mm
-Boss 3 z 30 to 40: volume 775591.574 mm^3 (expected 775591.574)
+  try reverse=False flip_start=False depth=10: volume 775588.657 mm^3, centre of mass (105.805, 105.797, 20.000) mm
+Boss 3 z 30 to 40: volume 775588.657 mm^3 (expected 775588.657)
   sketch (AddToDB): 1 closed region(s)
-  try reverse=True flip_start=False depth=40: volume 753037.320 mm^3, centre of mass (105.805, 105.736, 20.000) mm
-Cut 1 z 0 to 40: volume 753037.320 mm^3 (expected 753037.320)
+  try reverse=True flip_start=False depth=40: volume 753034.403 mm^3, centre of mass (105.805, 105.736, 20.000) mm
+Cut 1 z 0 to 40: volume 753034.403 mm^3 (expected 753034.403)
 part is in the STL's orientation
 linked dimensions: 2 in 1 global variable(s)
-rounded 28 dimension(s) to 3 significant digits; volume 752994.621 -> 752028.129 mm^3 (-0.13 %)
+rounded 28 dimension(s) to 3 significant digits; volume 752991.704 -> 752028.129 mm^3 (-0.13 %)
 independent dimensions: 30 (31 dimensions, 2 of them driven by 1 global variable(s))
 dimensions: 31 added
 relations: 4 added

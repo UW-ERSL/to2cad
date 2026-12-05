@@ -8,7 +8,7 @@ auto mode: coplanar-area fraction 1.00 -> exact
 exact mode: detected symmetry is reported, not imposed (choose 'Impose' to enforce it)
 exact mode: tolerance 0.0541 mm, surfaces plane, cylinder, cone, sphere, torus, spline extrusions
   snapping: 1 of 1 loop(s) snapped to clean geometry
-  2.5D along z: 2 levels, 1 extrusion(s) and 0 cut(s), 0 revolved feature(s), 6 profile edges, volume error 0.011 %, max distance mesh->model 0.0000 mm, model->mesh 0.0373 mm, valid=True (0.1s)
+  2.5D along z: 2 levels, 1 extrusion(s) and 0 cut(s), 0 revolved feature(s), 6 profile edges, volume error 0.011 %, max distance mesh->model 0.0000 mm, model->mesh 0.0373 mm, valid=True (0.2s)
   STL vertices to the model's faces: max 0.0000 mm (exact distances)
   STL volume 35218.58, with the chord error over each triangle 35214.61 mm^3 (largest chord error 0.0338 mm)
   STL surface to the model's faces, beyond each triangle's chord error: max 0.0312 mm
@@ -21,8 +21,8 @@ deviation:
   ref_to_model  mean 0.0000  median 0.0000  p95 0.0000  max 0.0000 mm
   model_to_ref  mean 0.0004  median 0.0000  p95 0.0000  max 0.0378 mm
   volume ref 35214.61  model 35214.60 mm^3  (-0.00 %)
-time: 6.5 s
+time: 13.1 s
 script: feature script, verified: volume 0.0000 %, max distance 0.0000 mm (0.1s)
-SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 4 dimension(s), 8 relation(s)) (0.7s)
-saved: out/exact-real-acc\C-bracket\C-bracket.step, out/exact-real-acc\C-bracket\C-bracket.stl, out/exact-real-acc\C-bracket\C-bracket_cadquery.py, out/exact-real-acc\C-bracket\C-bracket_solidworks.py, out/exact-real-acc\C-bracket\C-bracket_report.txt
-stage times (s): bars 1.8, symmetry 0.9, prism 0.2, check 1.7, CQ script 0.1, SW script 0.6
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 4 dimension(s), 8 relation(s)) (0.8s)
+saved: out/exact-real\C-bracket\C-bracket.step, out/exact-real\C-bracket\C-bracket.stl, out/exact-real\C-bracket\C-bracket_cadquery.py, out/exact-real\C-bracket\C-bracket_solidworks.py, out/exact-real\C-bracket\C-bracket_report.txt
+stage times (s): bars 3.5, symmetry 2.7, prism 0.3, heal+mesh 0.1, check 2.6, volume 0.1, CQ script 0.1, SW script 0.8

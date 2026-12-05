@@ -1,0 +1,24 @@
+{
+ "regions": [
+  "convex polygon, 1 holes, depth 10.4"
+ ],
+ "direction": [
+  0.4296639313413192,
+  0.0,
+  0.9029888737433713
+ ],
+ "tilt_deg": 25.446234274535293,
+ "attempt": 0,
+ "spin": 0,
+ "step": "extrude_087.step",
+ "cad_script": "extrude_087_cad.py",
+ "cad_check": "exact",
+ "step_check": "exact",
+ "type": 1,
+ "type_name": "extrude",
+ "generator": "extrude",
+ "seed": 87,
+ "volume": 23668.122183984975,
+ "domain_volume": 56053.69910880569,
+ "solids": 1
+}

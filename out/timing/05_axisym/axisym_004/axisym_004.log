@@ -12,8 +12,8 @@ deviation:
   ref_to_model  mean 0.0196  median 0.0000  p95 0.0761  max 0.0963 mm
   model_to_ref  mean 0.0194  median 0.0000  p95 0.0760  max 0.0921 mm
   volume ref 224575.74  model 224100.93 mm^3  (-0.21 %)
-time: 11.7 s
-script: feature script, verified: volume 0.0001 %, max distance 0.0000 mm (4.7s)
-SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 5 dimension(s), 5 relation(s)) (18.5s)
+time: 9.8 s
+script: feature script, verified: volume 0.0001 %, max distance 0.0000 mm (0.2s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 5 dimension(s), 5 relation(s)) (2.7s)
 saved: out/timing\05_axisym/axisym_004\axisym_004.step, out/timing\05_axisym/axisym_004\axisym_004.stl, out/timing\05_axisym/axisym_004\axisym_004_cadquery.py, out/timing\05_axisym/axisym_004\axisym_004_solidworks.py, out/timing\05_axisym/axisym_004\axisym_004_report.txt
-stage times (s): ellipsoids 0.1, symmetry 6.1, prism 1.0, heal+mesh 0.1, check 0.7, CQ script 4.7, SW script 18.5
+stage times (s): ellipsoids 0.1, symmetry 4.6, prism 1.0, heal+mesh 0.1, check 0.6, CQ script 0.2, SW script 2.7

@@ -1,18 +1,18 @@
 loaded curved_001_design.stl: 90396 triangles, extents [79.745, 74.869, 101.486] mm, watertight=True
-  rods: 0 vertices near a node at [61.779 55.201 63.48 ]
-  rods: 0 vertices near a node at [40.456 79.77  98.155]
-  rods: 21048 vertices lie on no rod or node sphere (e.g. [ 27.958  42.227 124.649])
-  rods: 5 rods, radii 2.8; 6 nodes, 6 sphere(s) r 4.2 (1.3s)
+  rods: 24087 vertices lie on no rod or node sphere (e.g. [ 27.613  43.124 123.03 ])
+  rods: 5 rods, radii 2.8; 6 nodes, 6 sphere(s) r 4.2 (0.8s)
+  STL vertices to the model's faces: max 0.0000 mm (exact distances)
+  STL volume 12208.24, with the chord error over each triangle 12218.14 mm^3 (largest chord error 0.0216 mm)
 mode: exact
 tolerance: 0.0746 mm
 symmetry imposed: none
 solid valid: True, faces: 11
 deviation:
-  ref_to_model  mean 0.0348  median 0.0260  p95 0.0927  max 0.1304 mm
+  ref_to_model  mean 0.0000  median 0.0000  p95 0.0000  max 0.0000 mm
   model_to_ref  mean 0.0346  median 0.0258  p95 0.0928  max 0.1336 mm
-  volume ref 12208.24  model 12156.77 mm^3  (-0.42 %)
-time: 18.4 s
-script: feature script, verified: volume 0.0000 %, max distance 0.0038 mm (7.0s)
-SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0074 mm) (19.0s)
+  volume ref 12218.14  model 12218.28 mm^3  (+0.00 %)
+time: 28.5 s
+script: feature script, verified: volume 0.0000 %, max distance 0.0038 mm (1.2s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0074 mm) (8.2s)
 saved: out/timing\08_curved/curved_001\curved_001.step, out/timing\08_curved/curved_001\curved_001.stl, out/timing\08_curved/curved_001\curved_001_cadquery.py, out/timing\08_curved/curved_001\curved_001_solidworks.py, out/timing\08_curved/curved_001\curved_001_report.txt
-stage times (s): load 0.5, ellipsoids 3.1, rods 12.2, heal+mesh 0.3, check 1.7, readback 0.2, CQ script 7.0, SW script 18.3
+stage times (s): load 0.9, ellipsoids 2.0, rods 7.1, heal+mesh 0.3, check 1.8, volume 16.1, readback 0.2, CQ script 1.2, SW script 7.8

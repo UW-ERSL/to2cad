@@ -112,9 +112,9 @@ for a, b in [(-26.5, 19.0), (-26.5, -19.0), (26.5, 19.0), (26.5, -19.0)]:
     Q = lambda u, v: Vector(*axis) + Vector(*RADIAL) * u + Vector(*DIR) * v
     rings = [
         [
-            Edge.makeLine(Q(2.5, 1.5), Q(2.5, 3.0)),
-            Edge.makeLine(Q(2.5, 3.0), Q(4.0, 3.0)),
             Edge.makeLine(Q(4.0, 3.0), Q(2.5, 1.5)),
+            Edge.makeLine(Q(2.5, 1.5), Q(2.4172, 3.0)),
+            Edge.makeLine(Q(2.4172, 3.0), Q(4.0, 3.0)),
         ],
     ]
     part = part - revolved(axis, rings)

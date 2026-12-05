@@ -3,7 +3,7 @@ symmetry (detected): detected: mirror z  (group order 2, max element error 0.003
 exact mode: detected symmetry is reported, not imposed (choose 'Impose' to enforce it)
 exact mode: tolerance 0.0705 mm, surfaces plane, cylinder, cone, sphere, torus, spline extrusions
   snapping: 0 of 2 loop(s) snapped to clean geometry
-  2.5D along z: 2 levels, 1 extrusion(s) and 1 cut(s), 0 revolved feature(s), 9 profile edges, volume error 0.002 %, max distance mesh->model 0.0010 mm, model->mesh 0.0037 mm, valid=True (0.4s)
+  2.5D along z: 2 levels, 1 extrusion(s) and 1 cut(s), 0 revolved feature(s), 9 profile edges, volume error 0.002 %, max distance mesh->model 0.0010 mm, model->mesh 0.0037 mm, valid=True (0.3s)
 mode: exact
 tolerance: 0.0705 mm
 symmetry imposed: none (detected: mirror z)
@@ -12,8 +12,8 @@ deviation:
   ref_to_model  mean 0.0009  median 0.0000  p95 0.0081  max 0.0226 mm
   model_to_ref  mean 0.0009  median 0.0000  p95 0.0086  max 0.0225 mm
   volume ref 115623.34  model 115611.04 mm^3  (-0.01 %)
-time: 6.1 s
-script: feature script, verified: volume 0.0003 %, max distance 0.0001 mm (4.2s)
-SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 10 dimension(s), 13 relation(s)) (14.0s)
+time: 6.0 s
+script: feature script, verified: volume 0.0003 %, max distance 0.0001 mm (0.2s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 10 dimension(s), 13 relation(s)) (1.4s)
 saved: out/timing\01_extrude/extrude_000\extrude_000.step, out/timing\01_extrude/extrude_000\extrude_000.stl, out/timing\01_extrude/extrude_000\extrude_000_cadquery.py, out/timing\01_extrude/extrude_000\extrude_000_solidworks.py, out/timing\01_extrude/extrude_000\extrude_000_report.txt
-stage times (s): symmetry 1.8, prism 0.6, heal+mesh 0.1, check 0.6, readback 0.1, CQ script 4.2, SW script 13.9
+stage times (s): symmetry 1.9, prism 0.6, heal+mesh 0.1, check 0.5, readback 0.1, CQ script 0.2, SW script 1.4

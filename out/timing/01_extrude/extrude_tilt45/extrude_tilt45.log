@@ -24,8 +24,8 @@ deviation:
   ref_to_model  mean 0.0000  median 0.0000  p95 0.0000  max 0.0127 mm
   model_to_ref  mean 0.0000  median 0.0000  p95 0.0000  max 0.0099 mm
   volume ref 61296.07  model 61296.07 mm^3  (-0.00 %)
-time: 23.1 s
-script: feature script, verified: volume 0.0000 %, max distance 0.0000 mm (6.2s)
-SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 36 dimension(s), 23 relation(s)) (11.7s)
+time: 16.8 s
+script: feature script, verified: volume 0.0000 %, max distance 0.0000 mm (0.2s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 36 dimension(s), 23 relation(s)) (2.0s)
 saved: out/timing\01_extrude/extrude_tilt45\extrude_tilt45.step, out/timing\01_extrude/extrude_tilt45\extrude_tilt45.stl, out/timing\01_extrude/extrude_tilt45\extrude_tilt45_cadquery.py, out/timing\01_extrude/extrude_tilt45\extrude_tilt45_solidworks.py, out/timing\01_extrude/extrude_tilt45\extrude_tilt45_report.txt
-stage times (s): heightfield 16.8, symmetry 2.8, prism 2.3, oblique 0.4, heal+mesh 0.1, check 0.5, readback 0.2, CQ script 6.2, SW script 11.6
+stage times (s): heightfield 12.4, symmetry 2.1, prism 1.3, oblique 0.3, heal+mesh 0.1, check 0.5, readback 0.1, CQ script 0.2, SW script 1.9

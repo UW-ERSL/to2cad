@@ -14,17 +14,17 @@ exact mode: tolerance 0.1165 mm, surfaces plane, cylinder, cone, sphere, torus, 
   hybrid: 8 rod(s), 2 node sphere(s) on a base of 1868 faces
     base: exact mode: tolerance 0.1165 mm, surfaces plane, cylinder, cone, sphere, torus, spline extrusions
     base: snapping: 0 of 3 loop(s) snapped to clean geometry
-    base: 2.5D along z: 2 levels, 1 extrusion(s) and 2 cut(s), 0 revolved feature(s), 6 profile edges, volume error 0.001 %, max distance mesh->model 0.0000 mm, model->mesh 0.0028 mm, valid=True (0.4s)
-  hybrid: base and 8 rod(s) fused, volume error 0.010 % (1.2s)
+    base: 2.5D along z: 2 levels, 1 extrusion(s) and 2 cut(s), 0 revolved feature(s), 6 profile edges, volume error 0.001 %, max distance mesh->model 0.0000 mm, model->mesh 0.0028 mm, valid=True (0.3s)
+  hybrid: base and 8 rod(s) fused, volume error 0.010 % (1.1s)
 mode: exact
 tolerance: 0.1165 mm
 symmetry imposed: none
 solid valid: True, faces: 24
 deviation:
-  ref_to_model  mean 0.0009  median 0.0000  p95 0.0042  max 0.0626 mm
-  model_to_ref  mean 0.0010  median 0.0000  p95 0.0043  max 0.0688 mm
-  volume ref 99130.99  model 99088.18 mm^3  (-0.04 %)
-time: 20.9 s
-script: feature script, verified: volume 0.0000 %, max distance 0.0023 mm (10.2s)
+  ref_to_model  mean 0.0010  median 0.0000  p95 0.0042  max 0.0626 mm
+  model_to_ref  mean 0.0010  median 0.0000  p95 0.0043  max 0.0614 mm
+  volume ref 99130.99  model 99085.67 mm^3  (-0.05 %)
+time: 19.6 s
+script: feature script, verified: volume 0.0000 %, max distance 0.0017 mm (1.1s)
 saved: out/timing\11_hybrid/plate_rods_001\plate_rods_001.step, out/timing\11_hybrid/plate_rods_001\plate_rods_001.stl, out/timing\11_hybrid/plate_rods_001\plate_rods_001_cadquery.py, out/timing\11_hybrid/plate_rods_001\plate_rods_001_report.txt
-stage times (s): load 0.1, ellipsoids 0.2, symmetry 7.4, prism 2.3, oblique 0.1, freeform 0.1, hybrid 4.6, heal+mesh 0.3, check 2.3, readback 0.2, CQ script 10.2
+stage times (s): load 0.1, ellipsoids 0.3, symmetry 6.7, prism 2.2, oblique 0.1, hybrid 4.4, heal+mesh 0.2, check 1.8, readback 0.2, CQ script 1.1

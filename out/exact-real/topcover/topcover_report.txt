@@ -6,9 +6,9 @@ deviation:
   ref_to_model  mean 0.0003  median 0.0000  p95 0.0000  max 0.0084 mm
   model_to_ref  mean 0.0022  median 0.0005  p95 0.0083  max 0.0228 mm
   volume ref 9599.32  model 9599.52 mm^3  (+0.00 %)
-time: 20.5 s
+time: 30.3 s
 script: feature script, verified: volume 0.0000 %, max distance 0.0041 mm
-SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0041 mm, 67 dimension(s), 62 relation(s)) (5.3s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0041 mm, 71 dimension(s), 58 relation(s)) (5.5s)
 
 options:
 {
@@ -56,7 +56,7 @@ options:
   "keep_free_ends": true,
   "clip": "thin",
   "area_radius": true,
-  "out_dir": "out/exact-real-acc\\topcover",
+  "out_dir": "out/exact-real\\topcover",
   "name": "topcover",
   "export_step": true,
   "export_stl": true

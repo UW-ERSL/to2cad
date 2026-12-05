@@ -1137,7 +1137,13 @@ class SW:
         q = [v * MM for v in self.in_model_frame(cy["centre"])]
         cx, cyy = (sum(q[r] * A[3 * r + i] for r in range(3)) + A[9 + i] for i in range(2))
         r = cy["dia"] / 2 * MM
-        circ = sm.CreateCircleByRadius(cx, cyy, 0.0, r)
+        # no inference while drawing: in the normal mode SolidWorks 2025 snapped the circle to nearby model
+        # edges (rack: r 8 -> 8.0105 mm, centre 0.0105 mm off; angle_block: r 6.3484 -> 6.3502 mm)
+        sm.AddToDB = True
+        try:
+            circ = sm.CreateCircleByRadius(cx, cyy, 0.0, r)
+        finally:
+            sm.AddToDB = False
         tag = cy["name"]
 
         def to_model(sx, sy):

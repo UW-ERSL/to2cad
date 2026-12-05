@@ -88,9 +88,9 @@ for a, b in [(0.0, 0.0)]:
     Q = lambda u, v: Vector(*axis) + Vector(*RADIAL) * u + Vector(*DIR) * v
     rings = [
         [
-            Edge.makeLine(Q(17.5, 0.999996), Q(18.499996, 0.0)),
-            Edge.makeLine(Q(18.499996, 0.0), Q(17.5, 0.0)),
-            Edge.makeLine(Q(17.5, 0.0), Q(17.5, 0.999996)),
+            Edge.makeLine(Q(18.499996, 0.0), Q(17.4245423579, 0.0)),
+            Edge.makeLine(Q(17.4245423579, 0.0), Q(17.499996, 1.0)),
+            Edge.makeLine(Q(17.499996, 1.0), Q(18.499996, 0.0)),
         ],
     ]
     part = part - revolved(axis, rings)
@@ -101,9 +101,9 @@ for a, b in [(0.0, 0.0)]:
     Q = lambda u, v: Vector(*axis) + Vector(*RADIAL) * u + Vector(*DIR) * v
     rings = [
         [
-            Edge.makeLine(Q(17.5, 8.000004), Q(17.5, 9.0)),
-            Edge.makeLine(Q(17.5, 9.0), Q(18.499996, 9.0)),
-            Edge.makeLine(Q(18.499996, 9.0), Q(17.5, 8.000004)),
+            Edge.makeLine(Q(18.499996, 9.0), Q(17.499996, 8.0)),
+            Edge.makeLine(Q(17.499996, 8.0), Q(17.4245423579, 9.0)),
+            Edge.makeLine(Q(17.4245423579, 9.0), Q(18.499996, 9.0)),
         ],
     ]
     part = part - revolved(axis, rings)

@@ -6,9 +6,9 @@ deviation:
   ref_to_model  mean 0.0000  median 0.0000  p95 0.0000  max 0.0000 mm
   model_to_ref  mean 0.0002  median 0.0000  p95 0.0009  max 0.0037 mm
   volume ref 9920.85  model 9920.85 mm^3  (-0.00 %)
-time: 15.4 s
+time: 24.9 s
 script: feature script, verified: volume 0.0011 %, max distance 0.0001 mm
-SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 11 dimension(s), 123 relation(s)) (3.6s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 11 dimension(s), 123 relation(s)) (5.1s)
 
 options:
 {
@@ -56,7 +56,7 @@ options:
   "keep_free_ends": true,
   "clip": "thin",
   "area_radius": true,
-  "out_dir": "out/exact-real-acc\\crossbar",
+  "out_dir": "out/exact-real\\crossbar",
   "name": "crossbar",
   "export_step": true,
   "export_stl": true

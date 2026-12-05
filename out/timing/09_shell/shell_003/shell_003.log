@@ -13,7 +13,7 @@ exact mode: tolerance 0.0869 mm, surfaces plane, cylinder, cone, sphere, torus, 
   revolve: no axis with equal perpendicular moments
   absorbed 47 fragments into larger surfaces
   region competition moved 36 boundary faces
-  segmentation (40.4s): plane x57 (21.5% area), cylinder x39 (26.7% area), sphere x13 (17.2% area), cone x34 (22.9% area), torus x2 (4.1% area), facets x12 (7.6% area)
+  segmentation (32.1s): plane x57 (21.5% area), cylinder x39 (26.7% area), sphere x13 (17.2% area), cone x34 (22.9% area), torus x2 (4.1% area), facets x12 (7.6% area)
   simplified 2 degenerate surface fits
   replaced 12 cone/revolution fits by tori
   symmetric consensus: 4 class(es) of mirror-image surfaces fitted jointly
@@ -27,7 +27,7 @@ exact mode: tolerance 0.0869 mm, surfaces plane, cylinder, cone, sphere, torus, 
   dropped 1 seam region(s) between tangent surfaces
   blends: 1 fillet surface(s) recognised, radii 66.6 mm
   tangent chains: 3 profile shells replace 3 surfaces
-  arrangement: 103 tool faces -> 1 cells (52.7s)
+  arrangement: 103 tool faces -> 1 cells (51.6s)
   classified cells: 0 inside (0.5s)
   arrangement with fuzzy 0.00e+00 failed: no cell classified as inside
 exact mode failed: exact reconstruction failed

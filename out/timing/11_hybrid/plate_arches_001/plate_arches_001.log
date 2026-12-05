@@ -33,8 +33,8 @@ exact mode: tolerance 0.1197 mm, surfaces plane, cylinder, cone, sphere, torus, 
   hybrid: 5 rod(s), 1 node sphere(s) on a base of 1710 faces
     base: exact mode: tolerance 0.1197 mm, surfaces plane, cylinder, cone, sphere, torus, spline extrusions
     base: snapping: 0 of 3 loop(s) snapped to clean geometry
-    base: 2.5D along z: 2 levels, 1 extrusion(s) and 2 cut(s), 0 revolved feature(s), 6 profile edges, volume error 0.001 %, max distance mesh->model 0.0000 mm, model->mesh 0.0023 mm, valid=True (0.2s)
-  hybrid: base and 5 rod(s) fused, volume error 0.021 % (1.7s)
+    base: 2.5D along z: 2 levels, 1 extrusion(s) and 2 cut(s), 0 revolved feature(s), 6 profile edges, volume error 0.001 %, max distance mesh->model 0.0000 mm, model->mesh 0.0023 mm, valid=True (0.3s)
+  hybrid: base and 5 rod(s) fused, volume error 0.021 % (1.6s)
 mode: exact
 tolerance: 0.1197 mm
 symmetry imposed: none
@@ -43,7 +43,7 @@ deviation:
   ref_to_model  mean 0.0247  median 0.0000  p95 0.1326  max 0.2202 mm
   model_to_ref  mean 0.0245  median 0.0000  p95 0.1321  max 0.2219 mm
   volume ref 153517.50  model 153344.26 mm^3  (-0.11 %)
-time: 86.3 s
-script: feature script, verified: volume 0.0004 %, max distance 0.0067 mm (10.1s)
+time: 80.6 s
+script: feature script, verified: volume 0.0004 %, max distance 0.0067 mm (1.3s)
 saved: out/timing\11_hybrid/plate_arches_001\plate_arches_001.step, out/timing\11_hybrid/plate_arches_001\plate_arches_001.stl, out/timing\11_hybrid/plate_arches_001\plate_arches_001_cadquery.py, out/timing\11_hybrid/plate_arches_001\plate_arches_001_report.txt
-stage times (s): load 0.2, ellipsoids 1.3, symmetry 12.4, prism 51.7, oblique 0.3, freeform 0.4, hybrid 12.6, heal+mesh 0.3, check 1.2, readback 0.6, CQ script 10.1
+stage times (s): load 0.4, ellipsoids 1.4, symmetry 10.1, prism 50.6, oblique 0.3, freeform 0.2, hybrid 11.5, heal+mesh 0.3, check 1.0, readback 0.5, CQ script 1.3

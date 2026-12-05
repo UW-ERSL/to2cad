@@ -14,11 +14,11 @@ hyb_mix3               10    10    0    0  3.3e-08  5.6e-08  mix3_000           
 hyb_mix4               10    10    0    0  3.9e-08  8.0e-08  mix4_001                   10    0
 hyb_plate_arches       10    10    0    0  4.3e-08  8.7e-08  plate_arches_009           10    0
 hyb_plate_dome         10     8    2    0  3.5e-08  5.4e-08  plate_dome_000              8    0
-hyb_plate_rods         10    10    0    0  5.9e-08  1.3e-07  plate_rods_001             10    0
+hyb_plate_rods         10    10    0    0  6.2e-08  1.3e-07  plate_rods_001             10    0
 hyb_plate_truss_arch   10    10    0    0  4.2e-08  7.5e-08  plate_truss_arch_006       10    0
 hyb_plate_wall_truss   10    10    0    0  4.7e-08  1.2e-07  plate_wall_truss_006       10    0
-hyb_two_plates_truss   10    10    0    0  2.9e-07  1.5e-03  two_plates_truss_004        9    0
-all                   198   191    2    5  4.4e-08  1.5e-03  two_plates_truss_004      190   90
+hyb_two_plates_truss   10    10    0    0  2.9e-07  1.3e-05  two_plates_truss_008       10    0
+all                   198   191    2    5  4.4e-08  6.3e-04  mass_002                  191   90
 rej: built but rejected; median, max: error (largest difference from the case CAD in volume, relative
 area, bounding box and centre of mass relative to the diagonal) over the built cases; script: cases with a
 verified CadQuery script; SW: cases with a SolidWorks script (height fields: not checked before SolidWorks)

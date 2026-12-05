@@ -13,7 +13,7 @@ exact mode: tolerance 0.0849 mm, surfaces plane, cylinder, cone, sphere, torus, 
   revolve: no axis with equal perpendicular moments
   absorbed 53 fragments into larger surfaces
   region competition moved 15 boundary faces
-  segmentation (32.5s): plane x70 (33.5% area), cylinder x30 (30.6% area), cone x24 (15.9% area), sphere x3 (5.4% area), torus x3 (10.7% area), facets x7 (4.0% area)
+  segmentation (26.3s): plane x70 (33.5% area), cylinder x30 (30.6% area), cone x24 (15.9% area), sphere x3 (5.4% area), torus x3 (10.7% area), facets x7 (4.0% area)
   simplified 3 degenerate surface fits
   replaced 10 cone/revolution fits by tori
   symmetric consensus: 8 class(es) of mirror-image surfaces fitted jointly

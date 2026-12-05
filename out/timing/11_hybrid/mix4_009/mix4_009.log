@@ -30,7 +30,7 @@ exact mode: tolerance 0.1203 mm, surfaces plane, cylinder, cone, sphere, torus, 
   oblique prism: direction (-0.1204, 0.9927, -0.0000), 71.9 % of the area on walls; caps normal to (0, 1, 0)
   oblique prism: 1 profile face(s), volume error 24.894 %, max distance mesh->model 33.3190 mm, model->mesh 7.9199 mm
   revolve: no axis with equal perpendicular moments
-  hybrid: cut at the plane [0.0, 0.0, 1.0] . x = 7.9182 into 4 pieces (exact, exact, ellipsoids, ellipsoids), fused; volume error 0.054 % (1.7s)
+  hybrid: cut at the plane [0.0, 0.0, 1.0] . x = 7.9182 into 4 pieces (exact, exact, ellipsoids, ellipsoids), fused; volume error 0.054 % (1.5s)
   STL vertices to the model's faces: max 0.0000 mm (exact distances)
   STL volume 295998.63, with the chord error over each triangle 296250.27 mm^3 (largest chord error 0.1812 mm)
 mode: exact
@@ -41,7 +41,7 @@ deviation:
   ref_to_model  mean 0.0000  median 0.0000  p95 0.0000  max 0.0000 mm
   model_to_ref  mean 0.0510  median 0.0000  p95 0.4160  max 0.9861 mm
   volume ref 296250.27  model 296250.73 mm^3  (+0.00 %)
-time: 31.4 s
-script: feature script, verified: volume 0.0001 %, max distance 0.0119 mm (23.6s)
+time: 27.1 s
+script: feature script, verified: volume 0.0001 %, max distance 0.0119 mm (5.9s)
 saved: out/timing\11_hybrid/mix4_009\mix4_009.step, out/timing\11_hybrid/mix4_009\mix4_009.stl, out/timing\11_hybrid/mix4_009\mix4_009_cadquery.py, out/timing\11_hybrid/mix4_009\mix4_009_report.txt
-stage times (s): load 0.1, ellipsoids 0.3, symmetry 6.4, prism 2.4, oblique 0.3, hybrid 4.9, heal+mesh 0.2, check 3.7, volume 7.7, readback 0.9, CQ script 23.6
+stage times (s): load 0.1, ellipsoids 0.3, symmetry 6.5, prism 1.7, oblique 0.2, hybrid 4.6, heal+mesh 0.2, check 3.9, volume 6.5, readback 0.2, CQ script 5.9

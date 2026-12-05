@@ -1,0 +1,20 @@
+{
+ "regions": [
+  "4 bent rods r 1.7 to 3.8"
+ ],
+ "section": "circle, radii differ",
+ "variant": "arcs_radii",
+ "attempt": 0,
+ "spin": 1,
+ "step": "curved_096.step",
+ "cad_script": "curved_096_cad.py",
+ "cad_check": "exact",
+ "step_check": "exact",
+ "type": 8,
+ "type_name": "curved rods",
+ "generator": "curved",
+ "seed": 96,
+ "volume": 11027.69568677658,
+ "domain_volume": 407414.5546883728,
+ "solids": 1
+}

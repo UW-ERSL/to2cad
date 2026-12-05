@@ -3,7 +3,7 @@ symmetry (detected): detected: D2 about frame axis x + mirror x  (group order 8,
 exact mode: detected symmetry is reported, not imposed (choose 'Impose' to enforce it)
 exact mode: tolerance 0.0504 mm, surfaces plane, cylinder, cone, sphere, torus, spline extrusions
   snapping: 0 of 4 loop(s) snapped to clean geometry
-  2.5D along z: 4 levels, 1 extrusion(s) and 3 cut(s), 0 revolved feature(s), 10 profile edges, volume error 0.000 %, max distance mesh->model 0.0000 mm, model->mesh 0.0010 mm, valid=True (0.4s)
+  2.5D along z: 4 levels, 1 extrusion(s) and 3 cut(s), 0 revolved feature(s), 10 profile edges, volume error 0.000 %, max distance mesh->model 0.0000 mm, model->mesh 0.0010 mm, valid=True (0.3s)
 mode: exact
 tolerance: 0.0504 mm
 symmetry imposed: none (detected: D2 about frame axis x + mirror x)
@@ -12,8 +12,8 @@ deviation:
   ref_to_model  mean 0.0000  median 0.0000  p95 0.0000  max 0.0060 mm
   model_to_ref  mean 0.0000  median 0.0000  p95 0.0000  max 0.0060 mm
   volume ref 43458.28  model 43458.80 mm^3  (+0.00 %)
-time: 8.2 s
-script: feature script, verified: volume 0.0005 %, max distance 0.0000 mm (6.0s)
-SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 12 dimension(s), 9 relation(s)) (21.4s)
+time: 6.7 s
+script: feature script, verified: volume 0.0005 %, max distance 0.0000 mm (0.2s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 12 dimension(s), 9 relation(s)) (2.3s)
 saved: out/timing\04_sandwich/sandwich_006\sandwich_006.step, out/timing\04_sandwich/sandwich_006\sandwich_006.stl, out/timing\04_sandwich/sandwich_006\sandwich_006_cadquery.py, out/timing\04_sandwich/sandwich_006\sandwich_006_solidworks.py, out/timing\04_sandwich/sandwich_006\sandwich_006_report.txt
-stage times (s): symmetry 2.8, prism 0.4, heal+mesh 0.1, check 0.8, readback 0.1, CQ script 6.0, SW script 21.3
+stage times (s): symmetry 2.4, prism 0.3, heal+mesh 0.1, check 0.6, readback 0.1, CQ script 0.2, SW script 2.2

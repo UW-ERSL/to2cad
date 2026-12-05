@@ -22,7 +22,7 @@ exact mode: tolerance 0.1021 mm, surfaces plane, cylinder, cone, sphere, torus, 
   snapping: 0 of 1 loop(s) snapped to clean geometry
   2.5D: a slanted face at a compound angle
   revolve: no axis with equal perpendicular moments
-  hybrid: cut at the plane [0.0, 0.0, 1.0] . x = 4.9605 into 2 pieces (exact, ellipsoids), fused; volume error 0.032 % (0.9s)
+  hybrid: cut at the plane [0.0, 0.0, 1.0] . x = 4.9605 into 2 pieces (exact, ellipsoids), fused; volume error 0.032 % (2.2s)
   STL vertices to the model's faces: max 0.0000 mm (exact distances)
   STL volume 116707.44, with the chord error over each triangle 116792.09 mm^3 (largest chord error 0.2529 mm)
 mode: exact
@@ -33,7 +33,7 @@ deviation:
   ref_to_model  mean 0.0000  median 0.0000  p95 0.0000  max 0.0000 mm
   model_to_ref  mean 0.0679  median 0.0000  p95 0.4804  max 0.9638 mm
   volume ref 116792.09  model 116792.21 mm^3  (+0.00 %)
-time: 36.3 s
-script: feature script, verified: volume 0.0008 %, max distance 0.0102 mm (15.3s)
+time: 46.9 s
+script: feature script, verified: volume 0.0008 %, max distance 0.0102 mm (7.2s)
 saved: out/timing\11_hybrid/plate_dome_008\plate_dome_008.step, out/timing\11_hybrid/plate_dome_008\plate_dome_008.stl, out/timing\11_hybrid/plate_dome_008\plate_dome_008_cadquery.py, out/timing\11_hybrid/plate_dome_008\plate_dome_008_report.txt
-stage times (s): ellipsoids 0.2, symmetry 9.1, prism 0.7, hybrid 4.8, heal+mesh 0.2, check 3.4, volume 6.3, readback 7.1, CQ script 15.3
+stage times (s): ellipsoids 0.3, symmetry 13.3, prism 1.2, hybrid 6.2, heal+mesh 0.2, check 3.9, volume 8.7, readback 9.3, CQ script 7.2

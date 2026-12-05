@@ -4,7 +4,7 @@ symmetry (detected): detected: D12 about frame axis z  (group order 24, max elem
 exact mode: detected symmetry is reported, not imposed (choose 'Impose' to enforce it)
 exact mode: tolerance 0.0639 mm, surfaces plane, cylinder, cone, sphere, torus, spline extrusions
   snapping: 0 of 7 loop(s) snapped to clean geometry
-  2.5D along z: 7 levels, 6 extrusion(s) and 1 cut(s), 0 revolved feature(s), 7 profile edges, volume error 0.041 %, max distance mesh->model 0.0000 mm, model->mesh 0.0134 mm, valid=True (0.8s)
+  2.5D along z: 7 levels, 6 extrusion(s) and 1 cut(s), 0 revolved feature(s), 7 profile edges, volume error 0.041 %, max distance mesh->model 0.0000 mm, model->mesh 0.0134 mm, valid=True (0.7s)
 mode: exact
 tolerance: 0.0639 mm
 symmetry imposed: none (detected: D12 about frame axis z)
@@ -13,8 +13,8 @@ deviation:
   ref_to_model  mean 0.0129  median 0.0000  p95 0.0650  max 0.0818 mm
   model_to_ref  mean 0.0128  median 0.0000  p95 0.0647  max 0.0813 mm
   volume ref 172535.20  model 172170.42 mm^3  (-0.21 %)
-time: 9.9 s
-script: feature script, verified: volume 0.0001 %, max distance 0.0000 mm (4.6s)
-SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 7 dimension(s), 7 relation(s)) (19.9s)
+time: 8.5 s
+script: feature script, verified: volume 0.0001 %, max distance 0.0000 mm (0.2s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 7 dimension(s), 7 relation(s)) (3.7s)
 saved: out/timing\05_axisym/axisym_006\axisym_006.step, out/timing\05_axisym/axisym_006\axisym_006.stl, out/timing\05_axisym/axisym_006\axisym_006_cadquery.py, out/timing\05_axisym/axisym_006\axisym_006_solidworks.py, out/timing\05_axisym/axisym_006\axisym_006_report.txt
-stage times (s): ellipsoids 0.1, symmetry 3.7, prism 1.5, heal+mesh 0.1, check 0.9, readback 0.1, CQ script 4.6, SW script 19.8
+stage times (s): ellipsoids 0.1, symmetry 3.1, prism 1.3, heal+mesh 0.1, check 0.6, CQ script 0.2, SW script 3.7

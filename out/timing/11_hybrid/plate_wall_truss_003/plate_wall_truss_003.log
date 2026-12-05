@@ -23,10 +23,10 @@ tolerance: 0.1013 mm
 symmetry imposed: none
 solid valid: True, faces: 15
 deviation:
-  ref_to_model  mean 0.0004  median 0.0000  p95 0.0033  max 0.0143 mm
-  model_to_ref  mean 0.0004  median 0.0000  p95 0.0034  max 0.0133 mm
-  volume ref 108617.30  model 108595.92 mm^3  (-0.02 %)
-time: 18.8 s
-script: feature script, verified: volume 0.0006 %, max distance 0.0012 mm (9.0s)
+  ref_to_model  mean 0.0004  median 0.0000  p95 0.0035  max 0.0287 mm
+  model_to_ref  mean 0.0004  median 0.0000  p95 0.0034  max 0.0294 mm
+  volume ref 108617.30  model 108594.18 mm^3  (-0.02 %)
+time: 19.5 s
+script: feature script, verified: volume 0.0006 %, max distance 0.0009 mm (0.5s)
 saved: out/timing\11_hybrid/plate_wall_truss_003\plate_wall_truss_003.step, out/timing\11_hybrid/plate_wall_truss_003\plate_wall_truss_003.stl, out/timing\11_hybrid/plate_wall_truss_003\plate_wall_truss_003_cadquery.py, out/timing\11_hybrid/plate_wall_truss_003\plate_wall_truss_003_report.txt
-stage times (s): symmetry 9.9, prism 0.6, hybrid 4.1, heal+mesh 0.1, check 0.8, readback 0.1, CQ script 9.0
+stage times (s): symmetry 10.1, prism 0.6, hybrid 4.5, heal+mesh 0.1, check 0.7, readback 0.1, CQ script 0.5

@@ -2,7 +2,7 @@ loaded stepped_005_design.stl: 2044 triangles, extents [126.605, 69.34, 18.6] mm
 symmetry (detected): detected: none  (group order 1, max element error 0.0000 mm, threshold 0.2911)
 exact mode: tolerance 0.0728 mm, surfaces plane, cylinder, cone, sphere, torus, spline extrusions
   snapping: 0 of 5 loop(s) snapped to clean geometry
-  2.5D along z: 4 levels, 3 extrusion(s) and 2 cut(s), 0 revolved feature(s), 10 profile edges, volume error 0.001 %, max distance mesh->model 0.0000 mm, model->mesh 0.0035 mm, valid=True (0.5s)
+  2.5D along z: 4 levels, 3 extrusion(s) and 2 cut(s), 0 revolved feature(s), 10 profile edges, volume error 0.001 %, max distance mesh->model 0.0000 mm, model->mesh 0.0035 mm, valid=True (0.4s)
 mode: exact
 tolerance: 0.0728 mm
 symmetry imposed: none
@@ -11,8 +11,8 @@ deviation:
   ref_to_model  mean 0.0006  median 0.0000  p95 0.0055  max 0.0211 mm
   model_to_ref  mean 0.0006  median 0.0000  p95 0.0056  max 0.0213 mm
   volume ref 48963.14  model 48960.30 mm^3  (-0.01 %)
-time: 15.5 s
-script: feature script, verified: volume 0.0003 %, max distance 0.0001 mm (5.5s)
-SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 16 dimension(s), 7 relation(s)) (20.5s)
+time: 11.2 s
+script: feature script, verified: volume 0.0003 %, max distance 0.0001 mm (0.2s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 16 dimension(s), 7 relation(s)) (2.8s)
 saved: out/timing\02_stepped/stepped_005\stepped_005.step, out/timing\02_stepped/stepped_005\stepped_005.stl, out/timing\02_stepped/stepped_005\stepped_005_cadquery.py, out/timing\02_stepped/stepped_005\stepped_005_solidworks.py, out/timing\02_stepped/stepped_005\stepped_005_report.txt
-stage times (s): ellipsoids 0.1, symmetry 9.4, prism 0.5, heal+mesh 0.1, check 0.9, readback 0.1, CQ script 5.5, SW script 20.4
+stage times (s): symmetry 6.9, prism 0.5, heal+mesh 0.1, check 0.6, readback 0.1, CQ script 0.2, SW script 2.7

@@ -1,79 +1,20 @@
 connected to SolidWorks; new part created; building 2 feature(s)
 units: unit system MMGS; length unit mm, set [True, True, True]
   sketch (AddToDB): 1 closed region(s)
-  try reverse=False flip_start=False depth=18: SolidWorks returned no feature
-  try reverse=True flip_start=False depth=18: SolidWorks returned no feature
-  line (55.63404, 55.92836) -> (64.78600, 51.66073)
-  line (64.78600, 51.66073) -> (49.57175, 19.03365)
-  line (49.57175, 19.03365) -> (54.10329, 16.92055)
-  line (54.10329, 16.92055) -> (69.31754, 49.54764)
-  line (69.31754, 49.54764) -> (78.00001, 45.49894)
-  line (78.00001, 45.49894) -> (78.00001, 0.00000)
-  line (78.00001, 0.00000) -> (0.00000, 0.00000)
-  line (0.00000, 0.00000) -> (0.00000, 16.00000)
-  line (0.00000, 16.00000) -> (24.00000, 16.00000)
-  line (24.00000, 16.00000) -> (24.00000, 34.00000)
-  line (24.00000, 34.00000) -> (40.00000, 34.00000)
-  line (40.00000, 34.00000) -> (51.19138, 58.00000)
-  line (51.19138, 58.00000) -> (55.81966, 55.84180)
-  line (55.81966, 55.84180) -> (55.63404, 55.92836)
-  sketch read back: 14 segment(s), 0 line(s) with moved endpoints
-  no feature; drawing the sketch again (AddToDB, without relations and dimensions)
+  try reverse=False flip_start=False depth=18: volume 47702.434 mm^3, centre of mass (46.755, 20.500, 9.000) mm
+Boss 1 x 0 to 18: volume 47702.434 mm^3 (expected 47702.435)
   sketch (AddToDB): 1 closed region(s)
-  Sketch3: segment status not readable (14 segment(s))
-  try reverse=False flip_start=False depth=18: SolidWorks returned no feature
-  try reverse=True flip_start=False depth=18: SolidWorks returned no feature
-  line (55.63404, 55.92836) -> (64.78600, 51.66073)
-  line (64.78600, 51.66073) -> (49.57174, 19.03365)
-  line (49.57174, 19.03365) -> (54.10328, 16.92055)
-  line (54.10328, 16.92055) -> (69.31754, 49.54764)
-  line (69.31754, 49.54764) -> (78.00000, 45.49894)
-  line (78.00000, 45.49894) -> (78.00000, 0.00000)
-  line (78.00000, 0.00000) -> (0.00000, 0.00000)
-  line (0.00000, 0.00000) -> (0.00000, 16.00000)
-  line (0.00000, 16.00000) -> (24.00000, 16.00000)
-  line (24.00000, 16.00000) -> (24.00000, 34.00000)
-  line (24.00000, 34.00000) -> (40.00000, 34.00000)
-  line (40.00000, 34.00000) -> (51.19138, 58.00000)
-  line (51.19138, 58.00000) -> (55.81966, 55.84180)
-  line (55.81966, 55.84180) -> (55.63404, 55.92836)
-  sketch read back: 14 segment(s), 0 line(s) with moved endpoints
-  no feature; drawing the sketch again (normal mode, without relations and dimensions)
-  sketch (normal mode): 1 closed region(s)
-  Sketch4: segment status not readable (14 segment(s))
-  try reverse=False flip_start=False depth=18: SolidWorks returned no feature
-  try reverse=True flip_start=False depth=18: SolidWorks returned no feature
-  line (55.63404, 55.92836) -> (64.78600, 51.66073)
-  line (64.78600, 51.66073) -> (49.57174, 19.03365)
-  line (49.57174, 19.03365) -> (54.10328, 16.92055)
-  line (54.10328, 16.92055) -> (69.31754, 49.54764)
-  line (69.31754, 49.54764) -> (78.00000, 45.49894)
-  line (78.00000, 45.49894) -> (78.00000, 0.00000)
-  line (78.00000, 0.00000) -> (0.00000, 0.00000)
-  line (0.00000, 0.00000) -> (0.00000, 16.00000)
-  line (0.00000, 16.00000) -> (24.00000, 16.00000)
-  line (24.00000, 16.00000) -> (24.00000, 34.00000)
-  line (24.00000, 34.00000) -> (40.00000, 34.00000)
-  line (40.00000, 34.00000) -> (51.19138, 58.00000)
-  line (51.19138, 58.00000) -> (55.81966, 55.84180)
-  line (55.81966, 55.84180) -> (55.63404, 55.92836)
-  sketch read back: 14 segment(s), 0 line(s) with moved endpoints
-Traceback (most recent call last):
-  File "D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\out\exact-real-acc\slottedBlock\slottedBlock_solidworks.py", line 1551, in build_step
-    v = sw.feature(sk, st["op"], st["lo"], st["hi"], st["volume"], st["centroid"], st["name"],
-        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\out\exact-real-acc\slottedBlock\slottedBlock_solidworks.py", line 1460, in feature
-    raise NoFeature(name)
-NoFeature: Boss 1 x 0 to 18
-
-During handling of the above exception, another exception occurred:
-
-Traceback (most recent call last):
-  File "D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\out\exact-real-acc\slottedBlock\slottedBlock_solidworks.py", line 1778, in <module>
-    sw = build()
-         ^^^^^^^
-  File "D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\out\exact-real-acc\slottedBlock\slottedBlock_solidworks.py", line 1678, in build
-    build_step(sw, st)
-  File "D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\out\exact-real-acc\slottedBlock\slottedBlock_solidworks.py", line 1561, in build_step
-    raise RuntimeError(f"{st['name']}: SolidWorks makes no feature from the sketch")
-RuntimeError: Boss 1 x 0 to 18: SolidWorks makes no feature from the sketch
+  try reverse=False flip_start=False depth=10: volume 69699.909 mm^3, centre of mass (48.349, 20.618, 13.418) mm
+Boss 2 x 18 to 28: volume 69699.909 mm^3 (expected 69699.908)
+rotated back to the STL's orientation (Move/Copy Body, angle argument 2, +90 deg)
+  try reverse=False flip_start=False: volume 69869.555 mm^3, centre of mass (13.403, 20.707, -48.375) mm
+Boss 1 dia 6 along (-3.4e-12, 0.906, -0.423): volume 69869.555 mm^3 (expected 69869.554)
+  try reverse=False flip_start=False: volume 70039.202 mm^3, centre of mass (13.421, 20.797, -48.401) mm
+Boss 2 dia 6 along (-3.37e-12, 0.906, -0.423): volume 70039.202 mm^3 (expected 70039.200)
+linked dimensions: 2 in 1 global variable(s)
+rounding to 3 significant digits undone (rebuild failed, volume 70039.202 -> 69857.683 mm^3)
+independent dimensions: 26 (27 dimensions, 2 of them driven by 1 global variable(s))
+dimensions: 27 added
+relations: 21 added
+sketch status: fully defined, fully defined, fully defined, fully defined
+planned: fully defined, fully defined

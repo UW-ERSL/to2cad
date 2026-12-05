@@ -6,9 +6,9 @@ deviation:
   ref_to_model  mean 0.0000  median 0.0000  p95 0.0000  max 0.0000 mm
   model_to_ref  mean 0.0022  median 0.0000  p95 0.0162  max 0.0480 mm
   volume ref 69236.24  model 69236.23 mm^3  (-0.00 %)
-time: 13.2 s
+time: 29.3 s
 script: feature script, verified: volume 0.0000 %, max distance 0.0000 mm
-SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 17 dimension(s), 16 relation(s)) (1.4s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 17 dimension(s), 16 relation(s)) (1.6s)
 
 options:
 {
@@ -56,7 +56,7 @@ options:
   "keep_free_ends": true,
   "clip": "thin",
   "area_radius": true,
-  "out_dir": "out/exact-real-acc\\SwingArm",
+  "out_dir": "out/exact-real\\SwingArm",
   "name": "SwingArm",
   "export_step": true,
   "export_stl": true

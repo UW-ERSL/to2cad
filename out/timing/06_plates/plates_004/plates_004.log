@@ -21,13 +21,13 @@ exact mode: tolerance 0.1141 mm, surfaces plane, cylinder, cone, sphere, torus, 
   revolve: no axis with equal perpendicular moments
   absorbed 4 fragments into larger surfaces
   region competition moved 0 boundary faces
-  segmentation (1.4s): plane x21 (100.0% area)
+  segmentation (1.1s): plane x21 (100.0% area)
   snapped 14 surface directions to the part frame
   unified 5 coplanar/coaxial surfaces
   enforced tangency on 0 cylinders
-  arrangement: 21 tool faces -> 8 cells (5.2s)
-  classified cells: 3 inside (0.6s)
-  fused and unified: 1 solid(s), 25 faces, valid=True (5.5s)
+  arrangement: 21 tool faces -> 8 cells (5.0s)
+  classified cells: 3 inside (0.5s)
+  fused and unified: 1 solid(s), 25 faces, valid=True (4.6s)
 mode: exact
 tolerance: 0.1141 mm
 symmetry imposed: none
@@ -36,10 +36,10 @@ deviation:
   ref_to_model  mean 0.0000  median 0.0000  p95 0.0000  max 0.0183 mm
   model_to_ref  mean 0.0000  median 0.0000  p95 0.0000  max 0.0183 mm
   volume ref 457351.95  model 457351.96 mm^3  (+0.00 %)
-time: 26.6 s
+time: 23.3 s
   plates: 4 plate(s) do not make up the solid (outside the solid 0.0476 %, uncovered 0.3000 %, sampled)
   plates (trimmed to the box): 4 plate(s), thicknesses 7.9151, 7.9151, 7.9151, 7.9151
-script: feature script, verified: volume 0.0005 %, max distance 0.0084 mm (12.0s)
-SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0084 mm, 30 dimension(s), 31 relation(s)) (17.3s)
+script: feature script, verified: volume 0.0005 %, max distance 0.0084 mm (6.2s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0084 mm, 30 dimension(s), 31 relation(s)) (4.3s)
 saved: out/timing\06_plates/plates_004\plates_004.step, out/timing\06_plates/plates_004\plates_004.stl, out/timing\06_plates/plates_004\plates_004_cadquery.py, out/timing\06_plates/plates_004\plates_004_solidworks.py, out/timing\06_plates/plates_004\plates_004_report.txt
-stage times (s): symmetry 6.7, prism 1.2, oblique 0.2, general 12.8, heal+mesh 0.1, check 0.5, readback 0.1, CQ script 12.0, SW script 17.1
+stage times (s): symmetry 6.6, prism 0.8, oblique 0.1, general 11.5, heal+mesh 0.1, check 0.5, readback 0.1, CQ script 6.2, SW script 4.1

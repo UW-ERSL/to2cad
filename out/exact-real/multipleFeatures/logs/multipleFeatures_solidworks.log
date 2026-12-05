@@ -1,50 +1,50 @@
 connected to SolidWorks; new part created; building 11 feature(s)
 units: unit system MMGS; length unit mm, set [True, True, True]
   sketch (AddToDB): 1 closed region(s)
-  try reverse=False flip_start=False depth=12.7: volume 102419.150 mm^3, centre of mass (0.000, 0.000, 6.350) mm
+  try reverse=False flip_start=False depth=12.7: volume 102419.150 mm^3, centre of mass (-0.000, 0.000, 6.350) mm
 Boss 1 z 0 to 12.7: volume 102419.150 mm^3 (expected 102419.150)
   sketch (AddToDB): 2 closed region(s)
   try reverse=False flip_start=False depth=3.175: volume 126398.622 mm^3, centre of mass (0.719, -0.000, 7.856) mm
 Boss 2 z 12.7 to 15.88: volume 126398.622 mm^3 (expected 126398.622)
   sketch (AddToDB): 1 closed region(s)
-  try reverse=False flip_start=False depth=4.7625: volume 161570.677 mm^3, centre of mass (1.113, 0.002, 10.120) mm
-Boss 3 z 15.88 to 20.64: volume 161570.677 mm^3 (expected 161570.677)
+  try reverse=False flip_start=False depth=4.7625: volume 161566.775 mm^3, centre of mass (1.114, 0.002, 10.120) mm
+Boss 3 z 15.88 to 20.64: volume 161566.775 mm^3 (expected 161566.775)
   sketch (AddToDB): 2 closed region(s)
-  try reverse=False flip_start=False depth=4.7625: volume 194994.842 mm^3, centre of mass (0.894, 0.002, 12.331) mm
-Boss 4 z 20.64 to 25.4: volume 194994.842 mm^3 (expected 194995.201)
+  try reverse=False flip_start=False depth=4.7625: volume 194991.300 mm^3, centre of mass (0.894, 0.002, 12.331) mm
+Boss 4 z 20.64 to 25.4: volume 194991.300 mm^3 (expected 194991.300)
   sketch (AddToDB): 2 closed region(s)
-  try reverse=False flip_start=False depth=9.525: volume 214204.676 mm^3, centre of mass (0.244, 0.001, 13.930) mm
-Boss 5 z 25.4 to 34.93: volume 214204.676 mm^3 (expected 214204.840)
+  try reverse=False flip_start=False depth=9.525: volume 214200.939 mm^3, centre of mass (0.245, 0.001, 13.930) mm
+Boss 5 z 25.4 to 34.93: volume 214200.939 mm^3 (expected 214200.939)
   sketch (AddToDB): 8 closed region(s)
-  try reverse=True flip_start=False depth=19.05: volume 208740.740 mm^3, centre of mass (0.623, 0.001, 14.045) mm
-Holes 1 (dia 6.7564) z 0 to 19.05: volume 208740.740 mm^3 (expected 208740.905)
+  try reverse=True flip_start=False depth=19.05: volume 208737.004 mm^3, centre of mass (0.623, 0.001, 14.045) mm
+Holes 1 (dia 6.7564) z 0 to 19.05: volume 208737.004 mm^3 (expected 208737.004)
   sketch (AddToDB): 8 closed region(s)
-  try reverse=True flip_start=False depth=6.35: volume 203813.802 mm^3, centre of mass (0.981, 0.002, 13.848) mm
-Holes 2 (dia 11.1125) z 19.05 to 25.4: volume 203813.802 mm^3 (expected 203813.967)
+  try reverse=True flip_start=False depth=6.35: volume 203810.065 mm^3, centre of mass (0.982, 0.002, 13.848) mm
+Holes 2 (dia 11.1125) z 19.05 to 25.4: volume 203810.065 mm^3 (expected 203810.065)
   sketch (AddToDB): 2 closed region(s)
-  try reverse=True flip_start=False depth=3.175: volume 203301.706 mm^3, centre of mass (0.888, 0.002, 13.822) mm
-Cut 1 z 22.22 to 25.4: volume 203301.706 mm^3 (expected 203301.871)
+  try reverse=True flip_start=False depth=3.175: volume 203297.970 mm^3, centre of mass (0.888, 0.002, 13.822) mm
+Cut 1 z 22.22 to 25.4: volume 203297.970 mm^3 (expected 203297.970)
   sketch (AddToDB): 2 closed region(s)
-  try reverse=True flip_start=False depth=5.08: volume 202185.855 mm^3, centre of mass (1.036, 0.002, 13.720) mm
-Cut 2 z 29.84 to 34.93: volume 202185.855 mm^3 (expected 202186.019)
+  try reverse=True flip_start=False depth=5.08: volume 202182.118 mm^3, centre of mass (1.036, 0.002, 13.720) mm
+Cut 2 z 29.84 to 34.93: volume 202182.118 mm^3 (expected 202182.118)
   sketch (AddToDB): 2 closed region(s)
-  try reverse=True flip_start=False depth=5.08: volume 200229.880 mm^3, centre of mass (0.980, 0.002, 13.538) mm
-Cut 3 z 29.84 to 34.93: volume 200229.880 mm^3 (expected 200230.045)
+  try reverse=True flip_start=False depth=5.08: volume 200226.144 mm^3, centre of mass (0.981, 0.002, 13.538) mm
+Cut 3 z 29.84 to 34.93: volume 200226.144 mm^3 (expected 200226.144)
   sketch (AddToDB): 2 closed region(s)
-  try reverse=False flip_start=False depth=5.08: volume 200457.438 mm^3, centre of mass (0.987, 0.002, 13.559) mm
-Boss 6 z 29.84 to 34.93: volume 200457.438 mm^3 (expected 200457.603)
+  try reverse=False flip_start=False depth=5.08: volume 200453.702 mm^3, centre of mass (0.987, 0.002, 13.559) mm
+Boss 6 z 29.84 to 34.93: volume 200453.702 mm^3 (expected 200453.702)
 part is in the STL's orientation
-  try reverse=False flip_start=False: volume 195563.480 mm^3, centre of mass (1.368, 0.002, 13.581) mm
-Hole 1 dia 9.906 along (0, -1, 0): volume 195563.480 mm^3 (expected 195563.645)
+  try reverse=False flip_start=False: volume 195559.744 mm^3, centre of mass (1.368, 0.002, 13.581) mm
+Hole 1 dia 9.906 along (0, -1, 0): volume 195559.744 mm^3 (expected 195559.744)
 turned the cut axis to z (Move/Copy Body, angle argument 3, +90 deg)
   sketch (AddToDB): 1 closed region(s)
-  try reverse=True flip_start=True depth=80.1222: volume 190442.523 mm^3, centre of mass (-0.189, -13.832, 0.002) mm
-Cut 1 along y -31.75 to 31.75: volume 190442.523 mm^3 (expected 190442.687)
+  try reverse=True flip_start=True depth=80.1222: volume 190438.786 mm^3, centre of mass (-0.189, -13.832, 0.002) mm
+Cut 1 along y -31.75 to 31.75: volume 190438.786 mm^3 (expected 190438.786)
 turned back (Move/Copy Body, angle argument 3, -90 deg)
-linked dimensions: none (no equal radius or diameter in two sketches)
-rounded 117 dimension(s) to 3 significant digits; volume 190442.523 -> 190659.330 mm^3 (+0.11 %)
-independent dimensions: 141 (141 dimensions, 0 of them driven by 0 global variable(s))
-dimensions: 141 added
-relations: 119 added
+linked dimensions: 2 in 1 global variable(s)
+rounded 164 dimension(s) to 3 significant digits; volume 190438.787 -> 190658.300 mm^3 (+0.12 %)
+independent dimensions: 181 (182 dimensions, 2 of them driven by 1 global variable(s))
+dimensions: 182 added
+relations: 111 added
 sketch status: fully defined, fully defined, fully defined, fully defined, fully defined, fully defined, fully defined, fully defined, fully defined, fully defined, fully defined, fully defined, fully defined
 planned: fully defined, fully defined, fully defined, fully defined, fully defined, fully defined, fully defined, fully defined, fully defined, fully defined, fully defined, fully defined

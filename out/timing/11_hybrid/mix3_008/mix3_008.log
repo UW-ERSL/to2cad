@@ -36,7 +36,7 @@ deviation:
   ref_to_model  mean 0.0000  median 0.0000  p95 0.0000  max 0.0000 mm
   model_to_ref  mean 0.0143  median 0.0000  p95 0.0156  max 0.8213 mm
   volume ref 906049.43  model 906050.00 mm^3  (+0.00 %)
-time: 29.0 s
-script: feature script, verified: volume 0.0000 %, max distance 0.0015 mm (14.1s)
+time: 22.8 s
+script: feature script, verified: volume 0.0000 %, max distance 0.0015 mm (1.5s)
 saved: out/timing\11_hybrid/mix3_008\mix3_008.step, out/timing\11_hybrid/mix3_008\mix3_008.stl, out/timing\11_hybrid/mix3_008\mix3_008_cadquery.py, out/timing\11_hybrid/mix3_008\mix3_008_report.txt
-stage times (s): ellipsoids 0.1, symmetry 15.5, prism 1.5, hybrid 2.4, heal+mesh 0.1, check 3.0, volume 1.4, readback 0.1, CQ script 14.1
+stage times (s): ellipsoids 0.1, symmetry 12.1, prism 1.5, hybrid 1.9, heal+mesh 0.1, check 1.9, volume 1.4, readback 0.1, CQ script 1.5

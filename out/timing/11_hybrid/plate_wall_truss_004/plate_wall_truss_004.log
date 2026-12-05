@@ -17,16 +17,16 @@ exact mode: tolerance 0.1042 mm, surfaces plane, cylinder, cone, sphere, torus, 
     base: exact mode: tolerance 0.1042 mm, surfaces plane, cylinder, cone, sphere, torus, spline extrusions
     base: snapping: 0 of 2 loop(s) snapped to clean geometry
     base: 2.5D along x: 3 levels, 2 extrusion(s) and 0 cut(s), 0 revolved feature(s), 9 profile edges, volume error 0.000 %, max distance mesh->model 0.0000 mm, model->mesh 0.0000 mm, valid=True (0.2s)
-  hybrid: base and 3 rod(s) fused, volume error 0.003 % (0.5s)
+  hybrid: base and 3 rod(s) fused, volume error 0.003 % (0.4s)
 mode: exact
 tolerance: 0.1042 mm
 symmetry imposed: none
 solid valid: True, faces: 15
 deviation:
-  ref_to_model  mean 0.0003  median 0.0000  p95 0.0029  max 0.0315 mm
-  model_to_ref  mean 0.0003  median 0.0000  p95 0.0029  max 0.0298 mm
-  volume ref 135699.10  model 135679.29 mm^3  (-0.01 %)
-time: 15.5 s
-script: feature script, verified: volume 0.0009 %, max distance 0.0010 mm (9.6s)
+  ref_to_model  mean 0.0003  median 0.0000  p95 0.0029  max 0.0130 mm
+  model_to_ref  mean 0.0003  median 0.0000  p95 0.0030  max 0.0125 mm
+  volume ref 135699.10  model 135680.60 mm^3  (-0.01 %)
+time: 16.2 s
+script: feature script, verified: volume 0.0009 %, max distance 0.0010 mm (0.3s)
 saved: out/timing\11_hybrid/plate_wall_truss_004\plate_wall_truss_004.step, out/timing\11_hybrid/plate_wall_truss_004\plate_wall_truss_004.stl, out/timing\11_hybrid/plate_wall_truss_004\plate_wall_truss_004_cadquery.py, out/timing\11_hybrid/plate_wall_truss_004\plate_wall_truss_004_report.txt
-stage times (s): symmetry 6.3, prism 0.6, hybrid 4.1, heal+mesh 0.1, check 0.8, readback 0.1, CQ script 9.6
+stage times (s): symmetry 6.9, prism 0.6, hybrid 4.2, heal+mesh 0.1, check 0.7, readback 0.1, CQ script 0.3

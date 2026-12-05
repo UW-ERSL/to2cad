@@ -69,7 +69,7 @@ CYLINDERS = [
 # moved so that each axis is the y axis, the profile (a = distance from the axis, b = level) is sketched
 # on the Front Plane and revolved about a vertical centerline at x = 0, and the body is moved back ----
 REV_TURN = None   # centre of mass once y is along y (mm)
-REV_DONE = (0.00000, 3.26327, -0.00000)   # centre of mass after the revolved features, STL frame (mm)
+REV_DONE = (0.00000, 3.26327, 0.00000)   # centre of mass after the revolved features, STL frame (mm)
 REVOLVES = [
     dict(shift=(-0.00000, 0.00000, -0.00000), before=(-0.00000, 1.50000, 0.00000), after=(-0.00000, 3.25677, 0.00000), steps=[
         dict(
@@ -112,56 +112,56 @@ REVOLVES = [
     ]),
     dict(shift=(26.50000, 0.00000, -19.00000), before=(26.50000, 3.25677, -19.00000), after=(0.05815, 3.25838, -0.04170), steps=[
         dict(
-            name="Revolved Cut 2 about (-26.5, 0, 19) along y", op="cut", volume=9663.1412, centroid=(26.55815, 3.25838, -19.04170), helper=(2.5, -8.5),
+            name="Revolved Cut 2 about (-26.5, 0, 19) along y", op="cut", volume=9663.1412, centroid=(26.55815, 3.25838, -19.04170), helper=(2.417, -8.5),
             expect="fully defined",
-            plans=[[('centerline', 0, ((0.0, -4.9), (0.0, 4.9)), 'revolve axis a = 0'), ('rel', 'sgVERTICAL2D', [('SKETCHSEGMENT', (2.5, 2.249999))], 'vertical edge at (2.5, 2.2499994999993334)'), ('rel', 'sgHORIZONTAL2D', [('SKETCHSEGMENT', (3.249999, 3.0))], 'horizontal edge at (3.2499995, 3.0)'), ('dim', 'H', [('SKETCHPOINT', (2.5, 1.499999)), ('ORIGIN', None)], (1.25, -6.500001), 'x of corner (2.5, 1.4999989999986667)'), ('dim', 'V', [('SKETCHPOINT', (2.5, 1.499999)), ('ORIGIN', None)], (-5.5, 0.749999), 'y of corner (2.5, 1.4999989999986667)'), ('dim', 'any', [('SKETCHSEGMENT', (2.5, 2.249999))], (-3.5, 2.249999), 'length of edge at (2.5, 2.2499994999993334)'), ('dim', 'any', [('SKETCHSEGMENT', (3.249999, 3.0))], (3.249999, 9.0), 'length of edge at (3.2499995, 3.0)')]],
+            plans=[[('centerline', 0, ((0.0, -4.9), (0.0, 4.9)), 'revolve axis a = 0'), ('rel', 'sgHORIZONTAL2D', [('SKETCHSEGMENT', (3.208601, 3.0))], 'horizontal edge at (3.208600938943302, 3.0)'), ('dim', 'H', [('SKETCHPOINT', (2.5, 1.5)), ('ORIGIN', None)], (1.25, -6.5), 'x of corner (2.5, 1.5)'), ('dim', 'V', [('SKETCHPOINT', (2.5, 1.5)), ('ORIGIN', None)], (-5.5, 0.75), 'y of corner (2.5, 1.5)'), ('dim', 'any', [('SKETCHSEGMENT', (3.208601, 3.0))], (3.208601, 9.0), 'length of edge at (3.208600938943302, 3.0)'), ('dim', 'H', [('SKETCHPOINT', (4.0, 3.0)), ('SKETCHPOINT', (2.5, 1.5))], (3.25, -4.5), 'horizontal extent of slanted edge at (3.25, 2.25)'), ('dim', 'V', [('SKETCHPOINT', (4.0, 3.0)), ('SKETCHPOINT', (2.5, 1.5))], (-3.5, 2.25), 'vertical extent of slanted edge at (3.25, 2.25)')]],
             loops=[
             [
-            ('line', (2.5, 1.499999), (2.5, 3.0)),
-            ('line', (2.5, 3.0), (3.999999, 3.0)),
-            ('line', (3.999999, 3.0), (2.5, 1.499999)),
+            ('line', (4.0, 3.0), (2.5, 1.5)),
+            ('line', (2.5, 1.5), (2.417201878, 3.0)),
+            ('line', (2.417201878, 3.0), (4.0, 3.0)),
         ],
             ],
         ),
     ]),
     dict(shift=(26.50000, 0.00000, 19.00000), before=(26.55815, 3.25838, 18.95830), after=(0.11656, 3.26001, 0.00000), steps=[
         dict(
-            name="Revolved Cut 3 about (-26.5, 0, -19) along y", op="cut", volume=9641.9354, centroid=(26.61656, 3.26001, 19.00000), helper=(2.5, -8.5),
+            name="Revolved Cut 3 about (-26.5, 0, -19) along y", op="cut", volume=9641.9354, centroid=(26.61656, 3.26001, 19.00000), helper=(2.417, -8.5),
             expect="fully defined",
-            plans=[[('centerline', 0, ((0.0, -4.9), (0.0, 4.9)), 'revolve axis a = 0'), ('rel', 'sgVERTICAL2D', [('SKETCHSEGMENT', (2.5, 2.249999))], 'vertical edge at (2.5, 2.2499994999993334)'), ('rel', 'sgHORIZONTAL2D', [('SKETCHSEGMENT', (3.249999, 3.0))], 'horizontal edge at (3.2499995, 3.0)'), ('dim', 'H', [('SKETCHPOINT', (2.5, 1.499999)), ('ORIGIN', None)], (1.25, -6.500001), 'x of corner (2.5, 1.4999989999986667)'), ('dim', 'V', [('SKETCHPOINT', (2.5, 1.499999)), ('ORIGIN', None)], (-5.5, 0.749999), 'y of corner (2.5, 1.4999989999986667)'), ('dim', 'any', [('SKETCHSEGMENT', (2.5, 2.249999))], (-3.5, 2.249999), 'length of edge at (2.5, 2.2499994999993334)'), ('dim', 'any', [('SKETCHSEGMENT', (3.249999, 3.0))], (3.249999, 9.0), 'length of edge at (3.2499995, 3.0)')]],
+            plans=[[('centerline', 0, ((0.0, -4.9), (0.0, 4.9)), 'revolve axis a = 0'), ('rel', 'sgHORIZONTAL2D', [('SKETCHSEGMENT', (3.208601, 3.0))], 'horizontal edge at (3.208600938943302, 3.0)'), ('dim', 'H', [('SKETCHPOINT', (2.5, 1.5)), ('ORIGIN', None)], (1.25, -6.5), 'x of corner (2.5, 1.5)'), ('dim', 'V', [('SKETCHPOINT', (2.5, 1.5)), ('ORIGIN', None)], (-5.5, 0.75), 'y of corner (2.5, 1.5)'), ('dim', 'any', [('SKETCHSEGMENT', (3.208601, 3.0))], (3.208601, 9.0), 'length of edge at (3.208600938943302, 3.0)'), ('dim', 'H', [('SKETCHPOINT', (4.0, 3.0)), ('SKETCHPOINT', (2.5, 1.5))], (3.25, -4.5), 'horizontal extent of slanted edge at (3.25, 2.25)'), ('dim', 'V', [('SKETCHPOINT', (4.0, 3.0)), ('SKETCHPOINT', (2.5, 1.5))], (-3.5, 2.25), 'vertical extent of slanted edge at (3.25, 2.25)')]],
             loops=[
             [
-            ('line', (2.5, 1.499999), (2.5, 3.0)),
-            ('line', (2.5, 3.0), (3.999999, 3.0)),
-            ('line', (3.999999, 3.0), (2.5, 1.499999)),
+            ('line', (4.0, 3.0), (2.5, 1.5)),
+            ('line', (2.5, 1.5), (2.417201878, 3.0)),
+            ('line', (2.417201878, 3.0), (4.0, 3.0)),
         ],
             ],
         ),
     ]),
     dict(shift=(-26.50000, 0.00000, -19.00000), before=(-26.38344, 3.26001, -19.00000), after=(0.05841, 3.26164, -0.04188), steps=[
         dict(
-            name="Revolved Cut 4 about (26.5, 0, 19) along y", op="cut", volume=9620.7297, centroid=(-26.44159, 3.26164, -19.04188), helper=(2.5, -8.5),
+            name="Revolved Cut 4 about (26.5, 0, 19) along y", op="cut", volume=9620.7297, centroid=(-26.44159, 3.26164, -19.04188), helper=(2.417, -8.5),
             expect="fully defined",
-            plans=[[('centerline', 0, ((0.0, -4.9), (0.0, 4.9)), 'revolve axis a = 0'), ('rel', 'sgVERTICAL2D', [('SKETCHSEGMENT', (2.5, 2.249999))], 'vertical edge at (2.5, 2.2499994999993334)'), ('rel', 'sgHORIZONTAL2D', [('SKETCHSEGMENT', (3.249999, 3.0))], 'horizontal edge at (3.2499995, 3.0)'), ('dim', 'H', [('SKETCHPOINT', (2.5, 1.499999)), ('ORIGIN', None)], (1.25, -6.500001), 'x of corner (2.5, 1.4999989999986667)'), ('dim', 'V', [('SKETCHPOINT', (2.5, 1.499999)), ('ORIGIN', None)], (-5.5, 0.749999), 'y of corner (2.5, 1.4999989999986667)'), ('dim', 'any', [('SKETCHSEGMENT', (2.5, 2.249999))], (-3.5, 2.249999), 'length of edge at (2.5, 2.2499994999993334)'), ('dim', 'any', [('SKETCHSEGMENT', (3.249999, 3.0))], (3.249999, 9.0), 'length of edge at (3.2499995, 3.0)')]],
+            plans=[[('centerline', 0, ((0.0, -4.9), (0.0, 4.9)), 'revolve axis a = 0'), ('rel', 'sgHORIZONTAL2D', [('SKETCHSEGMENT', (3.208601, 3.0))], 'horizontal edge at (3.208600938943302, 3.0)'), ('dim', 'H', [('SKETCHPOINT', (2.5, 1.5)), ('ORIGIN', None)], (1.25, -6.5), 'x of corner (2.5, 1.5)'), ('dim', 'V', [('SKETCHPOINT', (2.5, 1.5)), ('ORIGIN', None)], (-5.5, 0.75), 'y of corner (2.5, 1.5)'), ('dim', 'any', [('SKETCHSEGMENT', (3.208601, 3.0))], (3.208601, 9.0), 'length of edge at (3.208600938943302, 3.0)'), ('dim', 'H', [('SKETCHPOINT', (4.0, 3.0)), ('SKETCHPOINT', (2.5, 1.5))], (3.25, -4.5), 'horizontal extent of slanted edge at (3.25, 2.25)'), ('dim', 'V', [('SKETCHPOINT', (4.0, 3.0)), ('SKETCHPOINT', (2.5, 1.5))], (-3.5, 2.25), 'vertical extent of slanted edge at (3.25, 2.25)')]],
             loops=[
             [
-            ('line', (2.5, 1.499999), (2.5, 3.0)),
-            ('line', (2.5, 3.0), (3.999999, 3.0)),
-            ('line', (3.999999, 3.0), (2.5, 1.499999)),
+            ('line', (4.0, 3.0), (2.5, 1.5)),
+            ('line', (2.5, 1.5), (2.417201878, 3.0)),
+            ('line', (2.417201878, 3.0), (4.0, 3.0)),
         ],
             ],
         ),
     ]),
-    dict(shift=(-26.50000, 0.00000, 19.00000), before=(-26.44159, 3.26164, 18.95812), after=(0.00000, 3.26327, -0.00000), steps=[
+    dict(shift=(-26.50000, 0.00000, 19.00000), before=(-26.44159, 3.26164, 18.95812), after=(0.00000, 3.26327, 0.00000), steps=[
         dict(
-            name="Revolved Cut 5 about (26.5, 0, -19) along y", op="cut", volume=9599.5239, centroid=(-26.50000, 3.26327, 19.00000), helper=(2.5, -8.5),
+            name="Revolved Cut 5 about (26.5, 0, -19) along y", op="cut", volume=9599.5239, centroid=(-26.50000, 3.26327, 19.00000), helper=(2.417, -8.5),
             expect="fully defined",
-            plans=[[('centerline', 0, ((0.0, -4.9), (0.0, 4.9)), 'revolve axis a = 0'), ('rel', 'sgVERTICAL2D', [('SKETCHSEGMENT', (2.5, 2.249999))], 'vertical edge at (2.5, 2.2499994999993334)'), ('rel', 'sgHORIZONTAL2D', [('SKETCHSEGMENT', (3.249999, 3.0))], 'horizontal edge at (3.2499995, 3.0)'), ('dim', 'H', [('SKETCHPOINT', (2.5, 1.499999)), ('ORIGIN', None)], (1.25, -6.500001), 'x of corner (2.5, 1.4999989999986667)'), ('dim', 'V', [('SKETCHPOINT', (2.5, 1.499999)), ('ORIGIN', None)], (-5.5, 0.749999), 'y of corner (2.5, 1.4999989999986667)'), ('dim', 'any', [('SKETCHSEGMENT', (2.5, 2.249999))], (-3.5, 2.249999), 'length of edge at (2.5, 2.2499994999993334)'), ('dim', 'any', [('SKETCHSEGMENT', (3.249999, 3.0))], (3.249999, 9.0), 'length of edge at (3.2499995, 3.0)')]],
+            plans=[[('centerline', 0, ((0.0, -4.9), (0.0, 4.9)), 'revolve axis a = 0'), ('rel', 'sgHORIZONTAL2D', [('SKETCHSEGMENT', (3.208601, 3.0))], 'horizontal edge at (3.208600938943302, 3.0)'), ('dim', 'H', [('SKETCHPOINT', (2.5, 1.5)), ('ORIGIN', None)], (1.25, -6.5), 'x of corner (2.5, 1.5)'), ('dim', 'V', [('SKETCHPOINT', (2.5, 1.5)), ('ORIGIN', None)], (-5.5, 0.75), 'y of corner (2.5, 1.5)'), ('dim', 'any', [('SKETCHSEGMENT', (3.208601, 3.0))], (3.208601, 9.0), 'length of edge at (3.208600938943302, 3.0)'), ('dim', 'H', [('SKETCHPOINT', (4.0, 3.0)), ('SKETCHPOINT', (2.5, 1.5))], (3.25, -4.5), 'horizontal extent of slanted edge at (3.25, 2.25)'), ('dim', 'V', [('SKETCHPOINT', (4.0, 3.0)), ('SKETCHPOINT', (2.5, 1.5))], (-3.5, 2.25), 'vertical extent of slanted edge at (3.25, 2.25)')]],
             loops=[
             [
-            ('line', (2.5, 1.499999), (2.5, 3.0)),
-            ('line', (2.5, 3.0), (3.999999, 3.0)),
-            ('line', (3.999999, 3.0), (2.5, 1.499999)),
+            ('line', (4.0, 3.0), (2.5, 1.5)),
+            ('line', (2.5, 1.5), (2.417201878, 3.0)),
+            ('line', (2.417201878, 3.0), (4.0, 3.0)),
         ],
             ],
         ),
@@ -1246,7 +1246,13 @@ class SW:
         q = [v * MM for v in self.in_model_frame(cy["centre"])]
         cx, cyy = (sum(q[r] * A[3 * r + i] for r in range(3)) + A[9 + i] for i in range(2))
         r = cy["dia"] / 2 * MM
-        circ = sm.CreateCircleByRadius(cx, cyy, 0.0, r)
+        # no inference while drawing: in the normal mode SolidWorks 2025 snapped the circle to nearby model
+        # edges (rack: r 8 -> 8.0105 mm, centre 0.0105 mm off; angle_block: r 6.3484 -> 6.3502 mm)
+        sm.AddToDB = True
+        try:
+            circ = sm.CreateCircleByRadius(cx, cyy, 0.0, r)
+        finally:
+            sm.AddToDB = False
         tag = cy["name"]
 
         def to_model(sx, sy):

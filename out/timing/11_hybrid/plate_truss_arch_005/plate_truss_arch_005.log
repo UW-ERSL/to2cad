@@ -14,7 +14,7 @@ exact mode: tolerance 0.1326 mm, surfaces plane, cylinder, cone, sphere, torus, 
   2.5D: no prism axis (best face fraction 0.882)
   revolve: no axis with equal perpendicular moments
   freeform side: 14428 facet(s) fold over about the axis
-  hybrid: the base's boundary touches itself
+  hybrid: an opening of 151 vertices is not planar
   hybrid: the base does not close
   hybrid: 5 rod(s), 1 node sphere(s) on a base of 787 faces
     base: exact mode: tolerance 0.1326 mm, surfaces plane, cylinder, cone, sphere, torus, spline extrusions
@@ -27,10 +27,10 @@ symmetry imposed: none
 solid valid: True, faces: 19
 deviation:
   ref_to_model  mean 0.0023  median 0.0000  p95 0.0067  max 0.1221 mm
-  model_to_ref  mean 0.0023  median 0.0000  p95 0.0068  max 0.1275 mm
-  volume ref 143759.53  model 143725.77 mm^3  (-0.02 %)
-time: 31.6 s
+  model_to_ref  mean 0.0023  median 0.0000  p95 0.0070  max 0.1275 mm
+  volume ref 143759.53  model 143726.08 mm^3  (-0.02 %)
+time: 34.8 s
   plates: 1 plate(s), thicknesses 4.7509
-script: feature script, verified: volume 0.0009 %, max distance 0.0047 mm (19.3s)
+script: feature script, verified: volume 0.0009 %, max distance 0.0046 mm (10.7s)
 saved: out/timing\11_hybrid/plate_truss_arch_005\plate_truss_arch_005.step, out/timing\11_hybrid/plate_truss_arch_005\plate_truss_arch_005.stl, out/timing\11_hybrid/plate_truss_arch_005\plate_truss_arch_005_cadquery.py, out/timing\11_hybrid/plate_truss_arch_005\plate_truss_arch_005_report.txt
-stage times (s): load 0.2, ellipsoids 0.7, symmetry 8.5, prism 3.4, oblique 0.2, freeform 0.1, hybrid 12.9, heal+mesh 0.2, check 1.0, readback 0.2, CQ script 19.3
+stage times (s): load 0.2, ellipsoids 0.7, symmetry 6.5, prism 3.2, oblique 0.2, freeform 0.1, hybrid 19.0, heal+mesh 0.2, check 0.9, readback 0.2, CQ script 10.7

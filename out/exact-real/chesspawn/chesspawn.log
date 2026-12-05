@@ -6,21 +6,21 @@ exact mode: detected symmetry is reported, not imposed (choose 'Impose' to enfor
 exact mode: tolerance 0.0241 mm, surfaces plane, cylinder, cone, sphere, torus, spline extrusions
   2.5D along z with 8 edge blend(s)
   snapping: 0 of 1 loop(s) snapped to clean geometry
-  revolve about y: 1 profile loop(s), 53 edges, volume error 0.208 %, max distance mesh->model 0.0034 mm, model->mesh 0.0158 mm, valid=True (3.2s)
+  revolve about y: 1 profile loop(s), 10 edges, volume error 0.295 %, max distance mesh->model 0.0045 mm, model->mesh 0.0198 mm, valid=True (3.5s)
   STL vertices to the model's faces: max 0.0000 mm (exact distances)
-  STL volume 5978.58, with the chord error over each triangle 5991.00 mm^3 (largest chord error 0.0148 mm)
-  STL surface to the model's faces, beyond each triangle's chord error: max 0.0076 mm
-  model faces to the STL: max 0.0165 mm; beyond the STL triangles' chord error 0.0035 mm
+  STL volume 5978.58, with the chord error over each triangle 5996.17 mm^3 (largest chord error 0.0189 mm)
+  STL surface to the model's faces, beyond each triangle's chord error: max 0.0078 mm
+  model faces to the STL: max 0.0212 mm; beyond the STL triangles' chord error 0.0079 mm
 mode: exact
 tolerance: 0.0241 mm
 symmetry imposed: none (detected: D12 about frame axis x)
-solid valid: True, faces: 52
+solid valid: True, faces: 9
 deviation:
   ref_to_model  mean 0.0000  median 0.0000  p95 0.0000  max 0.0000 mm
-  model_to_ref  mean 0.0051  median 0.0049  p95 0.0125  max 0.0165 mm
-  volume ref 5991.00  model 5991.01 mm^3  (+0.00 %)
-time: 22.7 s
-script: feature script, verified: volume 0.0002 %, max distance 0.0022 mm (0.4s)
-SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0022 mm, 78 dimension(s), 34 relation(s)) (1.8s)
-saved: out/exact-real-acc\chesspawn\chesspawn.step, out/exact-real-acc\chesspawn\chesspawn.stl, out/exact-real-acc\chesspawn\chesspawn_cadquery.py, out/exact-real-acc\chesspawn\chesspawn_solidworks.py, out/exact-real-acc\chesspawn\chesspawn_report.txt
-stage times (s): load 0.1, ellipsoids 0.2, bars 6.5, symmetry 4.4, prism 0.1, revolve 3.2, heal+mesh 0.2, check 4.6, volume 1.2, readback 0.1, CQ script 0.4, SW script 1.5
+  model_to_ref  mean 0.0062  median 0.0058  p95 0.0144  max 0.0212 mm
+  volume ref 5996.17  model 5996.20 mm^3  (+0.00 %)
+time: 20.3 s
+script: feature script, verified: volume 0.0002 %, max distance 0.0023 mm (0.4s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0022 mm, 16 dimension(s), 12 relation(s)) (1.3s)
+saved: out/exact-real\chesspawn\chesspawn.step, out/exact-real\chesspawn\chesspawn.stl, out/exact-real\chesspawn\chesspawn_cadquery.py, out/exact-real\chesspawn\chesspawn_solidworks.py, out/exact-real\chesspawn\chesspawn_report.txt
+stage times (s): load 0.1, ellipsoids 0.2, bars 5.2, symmetry 4.0, prism 0.1, revolve 3.5, heal+mesh 0.1, check 3.3, volume 0.9, CQ script 0.4, SW script 1.3

@@ -75,7 +75,7 @@ from OCP.TopTools import TopTools_ListOfShape
 from OCP.gp import gp_Trsf, gp_Ax3, gp_Pnt, gp_Dir
 from OCP.BRepBuilderAPI import BRepBuilderAPI_Transform
 
-DATA = json.loads(r"""{"segs": [{"p0": [80.59765634086172, 47.6788376973555, 87.41120287402651], "p1": [152.92946026533315, 47.67883799924689, 4.265852475637004], "r": 3.432954, "r0": 3.432954, "r1": 3.432954, "taper": false, "spin": 61.0}, {"p0": [80.59765634086172, 47.6788376973555, 87.41120287402651], "p1": [8.265852721835188, 47.67883785927052, 4.265852804389297], "r": 3.432954, "r0": 3.432954, "r1": 3.432954, "taper": false, "spin": 61.0}, {"p0": [4.92255752213515, 47.67883793923481, 87.41120289053713], "p1": [80.59765634086172, 47.6788376973555, 87.41120287402651], "r": 3.432954, "r0": 3.432954, "r1": 3.432954, "taper": false, "spin": 61.0}], "spheres": [], "tubes": [], "sequential": true}""")
+DATA = json.loads(r"""{"segs": [{"p0": [80.59765634086155, 47.67883769735554, 87.41120287402664], "p1": [152.92946026533315, 47.67883799924689, 4.265852475637004], "r": 3.432954, "r0": 3.432954, "r1": 3.432954, "taper": false, "spin": 61.0}, {"p0": [80.59765634086155, 47.67883769735554, 87.41120287402664], "p1": [4.922557522135136, 47.67883793923482, 87.41120289053703], "r": 3.432954, "r0": 3.432954, "r1": 3.432954, "taper": false, "spin": 61.0}, {"p0": [80.59765634086155, 47.67883769735554, 87.41120287402664], "p1": [8.265852721834975, 47.67883785927069, 4.265852804389482], "r": 3.432954, "r0": 3.432954, "r1": 3.432954, "taper": false, "spin": 61.0}], "spheres": [], "tubes": [], "sequential": true}""")
 
 
 def V(p):
@@ -95,7 +95,8 @@ def build():
                 prof = prof.rotate(V(s["p0"]), V(s["p0"]) + t, s["spin"])
             parts.append(cq.Solid.sweep(prof, [], cq.Wire.assembleEdges([e]), isFrenet=True))
         elif s["taper"]:
-            parts.append(cq.Solid.makeCone(s["r0"], s["r1"], L, V(s["p0"]), d.normalized()))
+            c = cq.Solid.makeCone(s["r0"], s["r1"], L, V(s["p0"]), d.normalized())
+            parts.append(c.rotate(V(s["p0"]), V(s["p1"]), s["spin"]) if s.get("spin") else c)
         else:
             c = cq.Solid.makeCylinder(s["r"], L, V(s["p0"]), d.normalized())
             parts.append(c.rotate(V(s["p0"]), V(s["p1"]), s["spin"]) if s.get("spin") else c)

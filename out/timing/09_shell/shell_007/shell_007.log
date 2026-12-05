@@ -1,6 +1,6 @@
 loaded shell_007_design.stl: 1400 triangles, extents [121.697, 101.951, 23.295] mm, watertight=True
   wires: round section r 1.72, but centre lines are not on one cylinder (spread 3.08)
-  ellipsoids: 1 of material, 1 cavity (0 sphere(s)), 3 plane(s); surfaces fit to 3.28e-06 mm (0.1s)
+  ellipsoids: 1 of material, 1 cavity (0 sphere(s)), 3 plane(s); surfaces fit to 3.28e-06 mm (0.0s)
   mesh of the model: retried at tolerance 0.01605 (a face had no triangles)
   STL vertices to the model's faces: max 0.0000 mm (exact distances)
   STL volume 40886.48, with the chord error over each triangle 41218.05 mm^3 (largest chord error 0.5630 mm)
@@ -12,7 +12,7 @@ deviation:
   ref_to_model  mean 0.0000  median 0.0000  p95 0.0000  max 0.0000 mm
   model_to_ref  mean 0.1914  median 0.1266  p95 0.6106  max 1.0320 mm
   volume ref 41218.05  model 41218.86 mm^3  (+0.00 %)
-time: 12.6 s
-script: feature script, verified: volume 0.0000 %, max distance 0.0077 mm (10.4s)
+time: 9.0 s
+script: feature script, verified: volume 0.0000 %, max distance 0.0077 mm (3.8s)
 saved: out/timing\09_shell/shell_007\shell_007.step, out/timing\09_shell/shell_007\shell_007.stl, out/timing\09_shell/shell_007\shell_007_cadquery.py, out/timing\09_shell/shell_007\shell_007_report.txt
-stage times (s): wires 0.3, ellipsoids 5.1, heal+mesh 0.2, check 2.8, volume 4.0, readback 0.1, CQ script 10.4
+stage times (s): wires 0.3, ellipsoids 3.5, heal+mesh 0.1, check 2.1, volume 2.9, readback 0.1, CQ script 3.8

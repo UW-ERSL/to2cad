@@ -12,7 +12,7 @@ deviation:
   ref_to_model  mean 0.0000  median 0.0000  p95 0.0000  max 0.0000 mm
   model_to_ref  mean 0.1003  median 0.0710  p95 0.2925  max 0.6798 mm
   volume ref 14174.64  model 14174.89 mm^3  (+0.00 %)
-time: 22.3 s
-script: feature script, verified: volume 0.0000 %, max distance 0.0055 mm (11.9s)
+time: 16.4 s
+script: feature script, verified: volume 0.0000 %, max distance 0.0055 mm (6.5s)
 saved: out/timing\09_shell/shell_008\shell_008.step, out/timing\09_shell/shell_008\shell_008.stl, out/timing\09_shell/shell_008\shell_008_cadquery.py, out/timing\09_shell/shell_008\shell_008_report.txt
-stage times (s): wires 0.4, ellipsoids 4.6, heal+mesh 0.3, check 3.5, volume 6.1, readback 7.3, CQ script 11.9
+stage times (s): wires 0.3, ellipsoids 3.3, heal+mesh 0.2, check 2.4, volume 4.3, readback 5.9, CQ script 6.5

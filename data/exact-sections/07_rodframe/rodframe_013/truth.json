@@ -1,0 +1,18 @@
+{
+ "regions": [
+  "8 rods r 3.1, 7 nodes"
+ ],
+ "attempt": 0,
+ "spin": 1,
+ "step": "rodframe_013.step",
+ "cad_script": "rodframe_013_cad.py",
+ "cad_check": "exact",
+ "step_check": "exact",
+ "type": 7,
+ "type_name": "rod frame",
+ "generator": "rodframe",
+ "seed": 13,
+ "volume": 17531.388130099836,
+ "domain_volume": 1214668.3703078208,
+ "solids": 1
+}

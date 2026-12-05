@@ -27,10 +27,10 @@ symmetry imposed: none
 solid valid: True, faces: 21
 deviation:
   ref_to_model  mean 0.0025  median 0.0000  p95 0.0055  max 0.1373 mm
-  model_to_ref  mean 0.0025  median 0.0000  p95 0.0061  max 0.1332 mm
-  volume ref 151367.34  model 151325.98 mm^3  (-0.03 %)
-time: 38.1 s
+  model_to_ref  mean 0.0025  median 0.0000  p95 0.0059  max 0.1332 mm
+  volume ref 151367.34  model 151326.42 mm^3  (-0.03 %)
+time: 40.8 s
   plates: 1 plate(s), thicknesses 4.1428
-script: feature script, verified: volume 0.0002 %, max distance 0.0045 mm (19.3s)
+script: feature script, verified: volume 0.0002 %, max distance 0.0045 mm (10.8s)
 saved: out/timing\11_hybrid/plate_truss_arch_008\plate_truss_arch_008.step, out/timing\11_hybrid/plate_truss_arch_008\plate_truss_arch_008.stl, out/timing\11_hybrid/plate_truss_arch_008\plate_truss_arch_008_cadquery.py, out/timing\11_hybrid/plate_truss_arch_008\plate_truss_arch_008_report.txt
-stage times (s): load 0.1, ellipsoids 0.7, symmetry 13.6, prism 3.6, oblique 0.2, freeform 0.1, hybrid 14.6, heal+mesh 0.3, check 1.0, readback 0.3, CQ script 19.3
+stage times (s): load 0.2, ellipsoids 0.7, symmetry 14.5, prism 3.2, oblique 0.1, freeform 0.1, hybrid 16.8, heal+mesh 0.3, check 1.0, readback 0.2, CQ script 10.8

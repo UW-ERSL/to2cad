@@ -17,18 +17,18 @@ exact mode: tolerance 0.1337 mm, surfaces plane, cylinder, cone, sphere, torus, 
   hybrid: 5 rod(s), 1 node sphere(s) on a base of 806 faces
     base: exact mode: tolerance 0.1337 mm, surfaces plane, cylinder, cone, sphere, torus, spline extrusions
     base: snapping: 0 of 1 loop(s) snapped to clean geometry
-    base: 2.5D along x: 2 levels, 1 extrusion(s) and 0 cut(s), 0 revolved feature(s), 9 profile edges, volume error 0.000 %, max distance mesh->model 0.0000 mm, model->mesh 0.0000 mm, valid=True (0.2s)
-  hybrid: base and 5 rod(s) fused, volume error 0.009 % (0.8s)
+    base: 2.5D along x: 2 levels, 1 extrusion(s) and 0 cut(s), 0 revolved feature(s), 9 profile edges, volume error 0.000 %, max distance mesh->model 0.0000 mm, model->mesh 0.0000 mm, valid=True (0.3s)
+  hybrid: base and 5 rod(s) fused, volume error 0.009 % (0.9s)
 mode: exact
 tolerance: 0.1337 mm
 symmetry imposed: none
 solid valid: True, faces: 23
 deviation:
-  ref_to_model  mean 0.0030  median 0.0000  p95 0.0130  max 0.1290 mm
+  ref_to_model  mean 0.0029  median 0.0000  p95 0.0130  max 0.1290 mm
   model_to_ref  mean 0.0030  median 0.0000  p95 0.0133  max 0.1257 mm
-  volume ref 97900.30  model 97858.77 mm^3  (-0.04 %)
-time: 45.9 s
+  volume ref 97900.30  model 97860.75 mm^3  (-0.04 %)
+time: 46.7 s
   plates: 1 plate(s), thicknesses 3.1758
-script: feature script, verified: volume 0.0008 %, max distance 0.0052 mm (18.6s)
+script: feature script, verified: volume 0.0008 %, max distance 0.0050 mm (11.3s)
 saved: out/timing\11_hybrid/plate_truss_arch_007\plate_truss_arch_007.step, out/timing\11_hybrid/plate_truss_arch_007\plate_truss_arch_007.stl, out/timing\11_hybrid/plate_truss_arch_007\plate_truss_arch_007_cadquery.py, out/timing\11_hybrid/plate_truss_arch_007\plate_truss_arch_007_report.txt
-stage times (s): load 0.2, ellipsoids 0.7, symmetry 19.4, prism 4.0, oblique 0.2, freeform 0.1, hybrid 16.5, heal+mesh 0.2, check 1.0, readback 0.2, CQ script 18.6
+stage times (s): load 0.2, ellipsoids 0.8, symmetry 21.7, prism 3.4, oblique 0.1, freeform 0.1, hybrid 15.3, heal+mesh 0.3, check 0.9, readback 0.2, CQ script 11.3

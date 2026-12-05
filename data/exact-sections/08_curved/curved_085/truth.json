@@ -1,0 +1,18 @@
+{
+ "regions": [
+  "6 helical rods r 3.7, turn 0.30, 2 rings"
+ ],
+ "attempt": 0,
+ "spin": 3,
+ "step": "curved_085.step",
+ "cad_script": "curved_085_cad.py",
+ "cad_check": "exact",
+ "step_check": "exact",
+ "type": 8,
+ "type_name": "curved rods",
+ "generator": "curved",
+ "seed": 85,
+ "volume": 32126.147619341704,
+ "domain_volume": 762307.0261181092,
+ "solids": 1
+}

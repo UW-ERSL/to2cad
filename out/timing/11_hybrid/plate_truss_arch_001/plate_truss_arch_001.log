@@ -19,18 +19,18 @@ exact mode: tolerance 0.1229 mm, surfaces plane, cylinder, cone, sphere, torus, 
   hybrid: 5 rod(s), 1 node sphere(s) on a base of 738 faces
     base: exact mode: tolerance 0.1229 mm, surfaces plane, cylinder, cone, sphere, torus, spline extrusions
     base: snapping: 0 of 1 loop(s) snapped to clean geometry
-    base: 2.5D along x: 2 levels, 1 extrusion(s) and 0 cut(s), 0 revolved feature(s), 10 profile edges, volume error 0.000 %, max distance mesh->model 0.0000 mm, model->mesh 0.0000 mm, valid=True (0.2s)
-  hybrid: base and 5 rod(s) fused, volume error 0.007 % (0.9s)
+    base: 2.5D along x: 2 levels, 1 extrusion(s) and 0 cut(s), 0 revolved feature(s), 10 profile edges, volume error 0.000 %, max distance mesh->model 0.0000 mm, model->mesh 0.0000 mm, valid=True (0.3s)
+  hybrid: base and 5 rod(s) fused, volume error 0.007 % (0.8s)
 mode: exact
 tolerance: 0.1229 mm
 symmetry imposed: none
 solid valid: True, faces: 19
 deviation:
-  ref_to_model  mean 0.0023  median 0.0000  p95 0.0070  max 0.1421 mm
-  model_to_ref  mean 0.0023  median 0.0000  p95 0.0065  max 0.1361 mm
-  volume ref 121904.23  model 121865.33 mm^3  (-0.03 %)
-time: 39.4 s
+  ref_to_model  mean 0.0023  median 0.0000  p95 0.0075  max 0.1421 mm
+  model_to_ref  mean 0.0023  median 0.0000  p95 0.0072  max 0.1361 mm
+  volume ref 121904.23  model 121864.54 mm^3  (-0.03 %)
+time: 35.8 s
   plates: 1 plate(s), thicknesses 4.2509
-script: feature script, verified: volume 0.0004 %, max distance 0.0058 mm (21.1s)
+script: feature script, verified: volume 0.0004 %, max distance 0.0051 mm (11.3s)
 saved: out/timing\11_hybrid/plate_truss_arch_001\plate_truss_arch_001.step, out/timing\11_hybrid/plate_truss_arch_001\plate_truss_arch_001.stl, out/timing\11_hybrid/plate_truss_arch_001\plate_truss_arch_001_cadquery.py, out/timing\11_hybrid/plate_truss_arch_001\plate_truss_arch_001_report.txt
-stage times (s): load 0.1, ellipsoids 0.6, symmetry 11.1, prism 3.7, oblique 0.1, freeform 0.1, hybrid 15.1, heal+mesh 0.2, check 0.9, readback 0.2, CQ script 21.1
+stage times (s): load 0.2, ellipsoids 0.6, symmetry 10.5, prism 2.7, oblique 0.1, freeform 0.1, hybrid 16.4, heal+mesh 0.2, check 0.9, readback 0.2, CQ script 11.3

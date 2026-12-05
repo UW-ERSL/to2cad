@@ -1,14 +1,14 @@
 mode: exact
 tolerance: 0.0241 mm
 symmetry imposed: none (detected: D12 about frame axis x)
-solid valid: True, faces: 52
+solid valid: True, faces: 9
 deviation:
   ref_to_model  mean 0.0000  median 0.0000  p95 0.0000  max 0.0000 mm
-  model_to_ref  mean 0.0051  median 0.0049  p95 0.0125  max 0.0165 mm
-  volume ref 5991.00  model 5991.01 mm^3  (+0.00 %)
-time: 22.7 s
-script: feature script, verified: volume 0.0002 %, max distance 0.0022 mm
-SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0022 mm, 78 dimension(s), 34 relation(s)) (1.8s)
+  model_to_ref  mean 0.0062  median 0.0058  p95 0.0144  max 0.0212 mm
+  volume ref 5996.17  model 5996.20 mm^3  (+0.00 %)
+time: 20.3 s
+script: feature script, verified: volume 0.0002 %, max distance 0.0023 mm
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0022 mm, 16 dimension(s), 12 relation(s)) (1.3s)
 
 options:
 {
@@ -56,7 +56,7 @@ options:
   "keep_free_ends": true,
   "clip": "thin",
   "area_radius": true,
-  "out_dir": "out/exact-real-acc\\chesspawn",
+  "out_dir": "out/exact-real\\chesspawn",
   "name": "chesspawn",
   "export_step": true,
   "export_stl": true

@@ -8,7 +8,7 @@ auto mode: coplanar-area fraction 1.00 -> exact
 exact mode: detected symmetry is reported, not imposed (choose 'Impose' to enforce it)
 exact mode: tolerance 0.0707 mm, surfaces plane, cylinder, cone, sphere, torus, spline extrusions
   snapping: 3 of 3 loop(s) snapped to clean geometry
-  2.5D along z: 2 levels, 1 extrusion(s) and 2 cut(s), 0 revolved feature(s), 9 profile edges, volume error 0.004 %, max distance mesh->model 0.0000 mm, model->mesh 0.0149 mm, valid=True (0.2s)
+  2.5D along z: 2 levels, 1 extrusion(s) and 2 cut(s), 0 revolved feature(s), 9 profile edges, volume error 0.004 %, max distance mesh->model 0.0000 mm, model->mesh 0.0149 mm, valid=True (0.3s)
   STL vertices to the model's faces: max 0.0000 mm (exact distances)
   STL volume 12728.85, with the chord error over each triangle 12728.33 mm^3 (largest chord error 0.0135 mm)
   STL surface to the model's faces, beyond each triangle's chord error: max 0.0000 mm
@@ -21,8 +21,8 @@ deviation:
   ref_to_model  mean 0.0000  median 0.0000  p95 0.0000  max 0.0000 mm
   model_to_ref  mean 0.0000  median 0.0000  p95 0.0000  max 0.0146 mm
   volume ref 12728.33  model 12728.33 mm^3  (-0.00 %)
-time: 7.5 s
-script: feature script, verified: volume 0.0000 %, max distance 0.0000 mm (0.1s)
-SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 8 dimension(s), 12 relation(s)) (1.2s)
-saved: out/exact-real-acc\LBracket\LBracket.step, out/exact-real-acc\LBracket\LBracket.stl, out/exact-real-acc\LBracket\LBracket_cadquery.py, out/exact-real-acc\LBracket\LBracket_solidworks.py, out/exact-real-acc\LBracket\LBracket_report.txt
-stage times (s): bars 1.9, symmetry 0.8, prism 0.3, heal+mesh 0.1, check 2.0, volume 0.1, CQ script 0.1, SW script 1.2
+time: 12.9 s
+script: feature script, verified: volume 0.0000 %, max distance 0.0000 mm (0.2s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 8 dimension(s), 12 relation(s)) (1.4s)
+saved: out/exact-real\LBracket\LBracket.step, out/exact-real\LBracket\LBracket.stl, out/exact-real\LBracket\LBracket_cadquery.py, out/exact-real\LBracket\LBracket_solidworks.py, out/exact-real\LBracket\LBracket_report.txt
+stage times (s): bars 3.8, symmetry 1.5, prism 0.4, heal+mesh 0.1, check 2.9, volume 0.1, readback 0.1, CQ script 0.2, SW script 1.3

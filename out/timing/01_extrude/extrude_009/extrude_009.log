@@ -2,7 +2,7 @@ loaded extrude_009_design.stl: 2552 triangles, extents [87.202, 40.812, 34.842] 
 symmetry (detected): detected: none  (group order 1, max element error 0.0000 mm, threshold 0.2048)
 exact mode: tolerance 0.0512 mm, surfaces plane, cylinder, cone, sphere, torus, spline extrusions
   snapping: 0 of 6 loop(s) snapped to clean geometry
-  2.5D along z: 2 levels, 1 extrusion(s) and 5 cut(s), 0 revolved feature(s), 9 profile edges, volume error 0.002 %, max distance mesh->model 0.0000 mm, model->mesh 0.0012 mm, valid=True (0.5s)
+  2.5D along z: 2 levels, 1 extrusion(s) and 5 cut(s), 0 revolved feature(s), 9 profile edges, volume error 0.002 %, max distance mesh->model 0.0000 mm, model->mesh 0.0012 mm, valid=True (0.4s)
 mode: exact
 tolerance: 0.0512 mm
 symmetry imposed: none
@@ -11,8 +11,8 @@ deviation:
   ref_to_model  mean 0.0006  median 0.0000  p95 0.0050  max 0.0071 mm
   model_to_ref  mean 0.0006  median 0.0000  p95 0.0050  max 0.0072 mm
   volume ref 118145.76  model 118158.13 mm^3  (+0.01 %)
-time: 7.7 s
-script: feature script, verified: volume 0.0001 %, max distance 0.0001 mm (4.3s)
-SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 17 dimension(s), 5 relation(s)) (13.8s)
+time: 7.5 s
+script: feature script, verified: volume 0.0001 %, max distance 0.0001 mm (0.2s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 17 dimension(s), 5 relation(s)) (1.5s)
 saved: out/timing\01_extrude/extrude_009\extrude_009.step, out/timing\01_extrude/extrude_009\extrude_009.stl, out/timing\01_extrude/extrude_009\extrude_009_cadquery.py, out/timing\01_extrude/extrude_009\extrude_009_solidworks.py, out/timing\01_extrude/extrude_009\extrude_009_report.txt
-stage times (s): ellipsoids 0.1, symmetry 3.5, prism 0.5, heal+mesh 0.1, check 0.6, CQ script 4.3, SW script 13.7
+stage times (s): ellipsoids 0.1, symmetry 3.2, prism 0.4, heal+mesh 0.1, check 0.5, readback 0.1, CQ script 0.2, SW script 1.4

@@ -1,0 +1,25 @@
+{
+ "regions": [
+  "gear, 12 teeth, depth 16.2"
+ ],
+ "pattern": {
+  "circular": {
+   "axis": "z",
+   "n": 12
+  }
+ },
+ "variant": "gear",
+ "attempt": 0,
+ "spin": 0,
+ "step": "extrude_070.step",
+ "cad_script": "extrude_070_cad.py",
+ "cad_check": "exact",
+ "step_check": "exact",
+ "type": 1,
+ "type_name": "extrude",
+ "generator": "extrude",
+ "seed": 70,
+ "volume": 50746.85470939974,
+ "domain_volume": 82027.4318931111,
+ "solids": 1
+}

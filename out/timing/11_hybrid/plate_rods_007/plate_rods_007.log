@@ -16,17 +16,17 @@ exact mode: tolerance 0.1143 mm, surfaces plane, cylinder, cone, sphere, torus, 
   hybrid: 5 rod(s), 1 node sphere(s) on a base of 496 faces
     base: exact mode: tolerance 0.1143 mm, surfaces plane, cylinder, cone, sphere, torus, spline extrusions
     base: snapping: 0 of 1 loop(s) snapped to clean geometry
-    base: 2.5D along x: 2 levels, 1 extrusion(s) and 0 cut(s), 0 revolved feature(s), 9 profile edges, volume error 0.000 %, max distance mesh->model 0.0000 mm, model->mesh 0.0000 mm, valid=True (0.2s)
+    base: 2.5D along x: 2 levels, 1 extrusion(s) and 0 cut(s), 0 revolved feature(s), 9 profile edges, volume error 0.000 %, max distance mesh->model 0.0000 mm, model->mesh 0.0000 mm, valid=True (0.3s)
   hybrid: base and 5 rod(s) fused, volume error 0.014 % (0.7s)
 mode: exact
 tolerance: 0.1143 mm
 symmetry imposed: none
 solid valid: True, faces: 17
 deviation:
-  ref_to_model  mean 0.0016  median 0.0000  p95 0.0066  max 0.1056 mm
-  model_to_ref  mean 0.0016  median 0.0000  p95 0.0067  max 0.1005 mm
-  volume ref 137892.39  model 137804.46 mm^3  (-0.06 %)
-time: 18.5 s
-script: feature script, verified: volume 0.0006 %, max distance 0.0050 mm (10.0s)
+  ref_to_model  mean 0.0014  median 0.0000  p95 0.0065  max 0.1056 mm
+  model_to_ref  mean 0.0014  median 0.0000  p95 0.0066  max 0.1087 mm
+  volume ref 137892.39  model 137816.56 mm^3  (-0.05 %)
+time: 17.8 s
+script: feature script, verified: volume 0.0006 %, max distance 0.0034 mm (0.9s)
 saved: out/timing\11_hybrid/plate_rods_007\plate_rods_007.step, out/timing\11_hybrid/plate_rods_007\plate_rods_007.stl, out/timing\11_hybrid/plate_rods_007\plate_rods_007_cadquery.py, out/timing\11_hybrid/plate_rods_007\plate_rods_007_report.txt
-stage times (s): ellipsoids 0.1, symmetry 7.6, prism 1.1, hybrid 4.3, heal+mesh 0.2, check 1.3, readback 0.2, CQ script 10.0
+stage times (s): load 0.1, ellipsoids 0.1, symmetry 7.0, prism 1.1, hybrid 3.9, heal+mesh 0.2, check 1.4, readback 0.2, CQ script 0.9

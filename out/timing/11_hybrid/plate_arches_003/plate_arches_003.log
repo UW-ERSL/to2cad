@@ -39,7 +39,7 @@ deviation:
   ref_to_model  mean 0.0089  median 0.0000  p95 0.0695  max 0.1369 mm
   model_to_ref  mean 0.0089  median 0.0000  p95 0.0693  max 0.1399 mm
   volume ref 85581.34  model 85521.95 mm^3  (-0.07 %)
-time: 48.0 s
-script: feature script, verified: volume 0.0006 %, max distance 0.0048 mm (9.8s)
+time: 48.6 s
+script: feature script, verified: volume 0.0006 %, max distance 0.0048 mm (1.0s)
 saved: out/timing\11_hybrid/plate_arches_003\plate_arches_003.step, out/timing\11_hybrid/plate_arches_003\plate_arches_003.stl, out/timing\11_hybrid/plate_arches_003\plate_arches_003_cadquery.py, out/timing\11_hybrid/plate_arches_003\plate_arches_003_report.txt
-stage times (s): load 0.3, ellipsoids 1.1, symmetry 10.9, prism 19.7, oblique 0.2, freeform 0.2, hybrid 11.1, heal+mesh 0.2, check 0.8, readback 0.1, CQ script 9.8
+stage times (s): load 0.3, ellipsoids 1.0, symmetry 9.7, prism 19.2, oblique 0.3, freeform 0.2, hybrid 13.1, heal+mesh 0.2, check 0.8, readback 0.1, CQ script 1.0

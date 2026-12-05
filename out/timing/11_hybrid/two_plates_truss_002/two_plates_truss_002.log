@@ -22,18 +22,18 @@ exact mode: tolerance 0.1069 mm, surfaces plane, cylinder, cone, sphere, torus, 
     base: snapping: 0 of 1 loop(s) snapped to clean geometry
     base: linear pattern: 5 copies of 4 edge(s), step (0.3632, 0.0000) mm
     base: 2.5D along x: 2 levels, 1 extrusion(s) and 0 cut(s), 0 revolved feature(s), 77 profile edges, volume error 0.000 %, max distance mesh->model 0.0000 mm, model->mesh 0.0000 mm, valid=True (0.1s)
-    base: 2.5D: fused 2 shells into 2 solid(s); union volume 141225.5 mm^3 vs 141225.5 summed over the shells (overlap 0.0) (0.3s)
-  hybrid: base and 6 rod(s) fused, volume error 0.008 % (1.1s)
+    base: 2.5D: fused 2 shells into 2 solid(s); union volume 141225.5 mm^3 vs 141225.5 summed over the shells (overlap 0.0) (0.2s)
+  hybrid: base and 6 rod(s) fused, volume error 0.008 % (0.8s)
 mode: exact
 tolerance: 0.1069 mm
 symmetry imposed: none
-solid valid: True, faces: 27
+solid valid: True, faces: 26
 deviation:
-  ref_to_model  mean 0.0007  median 0.0000  p95 0.0043  max 0.0296 mm
-  model_to_ref  mean 0.0007  median 0.0000  p95 0.0043  max 0.0304 mm
-  volume ref 181204.61  model 181151.07 mm^3  (-0.03 %)
-time: 18.2 s
+  ref_to_model  mean 0.0007  median 0.0000  p95 0.0044  max 0.0442 mm
+  model_to_ref  mean 0.0007  median 0.0000  p95 0.0043  max 0.0457 mm
+  volume ref 181204.61  model 181148.54 mm^3  (-0.03 %)
+time: 15.3 s
   plates: 2 plate(s), thicknesses 4.9784, 4.9784
-script: feature script, verified: volume 0.0008 %, max distance 0.0015 mm (20.4s)
+script: feature script, verified: volume 0.0008 %, max distance 0.0012 mm (11.9s)
 saved: out/timing\11_hybrid/two_plates_truss_002\two_plates_truss_002.step, out/timing\11_hybrid/two_plates_truss_002\two_plates_truss_002.stl, out/timing\11_hybrid/two_plates_truss_002\two_plates_truss_002_cadquery.py, out/timing\11_hybrid/two_plates_truss_002\two_plates_truss_002_report.txt
-stage times (s): symmetry 4.4, prism 0.8, oblique 0.8, hybrid 7.1, heal+mesh 0.2, check 1.1, readback 0.2, CQ script 20.4
+stage times (s): ellipsoids 0.1, symmetry 4.4, prism 0.7, oblique 0.7, hybrid 4.7, heal+mesh 0.2, check 0.9, readback 0.2, CQ script 11.9

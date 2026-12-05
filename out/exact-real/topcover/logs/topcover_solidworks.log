@@ -8,7 +8,7 @@ Boss 1 y 0 to 3: volume 9657.292 mm^3 (expected 9657.292)
 Holes 1 (dia 5, 45) y 0 to 3: volume 4650.379 mm^3 (expected 4650.379)
 rotated back to the STL's orientation (Move/Copy Body, angle argument 3, -90 deg)
   sketch (AddToDB): 1 closed region(s)
-  revolve: volume 9684.349 mm^3, centre of mass (-0.000, 3.257, -0.000) mm
+  revolve: volume 9684.349 mm^3, centre of mass (0.000, 3.257, -0.000) mm
 Revolved Boss 1 about (0, 0, 0) along y: volume 9684.349 mm^3 (expected 9684.347)
 Move revolve axis to origin: moved by (26.5, 0, -19) mm (Move/Copy Body, vector)
   sketch (AddToDB): 1 closed region(s)
@@ -31,9 +31,9 @@ Move revolve axis to origin: moved by (-26.5, 0, 19) mm (Move/Copy Body, vector)
 Revolved Cut 5 about (26.5, 0, -19) along y: volume 9599.526 mm^3 (expected 9599.524)
 Move back: moved by (26.5, -0, -19) mm (Move/Copy Body, vector)
 linked dimensions: none (no equal radius or diameter in two sketches)
-rounded 42 dimension(s) to 3 significant digits; volume 9599.526 -> 9648.053 mm^3 (+0.51 %)
-independent dimensions: 67 (67 dimensions, 0 of them driven by 0 global variable(s))
-dimensions: 67 added
-relations: 62 added
+rounded 34 dimension(s) to 3 significant digits; volume 9599.526 -> 9648.053 mm^3 (+0.51 %)
+independent dimensions: 71 (71 dimensions, 0 of them driven by 0 global variable(s))
+dimensions: 71 added
+relations: 58 added
 sketch status: fully defined, fully defined, fully defined, fully defined, fully defined, fully defined, fully defined
 planned: fully defined, fully defined, fully defined, fully defined, fully defined, fully defined, fully defined

@@ -1,16 +1,19 @@
 loaded curved_004_design.stl: 80236 triangles, extents [47.058, 86.683, 109.451] mm, watertight=True
-  rods: 16471 vertices lie on no rod or node sphere (e.g. [ 63.013  98.827 124.203])
-  rods: 4 rods, radii 2.7537; 5 nodes, 5 sphere(s) r 4.13055 (0.8s)
+  rods: 10 vertices near a node at [85.737 56.636 57.975]
+  rods: 15537 vertices lie on no rod or node sphere (e.g. [ 63.552  99.451 123.112])
+  rods: 4 rods, radii 2.7537; 5 nodes, 5 sphere(s) r 4.13055 (0.7s)
+  STL vertices to the model's faces: max 0.0000 mm (exact distances)
+  STL volume 9246.34, with the chord error over each triangle 9253.76 mm^3 (largest chord error 0.0165 mm)
 mode: exact
 tolerance: 0.0737 mm
 symmetry imposed: none
 solid valid: True, faces: 9
 deviation:
-  ref_to_model  mean 0.0299  median 0.0229  p95 0.0748  max 0.1054 mm
+  ref_to_model  mean 0.0000  median 0.0000  p95 0.0000  max 0.0000 mm
   model_to_ref  mean 0.0298  median 0.0230  p95 0.0747  max 0.1042 mm
-  volume ref 9246.34  model 9205.23 mm^3  (-0.44 %)
-time: 18.0 s
-script: feature script, verified: volume 0.0000 %, max distance 0.0043 mm (7.9s)
-SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0073 mm) (28.6s)
+  volume ref 9253.76  model 9253.83 mm^3  (+0.00 %)
+time: 28.2 s
+script: feature script, verified: volume 0.0000 %, max distance 0.0043 mm (1.0s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0073 mm) (13.4s)
 saved: out/timing\08_curved/curved_004\curved_004.step, out/timing\08_curved/curved_004\curved_004.stl, out/timing\08_curved/curved_004\curved_004_cadquery.py, out/timing\08_curved/curved_004\curved_004_solidworks.py, out/timing\08_curved/curved_004\curved_004_report.txt
-stage times (s): load 0.5, ellipsoids 3.2, rods 11.9, heal+mesh 0.3, check 1.7, readback 0.2, CQ script 7.9, SW script 28.2
+stage times (s): load 0.4, ellipsoids 1.7, rods 7.3, heal+mesh 0.2, check 2.2, volume 16.1, readback 0.2, CQ script 1.0, SW script 13.2

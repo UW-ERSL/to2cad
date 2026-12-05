@@ -12,8 +12,8 @@ deviation:
   ref_to_model  mean 0.0001  median 0.0000  p95 0.0000  max 0.0155 mm
   model_to_ref  mean 0.0001  median 0.0000  p95 0.0000  max 0.0153 mm
   volume ref 49164.60  model 49168.36 mm^3  (+0.01 %)
-time: 8.9 s
-script: feature script, verified: volume 0.0011 %, max distance 0.0001 mm (5.7s)
-SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 30 dimension(s), 9 relation(s)) (20.8s)
+time: 7.0 s
+script: feature script, verified: volume 0.0011 %, max distance 0.0001 mm (0.3s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 30 dimension(s), 9 relation(s)) (2.6s)
 saved: out/timing\04_sandwich/sandwich_003\sandwich_003.step, out/timing\04_sandwich/sandwich_003\sandwich_003.stl, out/timing\04_sandwich/sandwich_003\sandwich_003_cadquery.py, out/timing\04_sandwich/sandwich_003\sandwich_003_solidworks.py, out/timing\04_sandwich/sandwich_003\sandwich_003_report.txt
-stage times (s): ellipsoids 0.1, symmetry 3.4, prism 0.7, heal+mesh 0.1, check 1.1, readback 0.1, CQ script 5.7, SW script 20.4
+stage times (s): ellipsoids 0.1, symmetry 2.4, prism 0.7, heal+mesh 0.1, check 0.6, readback 0.1, CQ script 0.3, SW script 2.5

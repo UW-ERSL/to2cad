@@ -47,14 +47,14 @@ def turn(p, centre, deg):
 
 # ---- 1. extrusion: z 0.95 to 39.05 ------------------------------
 count_1 = 48                  # the outline repeats 48 times about the centre
-centre_1 = P(105.8049, 105.7972)
+centre_1 = P(105.8048, 105.7971)
 v = [                            # vertices of one period
-    P(211.63, 107.9685),
-    P(211.3692, 111.9933),
-    P(205.0108, 113.4527),
-    P(201.842, 113.3417),
-    P(201.377, 118.2592),
-    P(206.8627, 119.7294),
+    P(211.6299, 107.9685),
+    P(211.3691, 111.9932),
+    P(205.0107, 113.4526),
+    P(201.8419, 113.3416),
+    P(201.3769, 118.2592),
+    P(206.8626, 119.7294),
 ]
 v.append(turn(v[0], centre_1, 360.0 / count_1))   # the period ends where the next begins
 period_1 = [
@@ -73,20 +73,20 @@ part = prism(outline_1, z1, z4)
 
 # ---- round holes: (x, y, diameter, from, to) ------------------------
 for a, b, d, lo, hi in [
-    (105.8049, 105.7972, hole_d, z1, z2),
-    (105.8049, 105.7972, hole_d, z3, z4),
+    (105.8048, 105.7971, hole_d, z1, z2),
+    (105.8048, 105.7971, hole_d, z3, z4),
 ]:
     part = part - hole(a, b, d, lo, hi)
 
 # ---- 2. extrusion: z 0.0 to 10.0 ------------------------------
 outline_2 = cf.wire(
-    Edge.makeCircle(24.9872, P(105.8049, 105.7972), DIR),
+    Edge.makeCircle(24.9861, P(105.8048, 105.7971), DIR),
 )
 part = part + prism(outline_2, z0, z2)
 
 # ---- 3. extrusion: z 30.0 to 40.0 ------------------------------
 outline_3 = cf.wire(
-    Edge.makeCircle(24.9857, P(105.8046, 105.7978), DIR),
+    Edge.makeCircle(24.985, P(105.8043, 105.7977), DIR),
 )
 part = part + prism(outline_3, z3, z5)
 

@@ -19,22 +19,22 @@ exact mode: tolerance 0.0987 mm, surfaces plane, cylinder, cone, sphere, torus, 
     base: exact mode: tolerance 0.0987 mm, surfaces plane, cylinder, cone, sphere, torus, spline extrusions
     base: 2.5D: 2 closed shells; each is rebuilt and checked on its own
     base: snapping: 0 of 1 loop(s) snapped to clean geometry
-    base: 2.5D along x: 2 levels, 1 extrusion(s) and 0 cut(s), 0 revolved feature(s), 9 profile edges, volume error 0.000 %, max distance mesh->model 0.0000 mm, model->mesh 0.0000 mm, valid=True (0.2s)
+    base: 2.5D along x: 2 levels, 1 extrusion(s) and 0 cut(s), 0 revolved feature(s), 9 profile edges, volume error 0.000 %, max distance mesh->model 0.0000 mm, model->mesh 0.0000 mm, valid=True (0.1s)
     base: snapping: 0 of 1 loop(s) snapped to clean geometry
     base: linear pattern: 5 copies of 4 edge(s), step (-0.3319, 0.0000) mm
     base: 2.5D along x: 2 levels, 1 extrusion(s) and 0 cut(s), 0 revolved feature(s), 90 profile edges, volume error 0.000 %, max distance mesh->model 0.0000 mm, model->mesh 0.0000 mm, valid=True (0.2s)
-    base: 2.5D: fused 2 shells into 2 solid(s); union volume 139844.9 mm^3 vs 139844.9 summed over the shells (overlap 0.0) (0.4s)
-  hybrid: base and 8 rod(s) fused, volume error 0.010 % (1.6s)
+    base: 2.5D: fused 2 shells into 2 solid(s); union volume 139844.9 mm^3 vs 139844.9 summed over the shells (overlap 0.0) (0.3s)
+  hybrid: base and 8 rod(s) fused, volume error 0.009 % (1.1s)
 mode: exact
 tolerance: 0.0987 mm
 symmetry imposed: none
 solid valid: True, faces: 27
 deviation:
-  ref_to_model  mean 0.0008  median 0.0000  p95 0.0040  max 0.0748 mm
-  model_to_ref  mean 0.0008  median 0.0000  p95 0.0040  max 0.0764 mm
-  volume ref 174607.48  model 174543.47 mm^3  (-0.04 %)
-time: 21.2 s
+  ref_to_model  mean 0.0008  median 0.0000  p95 0.0039  max 0.0770 mm
+  model_to_ref  mean 0.0009  median 0.0000  p95 0.0039  max 0.0762 mm
+  volume ref 174607.48  model 174540.18 mm^3  (-0.04 %)
+time: 18.7 s
   plates: 2 plate(s), thicknesses 4.7342, 4.7342
-script: feature script, verified: volume 0.0000 %, max distance 0.0042 mm (20.6s)
+script: feature script, verified: volume 0.0000 %, max distance 0.0016 mm (11.8s)
 saved: out/timing\11_hybrid/two_plates_truss_001\two_plates_truss_001.step, out/timing\11_hybrid/two_plates_truss_001\two_plates_truss_001.stl, out/timing\11_hybrid/two_plates_truss_001\two_plates_truss_001_cadquery.py, out/timing\11_hybrid/two_plates_truss_001\two_plates_truss_001_report.txt
-stage times (s): ellipsoids 0.1, symmetry 6.2, prism 3.0, hybrid 7.0, heal+mesh 0.2, check 1.0, readback 0.2, CQ script 20.6
+stage times (s): ellipsoids 0.1, symmetry 6.0, prism 2.7, hybrid 5.3, heal+mesh 0.2, check 0.9, readback 0.2, CQ script 11.8

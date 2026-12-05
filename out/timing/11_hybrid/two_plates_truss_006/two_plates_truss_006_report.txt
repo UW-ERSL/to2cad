@@ -1,13 +1,13 @@
 mode: exact
 tolerance: 0.1190 mm
 symmetry imposed: none
-solid valid: True, faces: 19
+solid valid: True, faces: 22
 deviation:
-  ref_to_model  mean 0.0000  median 0.0000  p95 0.0000  max 0.0000 mm
-  model_to_ref  mean 0.0006  median 0.0000  p95 0.0039  max 0.0430 mm
-  volume ref 165523.95  model 165523.95 mm^3  (+0.00 %)
-time: 61.4 s
-script: feature script, verified: volume 0.0001 %, max distance 0.0019 mm
+  ref_to_model  mean 0.0005  median 0.0000  p95 0.0034  max 0.0485 mm
+  model_to_ref  mean 0.0005  median 0.0000  p95 0.0034  max 0.0481 mm
+  volume ref 165512.55  model 165466.24 mm^3  (-0.03 %)
+time: 16.0 s
+script: feature script, verified: volume 0.0003 %, max distance 0.0017 mm
 
 options:
 {

@@ -1,18 +1,21 @@
 loaded curved_005_design.stl: 94800 triangles, extents [86.504, 109.518, 117.253] mm, watertight=True
-  rods: 0 vertices near a node at [ 46.993  36.436 120.874]
-  rods: 0 vertices near a node at [ 78.656 106.044  57.819]
-  rods: 20780 vertices lie on no rod or node sphere (e.g. [37.514 21.275 96.47 ])
+  rods: 7 vertices near a node at [ 38.364  17.265 107.225]
+  rods: 8 vertices near a node at [ 84.175 121.151  65.515]
+  rods: 11 vertices near a node at [ 32.578  19.456 125.683]
+  rods: 16783 vertices lie on no rod or node sphere (e.g. [33.366 21.223 96.723])
   rods: 5 rods, radii 2.60419; 6 nodes, 6 sphere(s) r 3.90629 (0.7s)
+  STL vertices to the model's faces: max 0.0000 mm (exact distances)
+  STL volume 10308.47, with the chord error over each triangle 10316.70 mm^3 (largest chord error 0.0327 mm)
 mode: exact
 tolerance: 0.0911 mm
 symmetry imposed: none
 solid valid: True, faces: 11
 deviation:
-  ref_to_model  mean 0.0381  median 0.0263  p95 0.1169  max 0.1863 mm
+  ref_to_model  mean 0.0000  median 0.0000  p95 0.0000  max 0.0000 mm
   model_to_ref  mean 0.0381  median 0.0262  p95 0.1158  max 0.1881 mm
-  volume ref 10308.47  model 10263.77 mm^3  (-0.43 %)
-time: 19.9 s
-script: feature script, verified: volume 0.0000 %, max distance 0.0040 mm (8.6s)
-SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0091 mm) (30.5s)
+  volume ref 10316.70  model 10316.87 mm^3  (+0.00 %)
+time: 32.5 s
+script: feature script, verified: volume 0.0000 %, max distance 0.0040 mm (1.3s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0091 mm) (17.2s)
 saved: out/timing\08_curved/curved_005\curved_005.step, out/timing\08_curved/curved_005\curved_005.stl, out/timing\08_curved/curved_005\curved_005_cadquery.py, out/timing\08_curved/curved_005\curved_005_solidworks.py, out/timing\08_curved/curved_005\curved_005_report.txt
-stage times (s): load 0.5, ellipsoids 2.4, rods 13.0, heal+mesh 0.5, check 3.0, readback 0.4, CQ script 8.6, SW script 30.0
+stage times (s): load 0.5, ellipsoids 2.0, rods 8.2, heal+mesh 0.3, check 2.3, volume 18.7, readback 0.3, CQ script 1.3, SW script 16.8

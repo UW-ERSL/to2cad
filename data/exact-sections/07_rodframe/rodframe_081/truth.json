@@ -1,0 +1,20 @@
+{
+ "regions": [
+  "8 tapered rods r 1.7 to 4.3, 6 nodes"
+ ],
+ "section": "circle, tapered",
+ "variant": "frame_taper",
+ "attempt": 0,
+ "spin": 2,
+ "step": "rodframe_081.step",
+ "cad_script": "rodframe_081_cad.py",
+ "cad_check": "exact",
+ "step_check": "exact",
+ "type": 7,
+ "type_name": "rod frame",
+ "generator": "rodframe",
+ "seed": 81,
+ "volume": 24436.401256862144,
+ "domain_volume": 1374343.049331447,
+ "solids": 1
+}

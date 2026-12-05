@@ -6,7 +6,7 @@ deviation:
   ref_to_model  mean 0.0000  median 0.0000  p95 0.0000  max 0.0000 mm
   model_to_ref  mean 0.0535  median 0.0547  p95 0.0902  max 0.2403 mm
   volume ref 51393.10  model 51393.14 mm^3  (+0.00 %)
-time: 12.0 s
+time: 10.2 s
 script: feature script, verified: volume 0.0000 %, max distance 0.0042 mm
 
 options:

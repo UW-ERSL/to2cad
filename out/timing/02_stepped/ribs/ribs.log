@@ -3,7 +3,7 @@ symmetry (detected): detected: D2 about frame axis x + mirror x  (group order 8,
 exact mode: detected symmetry is reported, not imposed (choose 'Impose' to enforce it)
 exact mode: tolerance 0.0640 mm, surfaces plane, cylinder, cone, sphere, torus, spline extrusions
   snapping: 11 of 11 loop(s) snapped to clean geometry
-  2.5D along x: 12 levels, 11 extrusion(s) and 0 cut(s), 0 revolved feature(s), 84 profile edges, volume error 0.000 %, max distance mesh->model 0.0000 mm, model->mesh 0.0000 mm, valid=True (0.8s)
+  2.5D along x: 12 levels, 11 extrusion(s) and 0 cut(s), 0 revolved feature(s), 84 profile edges, volume error 0.000 %, max distance mesh->model 0.0000 mm, model->mesh 0.0000 mm, valid=True (0.5s)
 mode: exact
 tolerance: 0.0640 mm
 symmetry imposed: none (detected: D2 about frame axis x + mirror x)
@@ -12,8 +12,8 @@ deviation:
   ref_to_model  mean 0.0000  median 0.0000  p95 0.0000  max 0.0000 mm
   model_to_ref  mean 0.0000  median 0.0000  p95 0.0000  max 0.0000 mm
   volume ref 28160.00  model 28160.00 mm^3  (+0.00 %)
-time: 8.7 s
-script: feature script, verified: volume 0.0000 %, max distance 0.0000 mm (6.6s)
-SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 43 dimension(s), 125 relation(s)) (23.4s)
+time: 8.3 s
+script: feature script, verified: volume 0.0000 %, max distance 0.0000 mm (0.5s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 43 dimension(s), 125 relation(s)) (6.9s)
 saved: out/timing\02_stepped/ribs\ribs.step, out/timing\02_stepped/ribs\ribs.stl, out/timing\02_stepped/ribs\ribs_cadquery.py, out/timing\02_stepped/ribs\ribs_solidworks.py, out/timing\02_stepped/ribs\ribs_report.txt
-stage times (s): symmetry 3.7, prism 0.8, heal+mesh 0.2, check 0.5, readback 0.2, CQ script 6.6, SW script 22.9
+stage times (s): symmetry 3.7, prism 0.5, heal+mesh 0.2, check 0.5, readback 0.2, CQ script 0.5, SW script 6.6

@@ -1,6 +1,6 @@
 loaded heightfield_003_design.stl: 2084 triangles, extents [94.961, 70.773, 20.335] mm, watertight=True
   rods: a run of centre points is not a circular arc (off by 5.289 mm)
-  height field: centred, 7 sections along x, 4 spline points each, 0 hole(s); sections fit to 2.21e-06 mm (6.4s)
+  height field: centred, 7 sections along x, 4 spline points each, 0 hole(s); sections fit to 2.21e-06 mm (4.8s)
   STL vertices to the model's faces: max 0.0000 mm (exact distances)
   STL volume 71770.63, with the chord error over each triangle 71765.04 mm^3 (largest chord error 0.3535 mm)
 mode: exact
@@ -11,8 +11,8 @@ deviation:
   ref_to_model  mean 0.0000  median 0.0000  p95 0.0000  max 0.0000 mm
   model_to_ref  mean 0.1080  median 0.0578  p95 0.3979  max 0.9056 mm
   volume ref 71765.04  model 71745.67 mm^3  (-0.03 %)
-time: 11.7 s
-script: feature script, verified: volume 0.0000 %, max distance 0.0057 mm (6.2s)
-SolidWorks script: written, no stand-in check (the script checks each loft's volume in SolidWorks) (2.9s)
+time: 8.6 s
+script: feature script, verified: volume 0.0000 %, max distance 0.0057 mm (0.5s)
+SolidWorks script: written, no stand-in check (the script checks each loft's volume in SolidWorks) (1.9s)
 saved: out/timing\03_heightfield/heightfield_003\heightfield_003.step, out/timing\03_heightfield/heightfield_003\heightfield_003.stl, out/timing\03_heightfield/heightfield_003\heightfield_003_cadquery.py, out/timing\03_heightfield/heightfield_003\heightfield_003_solidworks.py, out/timing\03_heightfield/heightfield_003\heightfield_003_report.txt
-stage times (s): wires 0.1, ellipsoids 0.1, rods 1.4, heightfield 6.4, heal+mesh 0.5, check 1.8, volume 1.1, readback 0.3, CQ script 6.2
+stage times (s): rods 1.1, heightfield 4.8, heal+mesh 0.1, check 1.4, volume 0.9, readback 0.1, CQ script 0.5

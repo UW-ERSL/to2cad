@@ -1,14 +1,14 @@
 mode: exact
 tolerance: 0.0318 mm
 symmetry imposed: none (detected: D6 about frame axis x)
-solid valid: True, faces: 61
+solid valid: True, faces: 36
 deviation:
   ref_to_model  mean 0.0000  median 0.0000  p95 0.0000  max 0.0028 mm
-  model_to_ref  mean 0.0062  median 0.0057  p95 0.0163  max 0.0280 mm
-  volume ref 17315.87  model 17315.90 mm^3  (+0.00 %)
-time: 26.1 s
-script: feature script, verified: volume 0.0000 %, max distance 0.0021 mm
-SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0104 mm, 67 dimension(s), 43 relation(s)) (4.5s)
+  model_to_ref  mean 0.0065  median 0.0056  p95 0.0179  max 0.0307 mm
+  volume ref 17326.48  model 17326.53 mm^3  (+0.00 %)
+time: 22.6 s
+script: feature script, verified: volume 0.0000 %, max distance 0.0012 mm
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0104 mm, 35 dimension(s), 28 relation(s)) (3.8s)
 
 options:
 {
@@ -56,7 +56,7 @@ options:
   "keep_free_ends": true,
   "clip": "thin",
   "area_radius": true,
-  "out_dir": "out/exact-real-acc\\chessrook",
+  "out_dir": "out/exact-real\\chessrook",
   "name": "chessrook",
   "export_step": true,
   "export_stl": true

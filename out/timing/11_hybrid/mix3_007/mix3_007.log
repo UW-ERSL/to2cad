@@ -25,7 +25,7 @@ exact mode: tolerance 0.1218 mm, surfaces plane, cylinder, cone, sphere, torus, 
   oblique prism: direction (0.2360, 0.9718, -0.0000), 81.5 % of the area on walls; caps normal to (1, 0, 0)
   oblique prism: the profile could not be fitted with lines and arcs
   revolve: no axis with equal perpendicular moments
-  hybrid: the base's boundary touches itself
+  hybrid: an opening of 145 vertices is not planar
   hybrid: the base does not close
   hybrid: 2 rod(s), 0 node sphere(s) on a base of 3235 faces
     base: exact mode: tolerance 0.1218 mm, surfaces plane, cylinder, cone, sphere, torus, spline extrusions
@@ -51,7 +51,7 @@ exact mode: tolerance 0.1218 mm, surfaces plane, cylinder, cone, sphere, torus, 
     base: oblique prism: direction (0.0914, 0.9958, 0.0000), 84.5 % of the area on walls; caps normal to (0, 1, 0)
     base: oblique prism: 1 profile face(s), volume error 7.205 %, max distance mesh->model 12.3679 mm, model->mesh 8.4001 mm
     base: revolve: no axis with equal perpendicular moments
-  hybrid: base and 2 rod(s) fused, volume error 0.052 % (3.3s)
+  hybrid: base and 2 rod(s) fused, volume error 0.052 % (2.5s)
 mode: exact
 tolerance: 0.1218 mm
 symmetry imposed: none
@@ -60,7 +60,7 @@ deviation:
   ref_to_model  mean 0.0133  median 0.0000  p95 0.0592  max 0.9095 mm
   model_to_ref  mean 0.0128  median 0.0000  p95 0.0577  max 0.8860 mm
   volume ref 266401.93  model 265594.90 mm^3  (-0.30 %)
-time: 35.6 s
-script: feature script, verified: volume 0.0003 %, max distance 0.0120 mm (13.6s)
+time: 28.8 s
+script: feature script, verified: volume 0.0003 %, max distance 0.0120 mm (4.7s)
 saved: out/timing\11_hybrid/mix3_007\mix3_007.step, out/timing\11_hybrid/mix3_007\mix3_007.stl, out/timing\11_hybrid/mix3_007\mix3_007_cadquery.py, out/timing\11_hybrid/mix3_007\mix3_007_report.txt
-stage times (s): load 0.1, ellipsoids 0.5, symmetry 8.3, prism 5.9, oblique 0.5, hybrid 11.6, heal+mesh 0.2, check 0.6, readback 0.2, CQ script 13.6
+stage times (s): load 0.1, ellipsoids 0.6, symmetry 6.6, prism 5.3, oblique 0.5, hybrid 10.4, heal+mesh 0.2, check 0.6, readback 0.2, CQ script 4.7

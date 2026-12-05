@@ -6,9 +6,9 @@ deviation:
   ref_to_model  mean 0.0156  median 0.0152  p95 0.0361  max 0.0530 mm
   model_to_ref  mean 0.0156  median 0.0153  p95 0.0360  max 0.0525 mm
   volume ref 25685.95  model 25631.64 mm^3  (-0.21 %)
-time: 11.8 s
+time: 9.6 s
 script: feature script, verified: volume 0.0006 %, max distance 0.0041 mm
-SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0040 mm, 3 dimension(s), 3 relation(s)) (17.5s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0040 mm, 3 dimension(s), 3 relation(s)) (2.2s)
 
 options:
 {

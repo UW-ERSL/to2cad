@@ -1,23 +1,22 @@
 loaded curved_000_design.stl: 74720 triangles, extents [92.501, 56.231, 81.191] mm, watertight=True
-  rods: 0 vertices near a node at [62.284 99.184 96.931]
-  rods: 0 vertices near a node at [84.93  74.333 83.822]
-  rods: 0 vertices near a node at [90.741 75.654 97.189]
-  rods: 0 vertices near a node at [ 78.344  92.432 130.622]
-  rods: 6 vertices near a node at [39.53  48.037 96.124]
-  rods: 0 vertices near a node at [49.283 99.111 84.7  ]
-  rods: 0 vertices near a node at [ 71.798  97.042 111.843]
-  rods: 9444 vertices lie on no rod or node sphere (e.g. [35.595 95.656 76.602])
-  rods: 4 rods, radii 2.01798; 5 nodes, 5 sphere(s) r 3.02697 (0.7s)
+  rods: 8 vertices near a node at [ 50.901  48.645 100.582]
+  rods: 0 vertices near a node at [ 62.627  48.947 105.139]
+  rods: 0 vertices near a node at [ 60.573  48.642 104.31 ]
+  rods: 0 vertices near a node at [ 68.075  51.204 107.514]
+  rods: 14578 vertices lie on no rod or node sphere (e.g. [62.017 97.377 96.993])
+  rods: 4 rods, radii 2.01798; 5 nodes, 5 sphere(s) r 3.02697 (0.5s)
+  STL vertices to the model's faces: max 0.0000 mm (exact distances)
+  STL volume 5127.69, with the chord error over each triangle 5131.66 mm^3 (largest chord error 0.0238 mm)
 mode: exact
 tolerance: 0.0677 mm
 symmetry imposed: none
 solid valid: True, faces: 9
 deviation:
-  ref_to_model  mean 0.0369  median 0.0275  p95 0.1046  max 0.1585 mm
+  ref_to_model  mean 0.0000  median 0.0000  p95 0.0000  max 0.0000 mm
   model_to_ref  mean 0.0368  median 0.0274  p95 0.1051  max 0.1591 mm
-  volume ref 5127.69  model 5107.33 mm^3  (-0.40 %)
-time: 17.5 s
-script: feature script, verified: volume 0.0000 %, max distance 0.0065 mm (8.4s)
-SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0068 mm) (15.0s)
+  volume ref 5131.66  model 5131.79 mm^3  (+0.00 %)
+time: 29.1 s
+script: feature script, verified: volume 0.0000 %, max distance 0.0065 mm (1.3s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0068 mm) (7.1s)
 saved: out/timing\08_curved/curved_000\curved_000.step, out/timing\08_curved/curved_000\curved_000.stl, out/timing\08_curved/curved_000\curved_000_cadquery.py, out/timing\08_curved/curved_000\curved_000_solidworks.py, out/timing\08_curved/curved_000\curved_000_report.txt
-stage times (s): load 0.4, ellipsoids 2.2, rods 11.7, heal+mesh 0.4, check 2.1, readback 0.5, CQ script 8.4, SW script 14.6
+stage times (s): load 0.8, ellipsoids 1.8, rods 7.1, heal+mesh 0.2, check 1.9, volume 17.0, readback 0.2, CQ script 1.3, SW script 6.9

@@ -2,7 +2,7 @@ loaded stepped_002_design.stl: 3156 triangles, extents [146.711, 49.141, 17.2] m
 symmetry (detected): detected: none  (group order 1, max element error 0.0000 mm, threshold 0.3114)
 exact mode: tolerance 0.0778 mm, surfaces plane, cylinder, cone, sphere, torus, spline extrusions
   snapping: 0 of 8 loop(s) snapped to clean geometry
-  2.5D along z: 3 levels, 5 extrusion(s) and 3 cut(s), 0 revolved feature(s), 21 profile edges, volume error 0.004 %, max distance mesh->model 0.0008 mm, model->mesh 0.0032 mm, valid=True (1.0s)
+  2.5D along z: 3 levels, 5 extrusion(s) and 3 cut(s), 0 revolved feature(s), 21 profile edges, volume error 0.004 %, max distance mesh->model 0.0008 mm, model->mesh 0.0032 mm, valid=True (0.7s)
 mode: exact
 tolerance: 0.0778 mm
 symmetry imposed: none
@@ -11,8 +11,8 @@ deviation:
   ref_to_model  mean 0.0009  median 0.0000  p95 0.0072  max 0.0190 mm
   model_to_ref  mean 0.0009  median 0.0000  p95 0.0073  max 0.0191 mm
   volume ref 37216.65  model 37208.27 mm^3  (-0.02 %)
-time: 13.4 s
-script: feature script, verified: volume 0.0007 %, max distance 0.0001 mm (5.3s)
-SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 26 dimension(s), 25 relation(s)) (18.7s)
+time: 9.5 s
+script: feature script, verified: volume 0.0007 %, max distance 0.0001 mm (0.3s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 26 dimension(s), 25 relation(s)) (3.6s)
 saved: out/timing\02_stepped/stepped_002\stepped_002.step, out/timing\02_stepped/stepped_002\stepped_002.stl, out/timing\02_stepped/stepped_002\stepped_002_cadquery.py, out/timing\02_stepped/stepped_002\stepped_002_solidworks.py, out/timing\02_stepped/stepped_002\stepped_002_report.txt
-stage times (s): ellipsoids 0.1, symmetry 5.9, prism 1.0, heal+mesh 0.2, check 0.8, readback 0.1, CQ script 5.3, SW script 18.5
+stage times (s): ellipsoids 0.1, symmetry 5.0, prism 0.7, heal+mesh 0.1, check 0.6, readback 0.1, CQ script 0.3, SW script 3.4

@@ -26,9 +26,9 @@ exact mode: tolerance 0.0937 mm, surfaces plane, cylinder, cone, sphere, torus, 
   snapped 12 surface directions to the part frame
   unified 2 coplanar/coaxial surfaces
   enforced tangency on 0 cylinders
-  arrangement: 18 tool faces -> 13 cells (5.0s)
+  arrangement: 18 tool faces -> 13 cells (4.3s)
   classified cells: 6 inside (0.6s)
-  fused and unified: 1 solid(s), 23 faces, valid=True (4.3s)
+  fused and unified: 1 solid(s), 23 faces, valid=True (4.1s)
 mode: exact
 tolerance: 0.0937 mm
 symmetry imposed: none
@@ -37,10 +37,10 @@ deviation:
   ref_to_model  mean 0.0000  median 0.0000  p95 0.0000  max 0.0000 mm
   model_to_ref  mean 0.0000  median 0.0000  p95 0.0000  max 0.0000 mm
   volume ref 172549.93  model 172549.92 mm^3  (-0.00 %)
-time: 26.4 s
+time: 23.8 s
   plates: 4 plate(s) do not make up the solid (outside the solid 0.0000 %, uncovered 0.2000 %, sampled)
   plates (trimmed to the box): 4 plate(s), thicknesses 3.9469, 3.9469, 3.9469, 3.9469
-script: feature script, verified: volume 0.0009 %, max distance 0.0001 mm (14.1s)
-SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 25 dimension(s), 28 relation(s)) (20.2s)
+script: feature script, verified: volume 0.0009 %, max distance 0.0001 mm (8.3s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 25 dimension(s), 28 relation(s)) (3.9s)
 saved: out/timing\06_plates/plates_007\plates_007.step, out/timing\06_plates/plates_007\plates_007.stl, out/timing\06_plates/plates_007\plates_007_cadquery.py, out/timing\06_plates/plates_007\plates_007_solidworks.py, out/timing\06_plates/plates_007\plates_007_report.txt
-stage times (s): symmetry 10.0, prism 0.7, oblique 0.1, general 10.9, heal+mesh 0.1, check 0.8, readback 0.1, CQ script 14.1, SW script 20.0
+stage times (s): symmetry 9.0, prism 0.8, oblique 0.1, general 10.0, heal+mesh 0.1, check 0.4, readback 0.1, CQ script 8.3, SW script 3.7

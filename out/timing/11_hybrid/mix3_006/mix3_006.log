@@ -18,7 +18,7 @@ exact mode: tolerance 0.1408 mm, surfaces plane, cylinder, cone, sphere, torus, 
   hybrid: 4 rod(s), 1 node sphere(s) on a base of 3596 faces
     base: exact mode: tolerance 0.1408 mm, surfaces plane, cylinder, cone, sphere, torus, spline extrusions
     base: snapping: 0 of 6 loop(s) snapped to clean geometry
-    base: 2.5D along z: 5 levels, 4 extrusion(s) and 2 cut(s), 0 revolved feature(s), 9 profile edges, volume error 0.015 %, max distance mesh->model 9.2126 mm, model->mesh 0.0303 mm, valid=True (0.6s)
+    base: 2.5D along z: 5 levels, 4 extrusion(s) and 2 cut(s), 0 revolved feature(s), 9 profile edges, volume error 0.015 %, max distance mesh->model 9.2126 mm, model->mesh 0.0303 mm, valid=True (0.4s)
     base: 2.5D: checks failed; using the surface arrangement
     base: 2.5D: trying the z axis (100.0 % of the area)
     base: snapping: 0 of 6 loop(s) snapped to clean geometry
@@ -33,16 +33,16 @@ exact mode: tolerance 0.1408 mm, surfaces plane, cylinder, cone, sphere, torus, 
     base: oblique prism: direction (-0.3420, 0.9397, -0.0000), 83.4 % of the area on walls; caps normal to (1, 0, 0)
     base: oblique prism: the profile could not be fitted with lines and arcs
     base: revolve: no axis with equal perpendicular moments
-  hybrid: base and 4 rod(s) fused, volume error 0.013 % (8.2s)
+  hybrid: base and 4 rod(s) fused, volume error 0.013 % (5.5s)
 mode: exact
 tolerance: 0.1408 mm
 symmetry imposed: none
 solid valid: True, faces: 21
 deviation:
-  ref_to_model  mean 0.0026  median 0.0000  p95 0.0249  max 0.0498 mm
-  model_to_ref  mean 0.0026  median 0.0000  p95 0.0256  max 0.0525 mm
-  volume ref 328747.96  model 328535.92 mm^3  (-0.06 %)
-time: 36.0 s
-script: feature script, verified: volume 0.0003 %, max distance 0.0011 mm (13.8s)
+  ref_to_model  mean 0.0027  median 0.0000  p95 0.0252  max 0.0635 mm
+  model_to_ref  mean 0.0027  median 0.0000  p95 0.0260  max 0.0644 mm
+  volume ref 328747.96  model 328531.63 mm^3  (-0.07 %)
+time: 28.2 s
+script: feature script, verified: volume 0.0003 %, max distance 0.0012 mm (0.9s)
 saved: out/timing\11_hybrid/mix3_006\mix3_006.step, out/timing\11_hybrid/mix3_006\mix3_006.stl, out/timing\11_hybrid/mix3_006\mix3_006_cadquery.py, out/timing\11_hybrid/mix3_006\mix3_006_report.txt
-stage times (s): load 0.1, ellipsoids 0.2, symmetry 14.9, prism 8.5, oblique 0.6, revolve 0.2, hybrid 5.0, heal+mesh 0.2, check 0.9, readback 0.1, CQ script 13.8
+stage times (s): load 0.1, ellipsoids 0.2, symmetry 12.3, prism 6.0, oblique 0.6, revolve 0.2, hybrid 4.2, heal+mesh 0.2, check 0.9, readback 0.1, CQ script 0.9

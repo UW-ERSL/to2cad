@@ -12,7 +12,7 @@ exact mode: tolerance 0.0639 mm, surfaces plane, cylinder, cone, sphere, torus, 
   revolve: no axis with equal perpendicular moments
   absorbed 14 fragments into larger surfaces
   region competition moved 46 boundary faces
-  segmentation (15.5s): plane x15 (46.9% area), cylinder x18 (47.7% area), cone x1 (5.4% area)
+  segmentation (11.5s): plane x15 (46.9% area), cylinder x18 (47.7% area), cone x1 (5.4% area)
   simplified 1 degenerate surface fits
   symmetric consensus: 1 class(es) of mirror-image surfaces fitted jointly
   refit 4 odd region(s) as 10 plane(s)/cylinder(s)/tori; 44 triangles left as facets
@@ -27,7 +27,7 @@ exact mode: tolerance 0.0639 mm, surfaces plane, cylinder, cone, sphere, torus, 
   tangent chain skipped (GC_MakeArcOfCircle::Value() - no result)
   tangent chain skipped (GC_MakeArcOfCircle::Value() - no result)
   tangent chains: 4 profile shells replace 5 surfaces
-  arrangement: 87 tool faces -> 21 cells (7.8s)
-  classified cells: 7 inside (1.0s)
-  fused and unified: 1 solid(s), 49 faces, valid=True (8.1s)
+  arrangement: 87 tool faces -> 21 cells (5.4s)
+  classified cells: 7 inside (0.8s)
+  fused and unified: 1 solid(s), 49 faces, valid=True (5.4s)
   result check: valid=True, solids=1 (mesh bodies 1), volume error 192.47 %

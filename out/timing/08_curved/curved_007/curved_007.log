@@ -1,16 +1,18 @@
 loaded curved_007_design.stl: 72862 triangles, extents [74.178, 90.208, 76.563] mm, watertight=True
-  rods: 23557 vertices lie on no rod or node sphere (e.g. [97.949 36.808 76.047])
-  rods: 4 rods, radii 2.92102; 5 nodes, 5 sphere(s) r 4.38154 (0.9s)
+  rods: 23960 vertices lie on no rod or node sphere (e.g. [97.949 36.808 76.047])
+  rods: 4 rods, radii 2.92102; 5 nodes, 5 sphere(s) r 4.38154 (0.8s)
+  STL vertices to the model's faces: max 0.0000 mm (exact distances)
+  STL volume 9285.01, with the chord error over each triangle 9292.74 mm^3 (largest chord error 0.0224 mm)
 mode: exact
 tolerance: 0.0698 mm
 symmetry imposed: none
 solid valid: True, faces: 9
 deviation:
-  ref_to_model  mean 0.0309  median 0.0223  p95 0.0841  max 0.1251 mm
+  ref_to_model  mean 0.0000  median 0.0000  p95 0.0000  max 0.0000 mm
   model_to_ref  mean 0.0308  median 0.0221  p95 0.0840  max 0.1244 mm
-  volume ref 9285.01  model 9244.50 mm^3  (-0.44 %)
-time: 20.6 s
-script: feature script, verified: volume 0.0000 %, max distance 0.0069 mm (8.9s)
-SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0069 mm) (12.5s)
+  volume ref 9292.74  model 9292.82 mm^3  (+0.00 %)
+time: 25.4 s
+script: feature script, verified: volume 0.0000 %, max distance 0.0069 mm (1.4s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0069 mm) (5.9s)
 saved: out/timing\08_curved/curved_007\curved_007.step, out/timing\08_curved/curved_007\curved_007.stl, out/timing\08_curved/curved_007\curved_007_cadquery.py, out/timing\08_curved/curved_007\curved_007_solidworks.py, out/timing\08_curved/curved_007\curved_007_report.txt
-stage times (s): load 0.4, ellipsoids 1.9, rods 14.6, heal+mesh 0.3, check 2.8, readback 0.4, CQ script 8.9, SW script 12.3
+stage times (s): load 0.4, ellipsoids 1.6, rods 6.6, heal+mesh 0.2, check 1.9, volume 14.2, readback 0.2, CQ script 1.4, SW script 5.7

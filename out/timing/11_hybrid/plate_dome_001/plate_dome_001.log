@@ -22,7 +22,7 @@ exact mode: tolerance 0.1027 mm, surfaces plane, cylinder, cone, sphere, torus, 
   2.5D: a slanted face at a compound angle
   revolve: no axis with equal perpendicular moments
   freeform side: 1789 facet(s) fold over about the axis
-  hybrid: cut at the plane [-0.0, 0.0, -1.0] . x = 0.0000 into 2 pieces (exact, ellipsoids), fused; volume error 0.248 % (35.2s)
+  hybrid: cut at the plane [-0.0, 0.0, -1.0] . x = 0.0000 into 2 pieces (exact, ellipsoids), fused; volume error 0.248 % (31.6s)
   STL vertices to the model's faces: max 1.6678 mm (exact distances)
   STL volume 96861.14, with the chord error over each triangle 96975.05 mm^3 (largest chord error 1.7043 mm)
 mode: exact
@@ -33,7 +33,7 @@ deviation:
   ref_to_model  mean 0.0200  median 0.0000  p95 0.0613  max 1.6678 mm
   model_to_ref  mean 0.1615  median 0.0000  p95 0.7634  max 3.2620 mm
   volume ref 96975.05  model 97189.02 mm^3  (+0.22 %)
-time: 71.2 s
+time: 71.3 s
 REJECTED: max distance 1.6678 mm > 10 x tolerance (1.0271 mm); no model or script is written
 saved: out/timing\11_hybrid/plate_dome_001\plate_dome_001_report.txt
-stage times (s): ellipsoids 0.1, symmetry 10.7, prism 4.1, oblique 0.2, hybrid 10.4, general 28.6, heal+mesh 0.5, check 4.7, volume 8.0, readback 0.4
+stage times (s): ellipsoids 0.2, symmetry 12.1, prism 4.4, oblique 0.2, hybrid 11.4, general 24.3, heal+mesh 0.5, check 4.1, volume 8.7, readback 1.3

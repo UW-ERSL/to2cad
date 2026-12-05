@@ -1,0 +1,24 @@
+{
+ "regions": [
+  "rounded rectangle, 7 holes, depth 35.8"
+ ],
+ "direction": [
+  0.512195425500703,
+  0.0,
+  0.8588689341780583
+ ],
+ "tilt_deg": 30.8101768931166,
+ "attempt": 0,
+ "spin": 0,
+ "step": "extrude_019.step",
+ "cad_script": "extrude_019_cad.py",
+ "cad_check": "exact",
+ "step_check": "exact",
+ "type": 1,
+ "type_name": "extrude",
+ "generator": "extrude",
+ "seed": 19,
+ "volume": 220681.47916766664,
+ "domain_volume": 259688.1578988809,
+ "solids": 1
+}

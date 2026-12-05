@@ -17,17 +17,17 @@ exact mode: tolerance 0.1440 mm, surfaces plane, cylinder, cone, sphere, torus, 
   hybrid: 6 rod(s), 1 node sphere(s) on a base of 898 faces
     base: exact mode: tolerance 0.1440 mm, surfaces plane, cylinder, cone, sphere, torus, spline extrusions
     base: snapping: 0 of 1 loop(s) snapped to clean geometry
-    base: 2.5D along x: 2 levels, 1 extrusion(s) and 0 cut(s), 0 revolved feature(s), 10 profile edges, volume error 0.000 %, max distance mesh->model 0.0000 mm, model->mesh 0.0000 mm, valid=True (0.3s)
-  hybrid: base and 6 rod(s) fused, volume error 0.007 % (1.0s)
+    base: 2.5D along x: 2 levels, 1 extrusion(s) and 0 cut(s), 0 revolved feature(s), 10 profile edges, volume error 0.000 %, max distance mesh->model 0.0000 mm, model->mesh 0.0000 mm, valid=True (0.2s)
+  hybrid: base and 6 rod(s) fused, volume error 0.007 % (0.9s)
 mode: exact
 tolerance: 0.1440 mm
 symmetry imposed: none
 solid valid: True, faces: 25
 deviation:
-  ref_to_model  mean 0.0028  median 0.0000  p95 0.0061  max 0.1709 mm
-  model_to_ref  mean 0.0027  median 0.0000  p95 0.0063  max 0.1771 mm
-  volume ref 125718.54  model 125675.75 mm^3  (-0.03 %)
-time: 50.5 s
-script: feature script, verified: volume 0.0002 %, max distance 0.0054 mm (10.6s)
+  ref_to_model  mean 0.0028  median 0.0000  p95 0.0063  max 0.1709 mm
+  model_to_ref  mean 0.0027  median 0.0000  p95 0.0068  max 0.1771 mm
+  volume ref 125718.54  model 125675.65 mm^3  (-0.03 %)
+time: 48.3 s
+script: feature script, verified: volume 0.0002 %, max distance 0.0054 mm (1.2s)
 saved: out/timing\11_hybrid/plate_truss_arch_002\plate_truss_arch_002.step, out/timing\11_hybrid/plate_truss_arch_002\plate_truss_arch_002.stl, out/timing\11_hybrid/plate_truss_arch_002\plate_truss_arch_002_cadquery.py, out/timing\11_hybrid/plate_truss_arch_002\plate_truss_arch_002_report.txt
-stage times (s): load 0.1, ellipsoids 0.5, symmetry 15.2, prism 4.4, oblique 0.1, freeform 0.2, hybrid 24.3, heal+mesh 0.3, check 1.0, readback 0.2, CQ script 10.6
+stage times (s): load 0.2, ellipsoids 0.7, symmetry 13.4, prism 4.1, oblique 0.2, freeform 0.1, general 0.1, hybrid 24.1, heal+mesh 0.3, check 0.9, readback 0.2, CQ script 1.2

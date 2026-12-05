@@ -1,0 +1,29 @@
+{
+ "regions": [
+  "mirrored outline, 13 corners"
+ ],
+ "pattern": {
+  "mirror": {
+   "plane": [
+    1,
+    0,
+    0
+   ],
+   "at": 66.73534207484846
+  }
+ },
+ "variant": "mirror",
+ "attempt": 0,
+ "spin": 0,
+ "step": "extrude_099.step",
+ "cad_script": "extrude_099_cad.py",
+ "cad_check": "exact",
+ "step_check": "exact",
+ "type": 1,
+ "type_name": "extrude",
+ "generator": "extrude",
+ "seed": 99,
+ "volume": 72723.42163643811,
+ "domain_volume": 94665.57560701402,
+ "solids": 1
+}

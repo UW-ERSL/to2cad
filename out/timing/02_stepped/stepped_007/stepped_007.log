@@ -2,7 +2,7 @@ loaded stepped_007_design.stl: 1624 triangles, extents [60.568, 60.621, 11.2] mm
 symmetry (detected): detected: none  (group order 1, max element error 0.0000 mm, threshold 0.1728)
 exact mode: tolerance 0.0432 mm, surfaces plane, cylinder, cone, sphere, torus, spline extrusions
   snapping: 0 of 4 loop(s) snapped to clean geometry
-  2.5D along z: 3 levels, 2 extrusion(s) and 2 cut(s), 0 revolved feature(s), 14 profile edges, volume error 0.001 %, max distance mesh->model 0.0006 mm, model->mesh 0.0024 mm, valid=True (0.6s)
+  2.5D along z: 3 levels, 2 extrusion(s) and 2 cut(s), 0 revolved feature(s), 14 profile edges, volume error 0.001 %, max distance mesh->model 0.0006 mm, model->mesh 0.0024 mm, valid=True (0.4s)
 mode: exact
 tolerance: 0.0432 mm
 symmetry imposed: none
@@ -11,8 +11,8 @@ deviation:
   ref_to_model  mean 0.0005  median 0.0000  p95 0.0044  max 0.0146 mm
   model_to_ref  mean 0.0005  median 0.0000  p95 0.0042  max 0.0147 mm
   volume ref 24453.06  model 24451.84 mm^3  (-0.00 %)
-time: 15.9 s
-script: feature script, verified: volume 0.0002 %, max distance 0.0001 mm (6.3s)
-SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 15 dimension(s), 19 relation(s)) (17.7s)
+time: 10.5 s
+script: feature script, verified: volume 0.0002 %, max distance 0.0001 mm (0.2s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 15 dimension(s), 19 relation(s)) (2.5s)
 saved: out/timing\02_stepped/stepped_007\stepped_007.step, out/timing\02_stepped/stepped_007\stepped_007.stl, out/timing\02_stepped/stepped_007\stepped_007_cadquery.py, out/timing\02_stepped/stepped_007\stepped_007_solidworks.py, out/timing\02_stepped/stepped_007\stepped_007_report.txt
-stage times (s): ellipsoids 0.1, symmetry 9.5, prism 1.5, heal+mesh 0.3, check 0.7, readback 0.1, CQ script 6.3, SW script 17.7
+stage times (s): symmetry 5.9, prism 0.8, heal+mesh 0.1, check 0.5, readback 0.1, CQ script 0.2, SW script 2.4

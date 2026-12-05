@@ -3,7 +3,7 @@ symmetry (detected): detected: D6 about frame axis z + mirror z  (group order 24
 exact mode: detected symmetry is reported, not imposed (choose 'Impose' to enforce it)
 exact mode: tolerance 0.0710 mm, surfaces plane, cylinder, cone, sphere, torus, spline extrusions
   snapping: 8 of 8 loop(s) snapped to clean geometry
-  2.5D along z: 2 levels, 1 extrusion(s) and 7 cut(s), 0 revolved feature(s), 26 profile edges, volume error 0.039 %, max distance mesh->model 0.0011 mm, model->mesh 0.0155 mm, valid=True (0.6s)
+  2.5D along z: 2 levels, 1 extrusion(s) and 7 cut(s), 0 revolved feature(s), 26 profile edges, volume error 0.039 %, max distance mesh->model 0.0011 mm, model->mesh 0.0155 mm, valid=True (0.5s)
 mode: exact
 tolerance: 0.0710 mm
 symmetry imposed: none (detected: D6 about frame axis z + mirror z)
@@ -12,8 +12,8 @@ deviation:
   ref_to_model  mean 0.0177  median 0.0000  p95 0.0778  max 0.0947 mm
   model_to_ref  mean 0.0175  median 0.0000  p95 0.0776  max 0.0945 mm
   volume ref 39780.33  model 39688.44 mm^3  (-0.23 %)
-time: 8.1 s
-script: feature script, verified: volume 0.0003 %, max distance 0.0000 mm (6.8s)
-SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 48 dimension(s), 18 relation(s)) (21.6s)
+time: 7.7 s
+script: feature script, verified: volume 0.0003 %, max distance 0.0000 mm (0.3s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 48 dimension(s), 18 relation(s)) (4.7s)
 saved: out/timing\01_extrude/spokes\spokes.step, out/timing\01_extrude/spokes\spokes.stl, out/timing\01_extrude/spokes\spokes_cadquery.py, out/timing\01_extrude/spokes\spokes_solidworks.py, out/timing\01_extrude/spokes\spokes_report.txt
-stage times (s): symmetry 2.8, prism 1.0, heal+mesh 0.1, check 0.8, readback 0.1, CQ script 6.8, SW script 21.3
+stage times (s): ellipsoids 0.1, symmetry 2.7, prism 0.9, heal+mesh 0.1, check 0.5, readback 0.1, CQ script 0.3, SW script 4.5

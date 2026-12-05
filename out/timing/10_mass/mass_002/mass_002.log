@@ -6,7 +6,7 @@ exact mode: tolerance 0.0649 mm, surfaces plane, cylinder, cone, sphere, torus, 
   snapping: 1 of 4 loop(s) snapped to clean geometry
   2.5D: a slanted face at a compound angle
   revolve: no axis with equal perpendicular moments
-  freeform side: B-spline surface 96 x 28 poles between two caps, within 0.1355 mm of the side's vertices (an approximation; 9.8s)
+  freeform side: B-spline surface 96 x 28 poles between two caps, within 0.1355 mm of the side's vertices (an approximation; 8.3s)
   STL vertices to the model's faces: max 0.0466 mm (exact distances)
 mode: exact
 tolerance: 0.0649 mm
@@ -16,7 +16,7 @@ deviation:
   ref_to_model  mean 0.0019  median 0.0007  p95 0.0077  max 0.0466 mm
   model_to_ref  mean 0.0189  median 0.0064  p95 0.0801  max 0.4481 mm
   volume ref 140452.74  model 140279.60 mm^3  (-0.12 %)
-time: 33.0 s
-script: surface script, verified: volume 0.0000 %, max distance 0.0064 mm (63.8s)
+time: 30.5 s
+script: surface script, verified: volume 0.0000 %, max distance 0.0064 mm (49.2s)
 saved: out/timing\10_mass/mass_002\mass_002.step, out/timing\10_mass/mass_002\mass_002.stl, out/timing\10_mass/mass_002\mass_002_cadquery.py, out/timing\10_mass/mass_002\mass_002_report.txt
-stage times (s): load 0.3, wires 0.1, ellipsoids 1.3, symmetry 9.4, prism 5.7, oblique 0.3, freeform 9.8, heal+mesh 0.7, check 1.8, readback 0.2, CQ script 63.8
+stage times (s): load 0.2, wires 0.1, ellipsoids 1.4, symmetry 8.6, prism 5.2, oblique 0.3, freeform 8.4, heal+mesh 0.7, check 1.7, readback 0.1, CQ script 49.2

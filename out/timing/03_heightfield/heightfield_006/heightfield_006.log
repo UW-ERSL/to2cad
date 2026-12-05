@@ -1,5 +1,5 @@
 loaded heightfield_006_design.stl: 7214 triangles, extents [140.648, 46.663, 19.987] mm, watertight=True
-  height field: anchored, 7 sections along x, 5 spline points each, 2 hole(s); sections fit to 3.02e-06 mm (6.9s)
+  height field: anchored, 7 sections along x, 5 spline points each, 2 hole(s); sections fit to 3.02e-06 mm (5.9s)
   STL vertices to the model's faces: max 0.0000 mm (exact distances)
   STL volume 82828.02, with the chord error over each triangle 82862.53 mm^3 (largest chord error 0.1491 mm)
 mode: exact
@@ -10,8 +10,8 @@ deviation:
   ref_to_model  mean 0.0000  median 0.0000  p95 0.0000  max 0.0000 mm
   model_to_ref  mean 0.0487  median 0.0000  p95 0.2583  max 0.9852 mm
   volume ref 82862.53  model 82861.81 mm^3  (-0.00 %)
-time: 15.9 s
-script: feature script, verified: volume 0.0000 %, max distance 0.0074 mm (7.6s)
-SolidWorks script: written, no stand-in check (the script checks each loft's volume in SolidWorks) (1.2s)
+time: 12.9 s
+script: feature script, verified: volume 0.0000 %, max distance 0.0074 mm (2.4s)
+SolidWorks script: written, no stand-in check (the script checks each loft's volume in SolidWorks) (1.1s)
 saved: out/timing\03_heightfield/heightfield_006\heightfield_006.step, out/timing\03_heightfield/heightfield_006\heightfield_006.stl, out/timing\03_heightfield/heightfield_006\heightfield_006_cadquery.py, out/timing\03_heightfield/heightfield_006\heightfield_006_solidworks.py, out/timing\03_heightfield/heightfield_006\heightfield_006_report.txt
-stage times (s): ellipsoids 0.2, heightfield 7.0, heal+mesh 0.3, check 3.1, volume 5.1, readback 0.2, CQ script 7.6
+stage times (s): ellipsoids 0.1, heightfield 6.2, heal+mesh 0.2, check 2.5, volume 3.6, readback 0.2, CQ script 2.4

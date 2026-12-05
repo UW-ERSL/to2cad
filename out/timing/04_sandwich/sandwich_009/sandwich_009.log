@@ -5,9 +5,9 @@ exact mode: detected symmetry is reported, not imposed (choose 'Impose' to enfor
 exact mode: tolerance 0.0755 mm, surfaces plane, cylinder, cone, sphere, torus, spline extrusions
   2.5D: 2 closed shells; each is rebuilt and checked on its own
   snapping: 0 of 5 loop(s) snapped to clean geometry
-  2.5D along z: 4 levels, 1 extrusion(s) and 4 cut(s), 0 revolved feature(s), 14 profile edges, volume error 0.000 %, max distance mesh->model 0.0000 mm, model->mesh 0.0021 mm, valid=True (0.9s)
+  2.5D along z: 4 levels, 1 extrusion(s) and 4 cut(s), 0 revolved feature(s), 14 profile edges, volume error 0.000 %, max distance mesh->model 0.0000 mm, model->mesh 0.0021 mm, valid=True (0.3s)
   snapping: 0 of 1 loop(s) snapped to clean geometry
-  2.5D along x: 2 levels, 1 extrusion(s) and 0 cut(s), 0 revolved feature(s), 4 profile edges, volume error 200.000 %, max distance mesh->model 0.0000 mm, model->mesh 0.0000 mm, valid=True (0.1s)
+  2.5D along x: 2 levels, 1 extrusion(s) and 0 cut(s), 0 revolved feature(s), 4 profile edges, volume error 200.000 %, max distance mesh->model 0.0000 mm, model->mesh 0.0000 mm, valid=True (0.0s)
   2.5D: checks failed; using the surface arrangement
   2.5D: trying the x axis (100.0 % of the area)
   snapping: 0 of 1 loop(s) snapped to clean geometry
@@ -19,20 +19,20 @@ exact mode: tolerance 0.0755 mm, surfaces plane, cylinder, cone, sphere, torus, 
   2.5D: checks failed; using the surface arrangement
   2.5D: trying the z axis (100.0 % of the area)
   snapping: 0 of 1 loop(s) snapped to clean geometry
-  2.5D along z: 2 levels, 1 extrusion(s) and 0 cut(s), 0 revolved feature(s), 4 profile edges, volume error 200.000 %, max distance mesh->model 0.0000 mm, model->mesh 0.0000 mm, valid=True (0.1s)
+  2.5D along z: 2 levels, 1 extrusion(s) and 0 cut(s), 0 revolved feature(s), 4 profile edges, volume error 200.000 %, max distance mesh->model 0.0000 mm, model->mesh 0.0000 mm, valid=True (0.0s)
   2.5D: checks failed; using the surface arrangement
   oblique prism: direction (0.9777, -0.2100, -0.0000), 51.1 % of the area on walls; caps normal to (1, 0, 0)
   oblique prism: 1 profile face(s), volume error 285.351 %, max distance mesh->model 2.4081 mm, model->mesh 4.2515 mm
   revolve: no axis with equal perpendicular moments
   absorbed 2 fragments into larger surfaces
   region competition moved 0 boundary faces
-  segmentation (2.9s): plane x24 (99.7% area), cylinder x2 (0.3% area)
+  segmentation (1.7s): plane x24 (99.7% area), cylinder x2 (0.3% area)
   snapped 26 surface directions to the part frame
   unified 9 coplanar/coaxial surfaces; merged 1 duplicate curved regions
   enforced tangency on 0 cylinders
-  arrangement: 25 tool faces -> 10 cells (5.9s)
-  classified cells: 2 inside (0.9s)
-  fused and unified: 1 solid(s), 28 faces, valid=True (6.7s)
+  arrangement: 25 tool faces -> 10 cells (4.2s)
+  classified cells: 2 inside (0.5s)
+  fused and unified: 1 solid(s), 28 faces, valid=True (4.9s)
   result check: valid=True, solids=1 (mesh bodies 2), volume error 0.00 %
 mode: exact
 tolerance: 0.0755 mm
@@ -42,9 +42,9 @@ deviation:
   ref_to_model  mean 0.0000  median 0.0000  p95 0.0000  max 0.0137 mm
   model_to_ref  mean 0.0000  median 0.0000  p95 0.0000  max 0.0140 mm
   volume ref 80596.55  model 80598.12 mm^3  (+0.00 %)
-time: 27.6 s
+time: 18.9 s
   plates: 9 plate(s), thicknesses 2.4081, 2.4516, 2.4081, 28.9676, 2.4516, 2.4516, 2.4516, 2.4516, 2.4516
-script: feature script, verified: volume 0.0008 %, max distance 0.0001 mm (9.7s)
-SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 39 dimension(s), 70 relation(s)) (22.8s)
+script: feature script, verified: volume 0.0008 %, max distance 0.0001 mm (3.6s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 39 dimension(s), 70 relation(s)) (6.5s)
 saved: out/timing\04_sandwich/sandwich_009\sandwich_009.step, out/timing\04_sandwich/sandwich_009\sandwich_009.stl, out/timing\04_sandwich/sandwich_009\sandwich_009_cadquery.py, out/timing\04_sandwich/sandwich_009\sandwich_009_solidworks.py, out/timing\04_sandwich/sandwich_009\sandwich_009_report.txt
-stage times (s): symmetry 3.7, prism 1.5, oblique 0.6, general 16.8, heal+mesh 0.1, check 0.6, readback 0.1, CQ script 9.7, SW script 22.5
+stage times (s): symmetry 2.3, prism 0.7, oblique 0.1, general 11.5, heal+mesh 0.2, check 0.6, readback 0.1, CQ script 3.6, SW script 6.2
