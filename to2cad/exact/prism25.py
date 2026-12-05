@@ -433,12 +433,34 @@ def section_loops(mesh, k, z, tol):
         pts = pts[keep]
         if len(pts) > 2 and np.linalg.norm(pts[-1] - pts[0]) < scale * 10:
             pts = pts[:-1]
+        pts = _drop_folds(pts, tol)
         # a sliver loop (mean width below tol) is a gap between two faceted shells that meet
         # along a curve, not a feature
         per = float(np.linalg.norm(np.diff(np.vstack([poly, poly[:1]]), axis=0), axis=1).sum())
         if len(pts) >= 3 and 2 * abs(_area(poly)) > tol * per:
             out.append((pts, poly))
     return out
+
+
+def _drop_folds(P, tol):
+    """The loop's points without folds: a point where the loop turns back (by more than 120 degrees) and
+    that lies within tol / 4 of the line through its two neighbours. A wall vertex picked up from a
+    neighbouring facet can land past the corner on the same line (slottedBlock: 0.2 mm); the loop then
+    runs past the corner and back, a zero-width spike that CadQuery extrudes and SolidWorks does not."""
+    P = [np.asarray(p, float) for p in P]
+    m = 0
+    while m < len(P) and len(P) > 3:
+        a, p, b = P[m - 1], P[m], P[(m + 1) % len(P)]
+        u, v, w = p - a, b - p, b - a
+        nu, nv, nw = np.linalg.norm(u), np.linalg.norm(v), np.linalg.norm(w)
+        if u @ v < -0.5 * nu * nv:
+            d = abs(u[0] * w[1] - u[1] * w[0]) / nw if nw > 1e-12 else nu
+            if d < tol / 4:
+                del P[m]
+                m = max(m - 1, 0)                        # the previous point has a new neighbour
+                continue
+        m += 1
+    return np.array(P)
 
 
 def _area(P):
