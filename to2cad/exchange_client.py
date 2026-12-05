@@ -3,7 +3,8 @@
 Usage (in the exchange folder, with SolidWorks running):
     python run_solidworks.py [NAME ...] [--again] [--close]
 
-NAME: parts in outbox/ (default: every part with a script and no log yet; --again: every part).
+NAME: parts in outbox/ (default: every part whose script is newer than its log, or has none; --again:
+every part).
 Each script NAME_solidworks.py builds its part in SolidWorks and saves it to outbox/NAME.SLDPRT; its
 output goes to outbox/NAME_solidworks.log. --close closes the part afterwards. Needs Python 3 and pywin32.
 """
@@ -38,8 +39,9 @@ def main():
         if not os.path.exists(script):
             print('%s: no SolidWorks script (see outbox/%s_result.txt)' % (name, name))
             continue
-        if os.path.exists(log) and not (a.names or a.again):
-            continue
+        if (os.path.exists(log) and os.path.getmtime(log) >= os.path.getmtime(script)
+                and not (a.names or a.again)):
+            continue                                 # run already, and the script has not changed since
         print('%s ...' % name, end=' ', flush=True)
         t0 = time.time()
         with open(log, 'w') as f:

@@ -14,21 +14,24 @@ FOLDER (a shared Dropbox folder, outside the repository) holds two folders of fi
     README.txt            instructions for the tester (written by the watcher)
     run_solidworks.py     the tester's runner, standard library and pywin32 only (written by the watcher)
 
-Each file has one writer, so the sync makes no conflicted copies. An STL is taken once its size and time
-have not changed for --settle seconds (a file still syncing is left alone). It is moved out of the inbox
-before the run, so a part that crashes the run is not taken again. Outbox files are written under a
-temporary name and renamed when complete, NAME_result.txt last. The run's files (STEP, CadQuery script,
-report, log) stay in out/exchange/NAME/ in the repository; the outbox gets the SolidWorks script and a short
-result (with --share-report, the report too). Results are appended to out/exchange/exchange.jsonl, the
-watcher's messages to out/exchange/watcher.log. One watcher runs at a time (out/exchange/watcher.lock).
+Each file has one writer, so the sync makes no conflicted copies. Inbox files stay where they are: a file
+is run when it is new or its content has changed (out/exchange/state.json records each file's size, time
+and SHA-1, written before the run, so a part that crashes the run is not taken again), and only once its
+size and time have not changed for --settle seconds (a file still syncing is left alone). A changed file
+keeps its name; its outputs are replaced. Outbox files are written under a temporary name and renamed when
+complete, NAME_result.txt last. The run's files (STEP, CadQuery script, report, log) stay in
+out/exchange/NAME/ in the repository; the outbox gets the SolidWorks script and a short result (with
+--share-report, the report too). Results are appended to out/exchange/exchange.jsonl, the watcher's
+messages to out/exchange/watcher.log. One watcher runs at a time (out/exchange/watcher.lock).
 """
-import argparse, glob, json, os, re, shutil, subprocess, sys, time
+import argparse, glob, hashlib, json, os, re, shutil, subprocess, sys, time
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 ARCHIVE = os.path.join(REPO, 'out', 'exchange')
 LOG = os.path.join(ARCHIVE, 'watcher.log')
 LOCK = os.path.join(ARCHIVE, 'watcher.lock')
 STOP = os.path.join(ARCHIVE, 'watcher.stop')
+STATE = os.path.join(ARCHIVE, 'state.json')
 UNITS = ('mm', 'cm', 'm', 'in')
 ENV = dict(os.environ, OPENBLAS_NUM_THREADS='1', OMP_NUM_THREADS='1', MKL_NUM_THREADS='1')
 
@@ -43,14 +46,17 @@ shared with the machine that runs to2cad; you only need SolidWorks, Python 3 and
    bracket.stl (mm), bracket__in.stl (inches), bracket__cm.stl, bracket__m.stl.
    Use one file per part, a solid part (not an assembly), and a name without spaces.
 
+   Leave the file in inbox\\. To try a changed part, save the new version under the same name:
+   it is run again and its results in outbox\\ are replaced.
+
 2. Wait until outbox\\NAME_result.txt appears (a few minutes, depending on the part and the sync).
    It says whether a model was built, how far it is from the STL, and whether there is a
    SolidWorks script (NAME_solidworks.py). "rejected" means to2cad could not rebuild the part
-   within its tolerance; that is a result too, so do not resubmit the same file.
+   within its tolerance; that is a result too.
 
 3. Start SolidWorks, then in a command prompt in this folder run
        python run_solidworks.py NAME
-   or, for every part that has a script and has not been run yet,
+   or, for every part whose script is new or has changed since it was last run,
        python run_solidworks.py
    The part is built in SolidWorks and saved to outbox\\NAME.SLDPRT; the script's output goes to
    outbox\\NAME_solidworks.log (both are picked up automatically, no need to send them).
@@ -84,13 +90,41 @@ def parse_name(fn):
     return name, units
 
 
-def free_name(name, outbox):
-    """name, or name_2, name_3, ... when the outbox or the archive has that part already."""
+def part_name(fn, state):
+    """(name, units) of the inbox file fn: the name it had before, or the one its file name gives, with _2,
+    _3, ... only when another inbox file has that name already (bracket.stl and bracket__in.stl)."""
+    base = os.path.basename(fn)
+    name, units = parse_name(fn)
+    if base in state:
+        return state[base]['name'], units
+    taken = {r['name'] for f, r in state.items() if f != base}
     k, cand = 1, name
-    while os.path.exists(os.path.join(outbox, cand + '_result.txt')) or os.path.exists(os.path.join(ARCHIVE, cand)):
+    while cand in taken:
         k += 1
         cand = '%s_%d' % (name, k)
-    return cand
+    return cand, units
+
+
+def load_state():
+    try:
+        return json.load(open(STATE))
+    except (OSError, ValueError):
+        return {}
+
+
+def save_state(state):
+    tmp = STATE + '.tmp'
+    with open(tmp, 'w') as f:
+        json.dump(state, f, indent=1)
+    os.replace(tmp, STATE)
+
+
+def sha1(fn):
+    h = hashlib.sha1()
+    with open(fn, 'rb') as f:
+        for b in iter(lambda: f.read(1 << 20), b''):
+            h.update(b)
+    return h.hexdigest()
 
 
 def summary(work, name):
@@ -141,15 +175,22 @@ def publish(outbox, fn, src=None, text=None):
     os.replace(tmp, os.path.join(outbox, fn))
 
 
-def process(fn, folder, timeout, share_report):
+def process(fn, folder, timeout, share_report, state, digest):
     outbox = os.path.join(folder, 'outbox')
-    name, units = parse_name(fn)
-    name = free_name(name, outbox)
+    name, units = part_name(fn, state)
+    st = os.stat(fn)
+    again = os.path.basename(fn) in state
+    state[os.path.basename(fn)] = dict(name=name, size=st.st_size, mtime=st.st_mtime, sha1=digest)
+    save_state(state)                          # before the run: a part that crashes the run is not taken again
     work = os.path.join(ARCHIVE, name)
+    shutil.rmtree(work, ignore_errors=True)    # an earlier run's files would be read as this one's
     os.makedirs(work)
     stl = os.path.join(work, name + '_input.stl')
-    shutil.move(fn, stl)                       # out of the inbox first: a crashing part is not taken again
-    log('%s: %s, units %s ...' % (name, os.path.basename(fn), units))
+    shutil.copyfile(fn, stl)
+    for old in (name + '_solidworks.py', name + '_report.txt'):    # the watcher's own files of an earlier run
+        if os.path.exists(os.path.join(outbox, old)):
+            os.remove(os.path.join(outbox, old))
+    log('%s: %s, units %s%s ...' % (name, os.path.basename(fn), units, ', changed, run again' if again else ''))
     t0 = time.time()
     cmd = [sys.executable, '-m', 'to2cad.cli', stl, '--name', name, '--units', units, '-o', work]
     with open(os.path.join(work, name + '.log'), 'w') as f:
@@ -274,21 +315,31 @@ def main():
     setup(folder)
     log('watching %s (process %d)' % (os.path.join(folder, 'inbox'), os.getpid()))
     last = {}
+    state = load_state()
     while True:
         now = time.time()
         for fn in sorted(glob.glob(os.path.join(folder, 'inbox', '*'))):
             if not fn.lower().endswith('.stl') or not os.path.isfile(fn):
                 continue
             st = os.stat(fn)
+            rec = state.get(os.path.basename(fn))
+            if rec and (rec['size'], rec['mtime']) == (st.st_size, st.st_mtime):
+                continue                           # run already, unchanged
             sig = (st.st_size, st.st_mtime)
             stable = last.get(fn) == sig or a.once or a.settle <= 0   # --once looks only once
             last[fn] = sig
-            if stable and now - st.st_mtime >= a.settle:
-                try:
-                    process(fn, folder, a.timeout, a.share_report)
-                except Exception as e:             # one bad file does not stop the watcher
-                    log('%s: watcher error %r' % (os.path.basename(fn), e))
-                last.pop(fn, None)
+            if not (stable and now - st.st_mtime >= a.settle):
+                continue
+            last.pop(fn, None)
+            try:
+                digest = sha1(fn)
+                if rec and rec['sha1'] == digest:  # same content with a new time (a sync touched it)
+                    rec['mtime'] = st.st_mtime
+                    save_state(state)
+                    continue
+                process(fn, folder, a.timeout, a.share_report, state, digest)
+            except Exception as e:                 # one bad file does not stop the watcher
+                log('%s: watcher error %r' % (os.path.basename(fn), e))
         if a.once:
             break
         if os.path.exists(STOP):
