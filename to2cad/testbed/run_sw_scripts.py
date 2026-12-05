@@ -17,7 +17,7 @@ a = ap.parse_args()
 
 # scripts to run, excluding this runner
 me = os.path.abspath(__file__)
-scripts = sorted((p for p in glob.glob(os.path.join(a.folder, '**', a.pattern), recursive=True)
+scripts = sorted((os.path.abspath(p) for p in glob.glob(os.path.join(a.folder, '**', a.pattern), recursive=True)
                   if os.path.abspath(p) != me), key=os.path.basename)
 
 if a.close:
