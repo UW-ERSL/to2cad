@@ -419,7 +419,8 @@ def split(mesh, opts, log=print):
                     break
             if shape is None:
                 continue
-            vol_err = abs(shape.Volume() / float(mesh.volume) - 1)
+            from to2cad.codegen.exact import volume_error
+            vol_err = volume_error(mesh, shape)
             if vol_err > 0.01:
                 continue
             kinds = ", ".join(k for _, k, _ in built)
@@ -586,7 +587,8 @@ def _rods_on_base1(mesh, opts, log, found, gap):
         for sg in model["segs"]:
             sg["spin"] = R.SPIN_ROD + 29.0 * (turn + 1)
     res = Result(shape=shape, mode="exact")
-    vol_err = abs(shape.Volume() / float(mesh.volume) - 1)
+    from to2cad.codegen.exact import volume_error
+    vol_err = volume_error(mesh, shape)
     res.extras = dict(hybrid=dict(rods=model, base=bres), tolerance=tol,
                       volume_error=vol_err, valid=shape.isValid(), passed=bool(vol_err < 0.01))
     log(f"  hybrid: base and {len(model['segs'])} rod(s) fused, volume error {100 * vol_err:.3f} % "

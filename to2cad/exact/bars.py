@@ -390,7 +390,8 @@ def reconstruct(mesh, tol, log=print):
         log(f"  bars: the STEP of the model reads back with another volume; sphere seams turned ({turn + 1})")
         for sp in model["spheres"]:
             sp["pole"], sp["seam"] = R._orient(sp["us"], turn + 1)
-    vol_err = abs(shape.Volume() / float(mesh.volume) - 1)
+    from to2cad.codegen.exact import volume_error
+    vol_err = volume_error(mesh, shape)
     if not shape.isValid() or vol_err > 0.01:           # not a bar frame: the later stages (prisms ...) are tried
         log(f"  bars: the model's volume differs from the STL's by {100 * vol_err:.1f} %; not a bar frame")
         return None

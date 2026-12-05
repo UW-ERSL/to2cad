@@ -255,7 +255,7 @@ def run(path, o: Options, log=None, mesh=None):
             if len(V) > 3000:
                 V = V[np.random.default_rng(0).choice(len(V), 3000, replace=False)]
             with stage("check"):
-                dd = _exact_distances(V, res.shape)
+                dd = _exact_distances(V, res.shape, verify=tol)
             if merged:
                 # the union of overlapping shells keeps faces where the shells meet inside the part: STL vertices on
                 # them lie inside the model, far from its surface, and are not counted against it
@@ -289,7 +289,7 @@ def run(path, o: Options, log=None, mesh=None):
                 import trimesh
                 with stage("check"):
                     Ps, ti = trimesh.sample.sample_surface_even(mesh, 20000, seed=0)
-                    ds = _exact_distances(Ps, res.shape)
+                    ds = _exact_distances(Ps, res.shape, verify=tol + 2.25 * np.abs(h[ti]))
                     inside = np.maximum(ds - 2.25 * np.abs(h[ti]), 0.0)
                     if merged and (inside > tol).any():           # points on faces where the shells meet
                         far = inside > tol

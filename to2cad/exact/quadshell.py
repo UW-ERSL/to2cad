@@ -339,7 +339,8 @@ def reconstruct(mesh, tol, log=print):
     if model is None:
         return None
     shape = build(model)
-    vol_err = abs(shape.Volume() / float(mesh.volume) - 1)
+    from to2cad.codegen.exact import volume_error
+    vol_err = volume_error(mesh, shape)
     if vol_err > 0.01:                            # not this kind of part (a dome on a plate): the next detectors'
         log(f"  ellipsoids: the model's volume is {100 * vol_err:.1f} % off; not used")
         return None

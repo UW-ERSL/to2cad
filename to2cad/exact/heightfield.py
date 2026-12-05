@@ -321,7 +321,8 @@ def reconstruct(mesh, tol, log=print):
         return None
     shape = build(model)
     res = Result(shape=shape, mode="exact")
-    vol_err = abs(shape.Volume() / float(mesh.volume) - 1)
+    from to2cad.codegen.exact import volume_error
+    vol_err = volume_error(mesh, shape)
     res.extras = dict(heightfield=model, tolerance=tol, volume_error=vol_err, valid=shape.isValid(),
                       passed=bool(shape.isValid() and vol_err < 0.01))
     return res

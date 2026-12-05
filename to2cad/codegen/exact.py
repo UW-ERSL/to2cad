@@ -94,7 +94,7 @@ def verify(script, ref_shape, tol, timeout=900):
     return True, f"verified: volume {100 * dv:.4f} %, max distance {dmax:.4f} mm"
 
 
-def _exact_distances(P, shape, closest=False):
+def _exact_distances(P, shape, closest=False, verify=None):
     """Distances (mm) of the points P to the faces of shape, exact; with closest=True also the closest points.
     For each point the faces are taken in order of the distance to their bounding box. On each, the foot of the
     point on the face's surface is found by Newton iteration (ShapeAnalysis_Surface.NextValueOfUV) from the nearest
@@ -102,7 +102,9 @@ def _exact_distances(P, shape, closest=False):
     farther than the grid point. A foot inside the face gives the distance to that face; when a foot falls
     outside its face or on its boundary, the point is measured with OCC's exact point-to-shape distance
     (BRepExtrema) to all faces. The same distances as BRepExtrema alone (to 1e-13 mm on domes, ellipsoids and
-    height fields), 15 to 35 times faster."""
+    height fields), 15 to 35 times faster. The foot is a local minimum: on a wavy B-spline face it can be a wrong
+    one (mass_006: 3.2 mm, against 0.08 mm by BRepExtrema), so distances above verify (mm; one value, or one per point) are measured again with
+    BRepExtrema and the smaller kept."""
     from OCP.BRepExtrema import BRepExtrema_DistShapeShape
     from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeVertex
     from OCP.BRep import BRep_Tool
@@ -158,10 +160,29 @@ def _exact_distances(P, shape, closest=False):
             dd = BRepExtrema_DistShapeShape(BRepBuilderAPI_MakeVertex(g).Vertex(), comp)
             best = dd.Value() if dd.IsDone() else np.inf
             q = dd.PointOnShape2(1) if dd.IsDone() else None
+        if ok and verify is not None and best > (verify if np.ndim(verify) == 0 else verify[k]):
+            dd = BRepExtrema_DistShapeShape(BRepBuilderAPI_MakeVertex(g).Vertex(), comp)
+            if dd.IsDone() and dd.Value() < best:
+                best, q = dd.Value(), dd.PointOnShape2(1)
         out[k] = best
         if closest and q is not None:
             Q[k] = (q.X(), q.Y(), q.Z())
     return (out, Q) if closest else out
+
+
+def volume_error(mesh, shape, limit=0.01):
+    """Relative difference of the model's volume from the STL's. When the raw STL volume differs by more than
+    limit, the STL's volume with each triangle's chord error added (surface_volume) is used: a coarse STL of a
+    curved part holds less (shell_003: 1760 triangles, chord error to 0.56 mm, 1.4 % less than its two exact
+    ellipsoids)."""
+    v = float(shape.Volume())
+    e = abs(v / float(mesh.volume) - 1)
+    if e > limit and len(mesh.faces) <= 600000:
+        try:
+            e = min(e, abs(v / float(surface_volume(mesh, shape)[0]) - 1))
+        except Exception:
+            pass
+    return e
 
 
 def surface_volume(mesh, shape, offsets=False):

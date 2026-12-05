@@ -84,6 +84,8 @@ def _exact_points(G, UV, tol, near=None):
     P, sp = UV[near], best_s[near]
     o = np.argsort(sp, kind="stable")
     P = P[o]
+    if len(P) == 0:                  # no vertex near the section (a coarse STL: sandwich_082, 48 triangles)
+        return P
     keep = [0]                       # one point per vertex ring (a ring's vertices agree to
     for m in range(1, len(P)):       # rounding, and would jitter the order)
         if np.linalg.norm(P[m] - P[keep[-1]]) > 0.05 * tol:

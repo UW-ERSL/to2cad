@@ -149,6 +149,9 @@ def fit_members(mesh, tol, log=print):
         hits = vt.query_ball_point(P, 0.5 * np.sqrt(mesh.area / N_SAMPLES) + tol)
         near = np.unique(np.fromiter((j for h in hits for j in h), int))
         X = V[near]
+        if len(X) < 30:                         # a curved patch with few vertices (a dome on a plate)
+            log("  ellipses: a member has too few vertices")
+            return None
         e1, e2 = _frame(u)
         q = P.mean(0)
         el = _ellipse2d(np.c_[(P - q) @ e1, (P - q) @ e2])
@@ -175,7 +178,8 @@ def fit_members(mesh, tol, log=print):
                 best = f
                 break
         if best is None:
-            log(f"  ellipses: a member fits its vertices to {f[-1]:.4f} mm only (tol {tol:.4f})")
+            log(f"  ellipses: a member fits {len(Xk)} of its {len(X)} vertices to {f[-1]:.4f} mm (tol {tol:.4f}); "
+                "not an elliptical member")
             return None
         q, u, x, a, b, ka, kb, err = best
         if abs(ka) * 1e3 < tol and abs(kb) * 1e3 < tol:

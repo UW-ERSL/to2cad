@@ -652,7 +652,8 @@ def reconstruct(mesh, tol, log=print):
         for sg in model["segs"]:
             sg["spin"] = SPIN_ROD + 29.0 * (turn + 1)
     res = Result(shape=shape, mode="exact")
-    vol_err = abs(shape.Volume() / float(mesh.volume) - 1)
+    from to2cad.codegen.exact import volume_error
+    vol_err = volume_error(mesh, shape)
     res.extras = dict(rods=model, tolerance=tol, volume_error=vol_err, valid=shape.isValid(),
                       passed=bool(shape.isValid() and vol_err < 0.01))
     return res
