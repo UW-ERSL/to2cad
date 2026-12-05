@@ -165,7 +165,14 @@ def step_readback(shape):
     q0, q1 = float(shape.Volume()), float(back.Volume())
     v0, v1 = (q0, q1) if abs(q1 - q0) <= 1e-9 * max(abs(q0), 1.0) else (mass_props(shape)[0], mass_props(back)[0])
     if abs(v1 - v0) > 1e-6 * abs(v0):
-        return f"the STEP file reads back with volume {v1:.2f} mm^3, not {v0:.2f}"
+        # the integrals of the shape in memory can be the wrong ones: on idler_riser (an arrangement model) its
+        # three integrals gave 24443.21 mm^3 and its fine tessellation 24448.83; the STEP file read back gave
+        # 24448.20 and 24448.84. Fine tessellations of both that agree to 1e-5 show the same solid
+        bb = shape.BoundingBox()
+        t = 1e-4 * max(bb.DiagonalLength, 1.0)
+        m0, m1 = shape_to_mesh(shape, tolerance=t, angular=0.05), shape_to_mesh(back, tolerance=t, angular=0.05)
+        if not abs(m1.volume - m0.volume) <= 1e-5 * abs(m0.volume):
+            return f"the STEP file reads back with volume {v1:.2f} mm^3, not {v0:.2f}"
     if shape.isValid() and not back.isValid():
         return "the STEP file reads back as an invalid solid"
     return ""
