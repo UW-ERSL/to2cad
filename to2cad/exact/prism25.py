@@ -638,6 +638,7 @@ def fit_chain(Q, tol):
     M = len(Q) - 1
     span = float(np.ptp(Q, axis=0).max())
     corner = _corners(Q, tol) if _RULES['arc3'] else np.zeros(len(Q), bool)
+    tess = _tessellated_arcs(Q, tol) if _TESS[0] else []
     pieces, i = [], 0
     while i < M:
         jl = i + 1                                     # longest line from i
@@ -665,7 +666,8 @@ def fit_chain(Q, tol):
             sw = _sweep(Q[i:j + 1], cc)
             if sw is None or abs(sw) > 1.9 * np.pi:
                 break
-            if _RULES['arc3'] and _max_sag(Q[i:j + 1], cc, rr) > tol:
+            if _RULES['arc3'] and _max_sag(Q[i:j + 1], cc, rr) > tol and not any(
+                    s_ <= i and j <= e_ for s_, e_ in tess):
                 break                                  # a facet of a tessellated arc sags less than tol: with a
                 # larger sag the points are corners of a polygon (three or four of them fit a circle within tol)
             ja, arc = j, dict(c=cc, r=rr)
@@ -695,6 +697,46 @@ def fit_chain(Q, tol):
             cc, rr, _ = _circle_fit(Qm)
             p[3] = dict(c=cc, r=rr)
     return [tuple(p) for p in merged]
+
+
+_TESS = [False]      # fit_chain accepts coarsely tessellated tangent arcs: set while the prism's section
+                     # outlines are fitted (revolve profiles keep the sag rule: a dome profile failed)
+
+
+def _tessellated_arcs(Q, tol, max_step=30.0):
+    """Point ranges (s, e) of the open chain Q that are a coarsely tessellated arc tangent to its
+    neighbours: three or more chords of one length (1 %) turning by one step (0.5 degrees, at most
+    max_step), entered and left with a turn of half a step from the chords before and after (a
+    tangent line meets the arc at a vertex), or at an end of the chain. A designed polygon turns by
+    its full step at every vertex. Its chord sag may exceed tol (r 25.4 mm in 15 degree facets:
+    0.22 mm), which the sag rule of fit_chain would read as polygon corners."""
+    d = np.diff(Q, axis=0)
+    L = np.linalg.norm(d, axis=1)
+    if len(L) < 3:
+        return []
+    ang = np.arctan2(d[:, 1], d[:, 0])
+    turn = np.degrees((np.diff(ang) + np.pi) % (2 * np.pi) - np.pi)   # turn[k]: chord k -> k + 1
+    out, k = [], 0
+    while k < len(L) - 2:
+        st = turn[k]
+        if not 1.0 <= abs(st) <= max_step or L[k] < tol:
+            k += 1
+            continue
+        e = k + 1                                       # chords k .. e in the run
+        while e + 1 < len(L) and abs(turn[e] - st) < 0.5 and abs(L[e + 1] - L[k]) < 0.01 * L[k] \
+                and abs(L[e] - L[k]) < 0.01 * L[k]:
+            e += 1
+        if abs(L[e] - L[k]) >= 0.01 * L[k]:
+            e -= 1
+        if e - k + 1 >= 3:
+            ok_in = k == 0 or abs(turn[k - 1] - st / 2) < 0.5
+            ok_out = e == len(L) - 1 or abs(turn[e] - st / 2) < 0.5
+            if ok_in and ok_out and not (k == 0 and e == len(L) - 1):
+                out.append((k, e + 1))                  # points k .. e + 1
+                k = e + 1
+                continue
+        k += 1
+    return out
 
 
 def _corners(Q, tol):
@@ -1813,23 +1855,27 @@ def _reconstruct_body_(mesh, tol, log=print, snap=True, axis=None):
     tracks.sort(key=lambda t: (t["order"], t["op"] == "cut"))
     if not tracks or tracks[0]["op"] != "add":
         return None
-    loops = [build_loop(t["P"], tol) for t in tracks]
-    tracks, loops = _split_circle_tracks(tracks, loops, tol, log)
-    loops = [_refit_circle(L, t, mesh, k, tol) for L, t in zip(loops, tracks)]
-    # section points are exact mesh vertices: a fit that cuts corners by more than tol / 2 has
-    # absorbed small fillets into lines; refit finer and keep that if it is close and not much
-    # longer
-    from to2cad.mesh.snap2d import _dist_to_loop
-    for m, L in enumerate(loops):
-        if L.pattern is not None or len(L.edges) == 1:
-            continue
-        P = tracks[m]["P"]
-        if _dist_to_loop(P, L.edges) <= tol / 2:
-            continue
-        Lf = build_loop(P, tol / 4)
-        if len(Lf.edges) <= 1.75 * len(L.edges) and _dist_to_loop(P, Lf.edges) <= tol / 4:
-            log(f"  loop {m + 1}: refitted at tol/4 ({len(L.edges)} -> {len(Lf.edges)} edges)")
-            loops[m] = Lf
+    _TESS[0] = True
+    try:
+        loops = [build_loop(t["P"], tol) for t in tracks]
+        tracks, loops = _split_circle_tracks(tracks, loops, tol, log)
+        loops = [_refit_circle(L, t, mesh, k, tol) for L, t in zip(loops, tracks)]
+        # section points are exact mesh vertices: a fit that cuts corners by more than tol / 2 has
+        # absorbed small fillets into lines; refit finer and keep that if it is close and not much
+        # longer
+        from to2cad.mesh.snap2d import _dist_to_loop
+        for m, L in enumerate(loops):
+            if L.pattern is not None or len(L.edges) == 1:
+                continue
+            P = tracks[m]["P"]
+            if _dist_to_loop(P, L.edges) <= tol / 2:
+                continue
+            Lf = build_loop(P, tol / 4)
+            if len(Lf.edges) <= 1.75 * len(L.edges) and _dist_to_loop(P, Lf.edges) <= tol / 4:
+                log(f"  loop {m + 1}: refitted at tol/4 ({len(L.edges)} -> {len(Lf.edges)} edges)")
+                loops[m] = Lf
+    finally:
+        _TESS[0] = False
     loops = [absorb_chords(L, tol) for L in loops]
     loops = consolidate(loops, tol, [t["P"] for t in tracks])
     if snap:

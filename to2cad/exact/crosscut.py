@@ -59,7 +59,13 @@ def shadow(sections, tol):
         t = shapely.line_locate_point(ring, shapely.points(Q))
         o = np.argsort(t, kind="stable")
         Q, t = Q[o], t[o]
-        keep = np.r_[True, np.diff(t) > 1e-9]
+        # points of two sections within tol / 4 of each other along the ring are one point (a tilted facet
+        # crossed just above and just below: a fillet spanning the slab)
+        keep, last = [], -np.inf
+        for m_, tt in enumerate(t):
+            if tt - last > 1e-9 and (not keep or np.linalg.norm(Q[m_] - Q[keep[-1]]) > 0.25 * tol):
+                keep.append(m_)
+                last = tt
         out.append((Q[keep], R))
     return out
 
