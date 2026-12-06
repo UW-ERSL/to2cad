@@ -824,7 +824,11 @@ class Extension:
         if frame and L and len(L) == len(solid_feats):    # every solid feature in the ledger (no nodes, fillets)
             v, mom = L[-1]["v"], L[-1]["mom"]
             return MassProperty(v / K ** 3, tuple(x / v / K for x in mom))
-        if frame or any(f.geomType() == "BSPLINE" for f in b.Faces()):
+        if any(f.kind == "Scale" for f in self.model.features):
+            # a scaled body (ellipsoids: B-spline faces): OCC's adaptive integration to 1e-9 (the default
+            # integration put an ellipsoid shell's centre of mass 0.02 mm off)
+            v, c = _gprops(b)
+        elif frame or any(f.geomType() == "BSPLINE" for f in b.Faces()):
             # lofted members, or a 3D frame (swframe: a 3D skeleton sketch, then many spheres and cones):
             # CadQuery's integration, as the reference; to2cad's fine-tessellation check does not finish on
             # lofted faces and runs out of memory on a frame
@@ -838,9 +842,9 @@ class Extension:
     def DeleteSelection2(self, opt):
         f = self.model.selected
         assert f is self.model.features[-1] and f.kind in ("Extrusion", "ProfileFeature", "MoveCopyBody", "Revolve",
-                                                           "Fillet", "Loft", "RefPlane")
+                                                           "Fillet", "Loft", "RefPlane", "Scale")
         self.model.features.pop()
-        if f.kind in ("Extrusion", "MoveCopyBody", "Revolve", "Fillet", "Loft"):
+        if f.kind in ("Extrusion", "MoveCopyBody", "Revolve", "Fillet", "Loft", "Scale"):
             self.model.body = f.data["before"]
         L = getattr(self.model, "ledger", None)
         if L and L[-1]["feature"] is f:
@@ -921,6 +925,16 @@ def _sphere_fuse(body, sph, es, lines=()):
     return best[1]
 
 
+def _gprops(s, eps=1e-9):
+    """Volume (mm^3) and centre of mass (mm) by OCC's adaptive integration to the relative error eps."""
+    from OCP.GProp import GProp_GProps
+    from OCP.BRepGProp import BRepGProp
+    g = GProp_GProps()
+    BRepGProp.VolumeProperties_s(s.wrapped, g, eps, True)
+    c = g.CentreOfMass()
+    return g.Mass(), (c.X(), c.Y(), c.Z())
+
+
 def _sphere(es, a, b):
     """A semicircle closed by its diameter, revolved a full turn about that diameter: the sphere, built with a
     generic axis (frame3d's nodes). OCC's Booleans of a revolved sphere (poles on the revolve axis) with a member
@@ -938,6 +952,9 @@ def _sphere(es, a, b):
     if not (on_axis(c) and on_axis(p) and on_axis(q) and abs((p - q).Length - 2 * r) < 1e-6
             and abs(arc.Length() - math.pi * r) < 1e-6):
         return None
+    # a centre coordinate within 1e-9 mm of 0 is 0 (the arc's centre from its three points came out 3.6e-15
+    # off the origin, and a sphere so placed and scaled twice by a Scale feature became an invalid solid)
+    c = cq.Vector(*(0.0 if abs(x) < 1e-9 else x for x in c.toTuple()))
     return cq.Solid.makeSphere(r, c, cq.Vector(*SPHERE_AXIS), angleDegrees1=-90, angleDegrees2=90)
 
 
@@ -1562,6 +1579,26 @@ class FeatureManager:
         f = Feature(m, "MoveCopyBody", dict(before=before))
         m.features.append(f)
         return f
+
+    def InsertScale(self, stype, uniform, x, y, z):
+        """Scale feature of the body: about the origin (stype 1, swScaleAboutOrigin) or its centroid (0); one
+        factor (uniform) or one per axis. The body becomes B-spline surfaces, as OCC's general transform makes."""
+        m = self.model
+        if m.body is None or stype not in (0, 1):
+            return None
+        f = (x, x, x) if uniform else (x, y, z)
+        if min(f) <= 0:
+            return None
+        S = cq.Matrix([[f[0], 0, 0, 0], [0, f[1], 0, 0], [0, 0, f[2], 0]])
+        before = m.body
+        if stype == 0:
+            c = m.body.Center()
+            m.body = m.body.translate(-c).transformGeometry(S).translate(c)
+        else:
+            m.body = m.body.transformGeometry(S)
+        feat = Feature(m, "Scale", dict(before=before))
+        m.features.append(feat)
+        return feat
 
     def _edge_feature(self, make):
         m = self.model
