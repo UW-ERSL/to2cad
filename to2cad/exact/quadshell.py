@@ -224,10 +224,18 @@ def detect(mesh, tol, log=print, cut=None):
         if not on:
             return None
         face_of[f] = on[0]
-    # most of the surface on the ellipsoids, and few planes, each of some size: otherwise another kind of part
-    # (an extrusion whose one curved patch fits an ellipsoid)
+    # most of the surface on the ellipsoids, and few planes, each of some size or bounded by the ellipsoids and the
+    # other planes (every vertex on one of them: where a box face clips a thin shell, its cut is small); otherwise
+    # another kind of part (an extrusion whose one curved patch fits an ellipsoid)
+    def bounded(q):
+        vs = np.unique(FF[np.asarray(q[2])])
+        on = near[:, vs].any(0)
+        for p in planes:
+            if p is not q:
+                on |= np.abs(V[vs] @ p[0] - p[1]) < FLAT * size * 10
+        return bool(on.all())
     if AF[face_of >= 0].sum() < 0.5 * total or len(planes) > 12 or \
-            any(AF[p[2]].sum() < 1e-3 * total for p in planes):
+            any(AF[p[2]].sum() < 1e-3 * total and not bounded(p) for p in planes):
         return None
     model_e = []
     for k, (m, U, r) in enumerate(E):
