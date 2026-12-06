@@ -249,6 +249,8 @@ def _dist_to_loop(P, edges):
             dist = np.linalg.norm(P - (a + t[:, None] * d), axis=1)
         elif e[0] == "arc":
             c, r = _circle3(*e[1:])
+            if c is None:                                   # three points on a line (a snapped arc whose ends met
+                return np.inf                               # its middle): not a loop, so not a snap
             a0 = np.arctan2(*(np.asarray(e[1]) - c)[::-1])
             am = np.arctan2(*(np.asarray(e[2]) - c)[::-1])
             a1 = np.arctan2(*(np.asarray(e[3]) - c)[::-1])
