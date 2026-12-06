@@ -4,10 +4,16 @@ Input: the manifest written by to2cad.testbed.abc_manifest (ROOT/abc_manifest.cs
 unique in-scope models (scope `in`, no dup_of, at most --max-triangles triangles), stratified by the number of
 STEP faces into four bins (1-10, 11-30, 31-100, over 100): each bin is shuffled with --seed and its first
 --per-bin ids are taken, so a larger --per-bin with the same seed contains the smaller sample.
+With --cadfit N the sample follows CADFit (Nehme et al., ICML 2026, Sec. 4.2) instead: in each of its splits by
+STEP face count (1-15, 16-150, 151-1500), N models uniform over face count: a face count is drawn uniformly from the
+split, and the unused model with the nearest face count is taken (ties at random). The draws are sequential with
+--seed, so a larger N with the same seed contains the smaller sample. The pool is the same as above (in scope,
+unique, at most --max-triangles triangles).
 
 For each model, in its own process with a time limit: to2cad (exact mode; ABC files are in metres, --units m)
 reads the STL and writes into OUT/<id>/: <id>.step, <id>.stl, <id>_cadquery.py, <id>_solidworks.py,
-<id>_report.txt, <id>.log. The rebuilt STEP is compared with the ABC STEP as in run_to2cad: volume and area
+<id>_report.txt, <id>.log; a rejected solid is written as <id>_rejected.step only (to2cad --rejected-step), for
+scoring under CADFit's convention (to2cad.testbed.cadfit_compare). The rebuilt STEP is compared with the ABC STEP as in run_to2cad: volume and area
 relative, bounding box and centre of mass relative to the diagonal; the error is the largest of the four.
 Before that, the ABC STL is checked against the ABC STEP: a model whose two files differ in volume by more
 than 1 % is `mismatch` (the dataset's STL and STEP are not the same part) and left out of the statistics.
@@ -21,6 +27,7 @@ bin and by surface mix (planar; planar and cylindrical; with cones, tori or sphe
 Usage (from the repository root):
     python -m to2cad.testbed.run_abc ROOT [--per-bin N] [--seed S] [--jobs N] [--timeout S] [--mem-gb G] [--ids ID ...]
                                           [--retry failed rejected] [--redo] [--report] [--no-sw] [--out OUT]
+                                          [--cadfit N]
 Default OUT: ROOT/out
 """
 import argparse, csv, json, os, random, re, subprocess, sys, time
@@ -78,6 +85,26 @@ def sample(rows, per_bin, seed, max_tri):
     return out
 
 
+CADFIT_SPLITS = [(1, 15), (16, 150), (151, 1500)]
+
+
+def sample_cadfit(rows, per_split, seed, max_tri):
+    """CADFit's sampler (see the module note): per split, per_split models uniform over face count."""
+    out = []
+    for lo, hi in CADFIT_SPLITS:
+        pool = sorted((m for m in rows if m['scope'] == 'in' and not m['dup_of'] and lo <= int(m['faces']) <= hi
+                       and int(m['triangles'] or 0) <= max_tri), key=lambda m: m['id'])
+        rng = random.Random('%d-%d' % (seed, lo))
+        for _ in range(min(per_split, len(pool))):
+            f = rng.randint(lo, hi)
+            d = min(abs(int(m['faces']) - f) for m in pool)
+            near = [m for m in pool if abs(int(m['faces']) - f) == d]
+            pick = near[rng.randrange(len(near))]
+            pool.remove(pick)
+            out.append(pick)
+    return out
+
+
 def run_limited(cmd, log, timeout, mem_bytes):
     """Run cmd; stop it (with its children) at the time limit or when its memory (resident, children included)
     exceeds mem_bytes. Returns the return code, 'timeout' or 'memory'. An OCC clean worker child
@@ -117,7 +144,7 @@ def one(job):
         if f.startswith(mid):
             os.remove(os.path.join(res, f))
     cmd = [sys.executable, '-m', 'to2cad.cli', m['stl'], '--units', 'm', '--mode', 'exact', '--name', mid,
-           '-o', res, '--time-limit', str(max(timeout - LIMIT_MARGIN, timeout / 2))] + flags
+           '-o', res, '--time-limit', str(max(timeout - LIMIT_MARGIN, timeout / 2)), '--rejected-step'] + flags
     t0 = time.time()
     with open(os.path.join(res, mid + '.log'), 'w') as f:
         out['rc'] = run_limited(cmd, f, timeout, mem_bytes)
@@ -194,6 +221,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('root')
     ap.add_argument('--per-bin', type=int, default=25)
+    ap.add_argument('--cadfit', type=int, metavar='N', help="CADFit's sampler: N models per split (see the note)")
     ap.add_argument('--seed', type=int, default=0)
     ap.add_argument('--max-triangles', type=int, default=500000)
     ap.add_argument('--ids', nargs='*', help='run these ids (from the manifest) in place of the sample')
@@ -233,7 +261,8 @@ def main():
     if a.ids:
         todo = [by_id[i.zfill(8)] for i in a.ids]
     else:
-        todo = sample(manifest, a.per_bin, a.seed, a.max_triangles)
+        todo = (sample_cadfit(manifest, a.cadfit, a.seed, a.max_triangles) if a.cadfit else
+                sample(manifest, a.per_bin, a.seed, a.max_triangles))
     done = {r['id'] for r in rows}
     flags = ['--no-solidworks'] if a.no_sw else []
     import psutil

@@ -4,7 +4,8 @@ Three steps (from the repository root; ROOT is the ABC folder with abc_manifest.
     python -m to2cad.testbed.cadfit_compare ROOT --prepare            copy the run's STL files to ROOT/cadfit/in
     (in CADFit's environment, from its folder)
     python run_pipeline.py ROOT/cadfit/in --output-folder ROOT/cadfit/runs [--fillet-chamfer]
-    python -m to2cad.testbed.cadfit_compare ROOT [--ids ID ...]       score both, ROOT/cadfit/compare.jsonl and report
+    python -m to2cad.testbed.cadfit_compare ROOT [--ids ID ...] [--out OUT]
+                                                                      score both, ROOT/cadfit/compare.jsonl and report
     (without step 2, to2cad alone against CADFit's published values)
 
 CADFit works on the mesh scaled into [-1, 1]^3 (its normalize_mesh: centre of the box to the origin, largest extent
@@ -20,9 +21,20 @@ Each model is scored against the ABC STEP (the true CAD), B-rep against B-rep:
     volume     relative volume difference
 cd_cf      CADFit's Chamfer distance (Sec. 4.3, App. B.2): mean of the two mean surface distances, with the
                truth scaled into [-1, 1]^3
-A model with no output scores iou 0 and counts as not built. The report adds CADFit's published ABC values. Distances: points of a fine tessellation of each solid
+Two conventions are reported for to2cad:
+    accepted   to2cad's own: only a result its acceptance check passed counts; a rejected or failed model scores
+               iou 0; no alignment
+    CADFit     CADFit's (Sec. 4.2-4.3, App. B.1): every model that gave a solid is scored with it, including a
+               rejected one (<id>_rejected.step, written by run_abc through to2cad --rejected-step); a model with
+               no solid counts in the invalid ratio IR and scores iou 0; before scoring, the solid is aligned to
+               the truth by a similarity transform (rotation, translation, isotropic scale) that minimizes the
+               symmetric Chamfer distance (Powell, started at the identity; see align)
+The report adds CADFit's published ABC values. Distances: points of a fine tessellation of each solid
 (they lie on its exact surface), area-weighted, measured to a finer tessellation of the other, and the farthest
 measured again to its exact faces.
+
+OUT (default ROOT/out) is run_abc's output folder: OUT/abc_results.jsonl and OUT/<id>/. The results go to
+ROOT/cadfit/compare.jsonl and compare_report.txt, or with --out to compare_<name of OUT>.jsonl and _report.txt.
 """
 import argparse, csv, json, os, re, shutil, subprocess, sys, tempfile
 import numpy as np
@@ -30,17 +42,20 @@ import numpy as np
 SPLITS = [(1, 15, 'Easy 1-15'), (16, 150, 'Medium 16-150'), (151, 1500, 'Hard 151-1500')]   # CADFit, Sec. 4.2
 LEVELS = (1e-3, 1e-2)          # hd thresholds (fraction of the diagonal) reported as pass rates
 N_POINTS = 4000
+N_ALIGN = 2000                 # points per surface for the alignment fit
+ALIGN_HD = 1e-4                # a solid within this hd (of the diagonal) is not aligned: its Chamfer distance is
+                               # below hd, so no transform can lower it by a measurable amount
 
 
 def manifest(root):
     return {r['id']: r for r in csv.DictReader(open(os.path.join(root, 'abc_manifest.csv')))}
 
 
-def sample_ids(root):
+def sample_ids(root, out=None):
     """The models of the ABC run (abc_results.jsonl), without the STL/STEP mismatches and, as in CADFit's splits,
     without models of more than 1500 faces."""
     out = []
-    for l in open(os.path.join(root, 'out', 'abc_results.jsonl')):
+    for l in open(os.path.join(out or os.path.join(root, 'out'), 'abc_results.jsonl')):
         r = json.loads(l)
         if not (r.get('abc_mismatch') and r['abc_mismatch'] > 0.01) and r['faces'] <= SPLITS[-1][1]:
             out.append(r['id'])
@@ -206,6 +221,91 @@ def distances(own, other, tol, n=N_POINTS, seed=0):
     return dt
 
 
+class _Surface:
+    """Distances from points to a triangle mesh, the locator built once (VTK; else trimesh)."""
+    def __init__(self, mesh):
+        self.mesh = mesh
+        try:
+            import vtk
+            from vtk.util.numpy_support import numpy_to_vtk, numpy_to_vtkIdTypeArray
+            F = np.asarray(mesh.faces, np.int64)
+            vp = vtk.vtkPoints()
+            vp.SetData(numpy_to_vtk(np.ascontiguousarray(mesh.vertices, float), deep=True))
+            cells = vtk.vtkCellArray()
+            cells.SetData(numpy_to_vtkIdTypeArray(np.arange(0, 3 * len(F) + 1, 3, dtype=np.int64), deep=True),
+                          numpy_to_vtkIdTypeArray(np.ascontiguousarray(F.ravel()), deep=True))
+            self.pd = vtk.vtkPolyData()
+            self.pd.SetPoints(vp)
+            self.pd.SetPolys(cells)
+            self.loc = vtk.vtkStaticCellLocator()
+            self.loc.SetDataSet(self.pd)
+            self.loc.BuildLocator()
+            self.vtk = vtk
+        except ImportError:
+            self.loc = None
+
+    def dist(self, pts):
+        if self.loc is None:
+            from to2cad.core import closest_distance
+            return closest_distance(self.mesh, pts)
+        v = self.vtk
+        c, cid, sid, d2 = [0.0, 0.0, 0.0], v.reference(0), v.reference(0), v.reference(0.0)
+        out = np.empty(len(pts))
+        for i, p in enumerate(np.asarray(pts, float).tolist()):
+            self.loc.FindClosestPoint(p, c, cid, sid, d2)
+            out[i] = float(d2)
+        return np.sqrt(out)
+
+
+def _points(mesh, n, seed=0):
+    w = np.zeros(len(mesh.vertices))
+    np.add.at(w, mesh.faces.ravel(), np.repeat(mesh.area_faces / 3.0, 3))
+    rng = np.random.default_rng(seed)
+    return mesh.vertices[rng.choice(len(w), size=min(n, len(w)), replace=False, p=w / w.sum())]
+
+
+def align(truth, model):
+    """CADFit's alignment (App. B.1): the similarity x -> k R (x - c) + c + t / s that minimizes the symmetric
+    Chamfer distance (mean of the two mean point-to-surface distances) of the model to the truth, both scaled by the
+    truth's [-1, 1]^3 normalization (centre c, factor s). Powell from the identity (rotation vector, translation,
+    log scale), so the fitted distance is never above the unaligned one. Point-to-surface distances (points of one
+    solid's tessellation to the other's), not point-to-point, so the fit is not driven by the spacing of samples.
+    Returns (the aligned solid or None when the fit does not lower the distance by 1 %, a dict of the fit)."""
+    import cadquery as cq
+    from scipy.optimize import minimize
+    from scipy.spatial.transform import Rotation
+    from to2cad.core import shape_to_mesh
+    bb = truth.BoundingBox()
+    c = np.array([(bb.xmin + bb.xmax) / 2, (bb.ymin + bb.ymax) / 2, (bb.zmin + bb.zmax) / 2])
+    s = 2.0 / max(bb.xlen, bb.ylen, bb.zlen)
+    tol = 1e-4 * float(np.sqrt(bb.xlen ** 2 + bb.ylen ** 2 + bb.zlen ** 2))
+    mt, mm = shape_to_mesh(truth, tolerance=0.25 * tol), shape_to_mesh(model, tolerance=0.25 * tol)
+    T, M = s * (_points(mt, N_ALIGN) - c), s * (_points(mm, N_ALIGN, seed=1) - c)
+    mt.vertices, mm.vertices = s * (mt.vertices - c), s * (mm.vertices - c)
+    St, Sm = _Surface(mt), _Surface(mm)
+
+    def cd(x):
+        R, t, k = Rotation.from_rotvec(x[:3]).as_matrix(), x[3:6], np.exp(x[6])
+        d1 = St.dist(k * M @ R.T + t)                       # model points, moved, to the truth
+        d2 = k * Sm.dist((T - t) @ R / k)                   # truth points to the moved model (by the inverse)
+        return 0.5 * (d1.mean() + d2.mean())
+    x0 = np.zeros(7)
+    f0 = cd(x0)
+    r = minimize(cd, x0, method='Powell', options=dict(direc=0.02 * np.eye(7), xtol=1e-7, ftol=1e-9, maxfev=3000))
+    x, f = (r.x, float(r.fun)) if r.fun < f0 else (x0, f0)
+    rv = x[:3]
+    fit = dict(cd_before=float(f0), cd_after=f, scale=float(np.exp(x[6])),
+               angle_deg=float(np.degrees(np.linalg.norm(rv))), shift=float(np.linalg.norm(x[3:6]) / 2),
+               evaluations=int(r.nfev))
+    if not f < 0.99 * f0:
+        return None, fit
+    out = model.translate(cq.Vector(*(-c)))
+    if np.linalg.norm(rv) > 0:
+        out = out.rotate(cq.Vector(0, 0, 0), cq.Vector(*(rv / np.linalg.norm(rv))), float(np.degrees(np.linalg.norm(rv))))
+    out = out.scale(float(np.exp(x[6]))).translate(cq.Vector(*(c + x[3:6] / s)))
+    return out, fit
+
+
 def score(truth, model):
     bb = truth.BoundingBox()
     diag = float(np.sqrt(bb.xlen ** 2 + bb.ylen ** 2 + bb.zlen ** 2))
@@ -219,26 +319,44 @@ def score(truth, model):
                 volume=abs(vm - vt) / vt)
 
 
-def one(root, mid, m, runs):
+def scored(truth, fn):
+    """Score of the solid in fn, unaligned and (CADFit's convention) aligned."""
+    model = load(fn)
+    out = score(truth, model)
+    if out['hd'] <= ALIGN_HD:
+        out['aligned'] = dict(out, fit='not needed (hd <= %g)' % ALIGN_HD)
+        return out
+    moved, fit = align(truth, model)
+    out['aligned'] = dict(score(truth, moved) if moved is not None else out, fit=fit, moved=moved is not None)
+    return out
+
+
+def one(root, mid, m, runs, od):
+    from to2cad.testbed.run_to2cad import verdict
     out = dict(id=mid, faces=int(m['faces']))
     truth = load(m['step'])
-    t2c = os.path.join(root, 'out', mid, mid + '.step')
-    for name, fn in (('to2cad', t2c if mid in runs and os.path.exists(t2c) else None),
-                     ('cadfit', cadfit_step(root, mid, m['stl']))):
+    r = runs.get(mid, {})
+    out['to2cad_status'] = verdict(r) if r else 'not run'
+    t2c = os.path.join(od, mid, mid + '.step')
+    rej = os.path.join(od, mid, mid + '_rejected.step')
+    t2c = (t2c if out['to2cad_status'] == 'built' and os.path.exists(t2c) else
+           rej if out['to2cad_status'] == 'rejected' and os.path.exists(rej) else None)
+    out['to2cad_solid'] = None if t2c is None else 'built' if t2c.endswith(mid + '.step') else 'rejected'
+    for name, fn in (('to2cad', t2c), ('cadfit', cadfit_step(root, mid, m['stl']))):
         if fn is None:
             out[name] = None
             continue
         try:
-            out[name] = score(truth, load(fn))
+            out[name] = scored(truth, fn)
         except Exception as e:                   # noqa: BLE001: a model that cannot be scored counts as missing
             out[name] = dict(error=str(e)[:200])
     jf = os.path.join(root, 'cadfit', 'runs', mid, 'final_iou.json')
     if os.path.exists(jf):
         j = json.load(open(jf))
         out['cadfit_reported'] = {k: j.get(k) for k in ('final_iou', 'duration')}
-    out['to2cad_seconds'] = runs.get(mid, {}).get('seconds')
-    out['to2cad_script'] = runs.get(mid, {}).get('script')
-    out['to2cad_sw'] = runs.get(mid, {}).get('solidworks')
+    out['to2cad_seconds'] = r.get('seconds')
+    out['to2cad_script'] = r.get('script')
+    out['to2cad_sw'] = r.get('solidworks')
     return out
 
 

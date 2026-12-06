@@ -46,6 +46,7 @@ class Options:
     accept_distance: float = 10.0      # largest STL-to-model or model-to-STL distance, in tolerances
     accept_volume: float = 0.01        # relative volume difference
     keep_rejected: bool = False        # write a rejected result anyway
+    rejected_step: bool = False        # rejected: write the solid as NAME_rejected.step (benchmark scoring only)
     time_limit: float = 0.0            # s for the whole run, bounding the script checks; 0 = none
     grid: float = 0.0                  # mm; 0 = off
     # smooth mode
@@ -373,16 +374,24 @@ def save(res, path, o, log=print, out_dir=None):
     stem = base if res.mode == "exact" else base + f"_{res.mode}"
     files = []
     if res.extras.get("rejected") and not o.keep_rejected:
-        for g in (stem + ".step", stem + ".stl", stem + "_cadquery.py", base + "_solidworks.py"):
+        for g in (stem + ".step", stem + ".stl", stem + "_cadquery.py", base + "_solidworks.py", stem + "_rejected.step"):
             if os.path.exists(os.path.join(out_dir, g)):   # a model written by an earlier run would read as this one's
                 os.remove(os.path.join(out_dir, g))
+        files = []
+        if o.rejected_step and res.shape is not None:   # for scoring a rejected solid (CADFit's convention)
+            try:
+                g = os.path.join(out_dir, stem + "_rejected.step")
+                res.shape.exportStep(g)
+                files.append(g)
+            except Exception as e:                      # noqa: BLE001: the report is still written
+                log(f"rejected STEP not written: {e}")
         f = os.path.join(out_dir, stem + "_report.txt")
         with open(f, "w") as fh:
             fh.write(res.report + "\n\noptions:\n" + o.to_json() + "\n")
         log("saved: " + f)
         from to2cad.timing import line
         log(line())
-        return [f]
+        return files + [f]
     if o.export_step:
         f = os.path.join(out_dir, stem + ".step")
         with stage("readback"):
