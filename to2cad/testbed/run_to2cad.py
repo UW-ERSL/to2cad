@@ -16,7 +16,7 @@ to the diagonal); the report gives its median and maximum by generator, and the 
 no STEP, `failed` when no STEP was written otherwise (error or time limit), `built` otherwise. Results go to OUT/to2cad_results.jsonl (an interrupted run resumes;
 --redo starts over, for the generators given by --only if any); --report prints the summary by generator from the results file.
 
-Usage (from the repository root):  python -m to2cad.testbed.run_to2cad DIR [--jobs N] [--timeout S] [--redo] [--report] [--only GEN ...] [--all] [--first N] [--retry failed ...] [--skip-failed] [--no-sw] [--no-scripts] [--times] [--out OUT]
+Usage (from the repository root):  python -m to2cad.testbed.run_to2cad DIR [--jobs N] [--timeout S] [--redo] [--report] [--only GEN ...] [--all] [--first N] [--cases NAME ...] [--retry failed ...] [--skip-failed] [--no-sw] [--no-scripts] [--times] [--out OUT]
    DIR: data/exact-generated (or a part of it)
 """
 import argparse, glob, json, os, re, subprocess, sys, time
@@ -242,6 +242,8 @@ def main():
     ap.add_argument('--only', nargs='*', help='generators to run')
     ap.add_argument('--all', action='store_true', help="also the hybrid templates not handled yet (DEFERRED)")
     ap.add_argument('--first', type=int, help='only the first N cases of each generator (seeds 0 to N-1; a small study)')
+    ap.add_argument('--cases', nargs='*', help='run again these cases (names such as shell_024 or 09_shell/shell_024); '
+                    'the other rows are kept')
     ap.add_argument('--retry', nargs='*', help='run again the cases whose result is one of these (failed, rejected); '
                     'a number: also the built cases with an error above it')
     ap.add_argument('--out', help='output folder (default: the mirror of DIR under out/, see to2cad.paths)')
@@ -269,6 +271,14 @@ def main():
         if a.times:
             times(rows)
         return
+    if a.cases:                                  # named cases run again, the others' rows are kept
+        names = set(a.cases)
+        hit = lambda case: case in names or case.split('/')[-1] in names
+        keep = [r for r in rows if not hit(r['case'])]
+        print('running %d named case(s) again' % (len(rows) - len(keep)))
+        rows = keep
+        with open(res, 'w') as f:
+            f.writelines(json.dumps(r) + '\n' for r in rows)
     if a.retry:                                  # the cases whose last result is one of these run again
         names = [x for x in a.retry if not re.fullmatch(r'[0-9.eE+-]+', x)]
         above = [float(x) for x in a.retry if re.fullmatch(r'[0-9.eE+-]+', x)]
@@ -290,6 +300,8 @@ def main():
         tr = json.load(open(t))
         deferred = not a.only and not a.all and tr.get('template') in DEFERRED
         if a.first is not None and tr.get('seed', 0) >= a.first:
+            continue
+        if a.cases and not (rel in a.cases or rel.split('/')[-1] in a.cases):
             continue
         if 'step' in tr and rel not in done and (not a.only or tr.get('generator') in a.only) and not deferred:
             cases.append((c, rel, a.timeout, os.path.join(od, rel), flags))
