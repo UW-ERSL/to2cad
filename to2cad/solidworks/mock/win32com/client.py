@@ -1591,11 +1591,24 @@ class FeatureManager:
             return None
         S = cq.Matrix([[f[0], 0, 0, 0], [0, f[1], 0, 0], [0, 0, f[2], 0]])
         before = m.body
-        if stype == 0:
-            c = m.body.Center()
-            m.body = m.body.translate(-c).transformGeometry(S).translate(c)
-        else:
-            m.body = m.body.transformGeometry(S)
+        c = m.body.Center() if stype == 0 else None
+
+        def scaled(b):
+            b = b.translate(-c) if c is not None else b
+            b = b.transformGeometry(S)
+            return b.translate(c) if c is not None else b
+        # faces converted to NURBS first, so the transform only moves poles (a sphere face converted inside the
+        # general transform, scaled twice, made an invalid solid that Windows' booleans then got wrong); the
+        # direct transform if that fails
+        from OCP.BRepBuilderAPI import BRepBuilderAPI_NurbsConvert
+        out = None
+        try:
+            out = scaled(cq.Shape.cast(BRepBuilderAPI_NurbsConvert(m.body.wrapped, True).Shape()))
+            if not out.isValid():
+                out = None
+        except Exception:
+            out = None
+        m.body = out if out is not None else scaled(m.body)
         feat = Feature(m, "Scale", dict(before=before))
         m.features.append(feat)
         return feat
