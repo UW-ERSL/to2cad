@@ -349,6 +349,7 @@ def _bodies(piece):
     """The closed bodies of a piece (the features standing apart on a base, cut off with it), a void kept with
     the body around it; or [piece] if any is open."""
     B = piece.split(only_watertight=False)
+    B = [b for b in B if b.area > 1e-9 * piece.area]       # not a zero-area facet left by the slice (mix3_066)
     if len(B) <= 1:
         return [piece]
     if not all(b.is_watertight for b in B):
@@ -373,6 +374,8 @@ def _fuse2(a, b):
             f = f()
         except Exception:
             continue
+        from to2cad.exact.brep_helpers import clean_mesh
+        clean_mesh(f)                            # stale tessellation: see _piece
         if f.isValid() and len(f.Solids()) == 1 and \
                 f.Volume() > max(a.Volume(), b.Volume()) + 0.5 * min(a.Volume(), b.Volume()):
             return f
