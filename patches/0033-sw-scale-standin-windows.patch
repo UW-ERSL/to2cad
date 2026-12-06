@@ -1,0 +1,41 @@
+From 9e5ca6f17fa3c4a5c6018f25b5582556ba15dc79 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 6 Dec 2026 15:59:37 -0600
+Subject: [PATCH] SolidWorks scripts with Scale features: a stand-in WrongShape
+ does not reject
+
+Four debug runs of shell_024 on Windows (0024-0027): the stand-in's OCC cuts the scaled shell
+into its outer volume, the cavity lost, with the plain cut, a box-based cut, shells oriented
+again, and the outer shell and cavity cut as separate solids; the cavity's B-spline face is
+classified wrongly there. Linux passes, and SolidWorks 2025 cut shell_005 right. As for plates
+turned by general angles, a script with a Scale feature that fails the stand-in with WrongShape
+is written and marked "CadQuery check failed"; SolidWorks' own volume and centre-of-mass
+checks still run in it. The stand-in fallbacks of 0024-0027 stay (they act only on a Boolean
+result that misses the volume identity).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01BdLZZB2cTovmGEfwF1TtNR
+---
+ to2cad/pipeline.py | 5 ++++-
+ 1 file changed, 4 insertions(+), 1 deletion(-)
+
+diff --git a/to2cad/pipeline.py b/to2cad/pipeline.py
+index 63906d6..9314883 100644
+--- a/to2cad/pipeline.py
++++ b/to2cad/pipeline.py
+@@ -502,8 +502,11 @@ def save(res, path, o, log=print, out_dir=None):
+         # where plates meet on coincident faces, so a wrong shape there does not reject the script; it is
+         # written and marked "CadQuery check failed" (SolidWorks' own volume checks still run in it)
+         failed = m1 if not ok1 else m2
++        # also scaled ellipsoids: on Windows the stand-in's OCC loses the cavity of a scaled shell in a cut (both
++        # booleans and every fallback; Linux and SolidWorks 2025 cut it right), so its WrongShape does not reject
+         cq_failed = (code is not None and not (ok1 and ok2) and "WrongShape" in failed
+-                     and (res.extras.get("plates") is not None or res.extras.get("oblique") is not None))
++                     and (res.extras.get("plates") is not None or res.extras.get("oblique") is not None
++                          or "InsertScale(" in code))
+         if ok1 and ok2 or cq_failed:
+             f = os.path.join(out_dir, swname + ".py")
+             with open(f, "w") as fh:
+-- 
+2.43.0
+
