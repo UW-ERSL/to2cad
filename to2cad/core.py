@@ -44,19 +44,20 @@ def merge_overlapping(mesh, log=print):
 
 def default_tolerance(mesh):
     """Fit tolerance: 0.05 % of the bounding-box diagonal (suits CAD-exported STL). On a closed mesh with a
-    thin wall, at most 5 % of that wall (wall_thickness), so the two sides of a wall are never within
-    tolerance of each other; never below a tenth of the diagonal rule.
+    thin wall, at most 20 % of that wall (wall_thickness), so the two sides of a wall are never within
+    twice the tolerance of each other; never below a tenth of the diagonal rule.
     """
     tol = 5e-4 * float(np.linalg.norm(mesh.extents))
     t = wall_thickness(mesh) if mesh.is_watertight else 0.0
-    return max(min(tol, 0.05 * t), 0.1 * tol) if t > 0 else tol
+    return max(min(tol, 0.2 * t), 0.1 * tol) if t > 0 else tol
 
 
-def wall_thickness(mesh, n=500, q=2.0, seed=0, max_faces=20000, cos_min=0.9):
+def wall_thickness(mesh, n=500, q=2.0, seed=0, max_faces=20000, cos_min=0.999):
     """Thinnest wall of a closed mesh: the q-th area-weighted percentile, over n points on the surface, of
     the distance along the inward normal to the opposite side of the wall, a surface crossed outward and
-    nearly parallel (its normal within acos(cos_min) of the ray); 0 when no such crossing is found. A mesh
-    with more than max_faces triangles is decimated to that count first (the rays cost grows with them)."""
+    parallel to the start (its normal within acos(cos_min), 2.6 deg, of the ray; the other face of a wedge
+    is not a wall); 0 when no such crossing is found. A mesh with more than max_faces triangles is
+    decimated to that count first (the cost of the rays grows with the triangles)."""
     if not len(mesh.faces):
         return 0.0
     if len(mesh.faces) > max_faces:
