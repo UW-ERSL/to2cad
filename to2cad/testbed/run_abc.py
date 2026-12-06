@@ -79,13 +79,16 @@ def sample(rows, per_bin, seed, max_tri):
 
 def run_limited(cmd, log, timeout, mem_bytes):
     """Run cmd; stop it (with its children) at the time limit or when its memory (resident, children included)
-    exceeds mem_bytes. Returns the return code, 'timeout' or 'memory'."""
+    exceeds mem_bytes. Returns the return code, 'timeout' or 'memory'. An OCC clean worker child
+    (to2cad._worker clean) is not counted: it stops itself at its own limit (2.5 GB), and the run goes on
+    without its result."""
     import psutil
     p = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT, cwd=REPO)
     proc, t0 = psutil.Process(p.pid), time.time()
     while p.poll() is None:
         try:
-            rss = sum(q.memory_info().rss for q in [proc] + proc.children(recursive=True))
+            rss = sum(q.memory_info().rss for q in [proc] + proc.children(recursive=True)
+                      if q is proc or 'to2cad._worker clean' not in ' '.join(q.cmdline()))
         except psutil.Error:
             rss = 0
         why = 'timeout' if time.time() - t0 > timeout else 'memory' if rss > mem_bytes else None
