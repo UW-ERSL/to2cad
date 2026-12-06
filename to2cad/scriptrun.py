@@ -6,14 +6,33 @@ importing CadQuery for every check (3 to 8 s each). Anything the script uses mus
 itself. A script that fails here is run again in a fresh interpreter, and that run's result is the one returned,
 so a failure is never reported from the in-process run alone. TO2CAD_SCRIPT_SUBPROCESS=1 runs every script in a
 fresh interpreter.
+
+A time limit for the whole run (set_limit, from the --time-limit option) bounds the checks: a script is not
+started once the limit is reached, and while the time left is less than twice the time used so far (a script
+repeats at most the reconstruction's operations, but a run in this process cannot be stopped), it runs in a
+fresh interpreter, stopped when the limit is reached.
 """
 import contextlib
 import io
 import os
 import subprocess
 import sys
+import time
 
 MOCK_MODULES = ("win32com", "win32com.client", "pythoncom")
+
+
+_LIMIT = [None, None]          # start of the run, end of the time limit (time.time()); None: no limit
+
+
+def set_limit(start, seconds):
+    """Bound the script checks of this run by seconds from start (0: no limit)."""
+    _LIMIT[:] = [start, start + seconds] if seconds else [None, None]
+
+
+def time_left():
+    """Seconds left before the time limit, or None without a limit."""
+    return None if _LIMIT[1] is None else _LIMIT[1] - time.time()
 
 
 def _forget_mock():
@@ -55,7 +74,13 @@ def _in_process(py, out, env, paths):
 def run(py, out, env=None, paths=(), timeout=900):
     """(ok, stdout, error): ok when the script ran and wrote OUT; error is the last line of its output if not."""
     env, paths = dict(env or {}), list(paths)
-    if os.environ.get("TO2CAD_SCRIPT_SUBPROCESS") != "1":
+    left = time_left()
+    if left is not None:
+        if left <= 0:
+            return False, "", "time limit reached"
+        timeout = min(timeout, left)
+    fresh = os.environ.get("TO2CAD_SCRIPT_SUBPROCESS") == "1" or (left is not None and left < 2 * (time.time() - _LIMIT[0]))
+    if not fresh:
         ok, text = _in_process(py, out, env, paths)
         if ok:
             return True, text, ""

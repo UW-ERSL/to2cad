@@ -1130,9 +1130,12 @@ def generate(res, name, tol, log=print):
         decs = []                                # curved pieces: no plate decomposition (and it is slow)
     else:
         decs = plates_.decompositions(res.shape, tol, log=log)
+    from to2cad.scriptrun import time_left
     tried, msg = 0, ""
     try:                                         # sheet-like parts: one extruded profile per plate
         for dec in decs:
+            if time_left() is not None and time_left() <= 0:
+                break
             tried += 1
             for nd in (4, 10):
                 code = plates_.plates_script(dec, name, nd)
@@ -1148,6 +1151,9 @@ def generate(res, name, tol, log=print):
     if tried:
         msgs.append("plates script " + msg)
     code = None
+    if time_left() is not None and time_left() <= 0:
+        msgs.append("time limit reached")
+        return None, None, "; ".join(msgs)
     try:
         code = prism_script(res.shape, name, tol)
     except Exception as e:                       # a detector failure falls through to the next form

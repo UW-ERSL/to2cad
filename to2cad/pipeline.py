@@ -46,6 +46,7 @@ class Options:
     accept_distance: float = 10.0      # largest STL-to-model or model-to-STL distance, in tolerances
     accept_volume: float = 0.01        # relative volume difference
     keep_rejected: bool = False        # write a rejected result anyway
+    time_limit: float = 0.0            # s for the whole run, bounding the script checks; 0 = none
     grid: float = 0.0                  # mm; 0 = off
     # smooth mode
     pitch: float = 0.0                 # voxel size, mm; 0 = automatic
@@ -99,6 +100,8 @@ def _largest_flat(mesh):
 def run(path, o: Options, log=None, mesh=None):
     log = Log(log)
     t0 = time.time()
+    from to2cad.scriptrun import set_limit
+    set_limit(t0, o.time_limit)
     if mesh is None:
         with stage("load"):
             mesh = load_mesh(path, o.units)
@@ -436,6 +439,7 @@ def save(res, path, o, log=print, out_dir=None):
                                                          or res.extras.get("rods") is not None
                                                          or res.extras.get("heightfield") is not None):
         from to2cad.solidworks.swgen import solidworks_script, solidworks_revolve_script, verify_with_standin
+        from to2cad.scriptrun import time_left
         t0 = time.time()
         swname = base + "_solidworks"
         tol_ = res.extras.get("tolerance", 0.1)
@@ -459,6 +463,9 @@ def save(res, path, o, log=print, out_dir=None):
         if no_check:                             # height fields: lofts through splines, checked in SolidWorks only
             ok1 = ok2 = True
             m1 = m2 = ""
+        elif code is not None and time_left() is not None and time_left() <= 0:
+            ok1 = ok2 = False
+            m1 = m2 = "time limit reached"
         elif code is not None:
             # both default-direction conventions for cuts and bosses must give the same part
             # rod frames and height fields: 3D lines, sweeps and spline sections, no sketch dimensions

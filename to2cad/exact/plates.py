@@ -188,8 +188,12 @@ def decompositions(shape, tol, log=print):
     box's faces at an angle, such as a brace, extends past the box by the wedge the clip cuts off). OCC's
     booleans between the plates and a fitted solid are not reliable where faces meet to ~1e-7, so each is
     tried with fuzzy tolerances FUZZ x size in turn; the caller verifies the script made from each."""
+    from to2cad.scriptrun import time_left
     for fz in FUZZ:
         for trim in (False, True):
+            if time_left() is not None and time_left() <= 0:
+                log("  plates: time limit reached")
+                return
             r = _decompose(shape, tol, trim, log, fz)
             if r is not None:
                 yield r

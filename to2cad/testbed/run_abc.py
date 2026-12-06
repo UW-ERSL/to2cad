@@ -34,6 +34,7 @@ from to2cad.testbed.run_to2cad import REPO, COMPARE_TIMEOUT, parse_report, verdi
 BINS = [(1, 10, '1-10'), (11, 30, '11-30'), (31, 100, '31-100'), (101, 10 ** 9, '>100')]
 MIXES = ['planar', 'planar+cylinder', 'cone/torus/sphere']
 MISMATCH = 0.01     # an ABC STL whose volume differs from its STEP's by more: the two files are not the same part
+LIMIT_MARGIN = 30  # s left to to2cad after its script checks stop (report, files) before run_abc stops it
 
 
 def abc_check(m):
@@ -116,7 +117,7 @@ def one(job):
         if f.startswith(mid):
             os.remove(os.path.join(res, f))
     cmd = [sys.executable, '-m', 'to2cad.cli', m['stl'], '--units', 'm', '--mode', 'exact', '--name', mid,
-           '-o', res] + flags
+           '-o', res, '--time-limit', str(max(timeout - LIMIT_MARGIN, timeout / 2))] + flags
     t0 = time.time()
     with open(os.path.join(res, mid + '.log'), 'w') as f:
         out['rc'] = run_limited(cmd, f, timeout, mem_bytes)
