@@ -1,0 +1,91 @@
+From ffffa23cde3557caff2c0fcff2d81c74ef53a228 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 5 Dec 2026 22:56:35 -0600
+Subject: [PATCH 4/4] Worker memory limit on Windows; run_abc does not count
+ the clean worker
+
+to2cad._worker clean limited its memory with resource.RLIMIT_AS, which Windows does not have:
+there a watchdog thread (psutil) now stops it at the same limit (2.5 GB). run_abc no longer
+counts that child against a model's memory limit: it stops itself, and the run goes on
+without its result. Before, a model whose clean worker reached its own limit was stopped by
+run_abc (ABC 00007751, 00005532, 00009276: they now finish, rejected).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01BdLZZB2cTovmGEfwF1TtNR
+---
+ to2cad/_worker.py         | 25 ++++++++++++++++++++++---
+ to2cad/testbed/run_abc.py |  7 +++++--
+ 2 files changed, 27 insertions(+), 5 deletions(-)
+
+diff --git a/to2cad/_worker.py b/to2cad/_worker.py
+index 9a9d82b..87560ed 100644
+--- a/to2cad/_worker.py
++++ b/to2cad/_worker.py
+@@ -7,6 +7,25 @@
+ import sys
+ 
+ 
++def _watchdog(mem):
++    """Exit (code 3) when this process's resident memory passes mem bytes; for systems without RLIMIT_AS."""
++    import os
++    import threading
++    import time
++    try:
++        import psutil
++    except ImportError:
++        return
++    proc = psutil.Process()
++
++    def watch():
++        while True:
++            if proc.memory_info().rss > mem:
++                os._exit(3)
++            time.sleep(0.2)
++    threading.Thread(target=watch, daemon=True).start()
++
++
+ def main():
+     op, src, dst = sys.argv[1], sys.argv[2], sys.argv[3]
+     import cadquery as cq
+@@ -18,12 +37,12 @@ def main():
+         if cells:
+             cq.Compound.makeCompound(cells).exportBrep(dst)
+     elif op == "clean":
++        mem = int(sys.argv[4])
+         try:
+             import resource
+-            mem = int(sys.argv[4])
+             resource.setrlimit(resource.RLIMIT_AS, (mem, mem))
+-        except Exception:
+-            pass
++        except Exception:                        # no resource module (Windows): a watchdog thread instead
++            _watchdog(mem)
+         from cadquery import func as cf
+         cf.clean(cq.Shape.importBrep(src)).exportBrep(dst)
+ 
+diff --git a/to2cad/testbed/run_abc.py b/to2cad/testbed/run_abc.py
+index 572473a..a9c3bcc 100644
+--- a/to2cad/testbed/run_abc.py
++++ b/to2cad/testbed/run_abc.py
+@@ -79,13 +79,16 @@ def sample(rows, per_bin, seed, max_tri):
+ 
+ def run_limited(cmd, log, timeout, mem_bytes):
+     """Run cmd; stop it (with its children) at the time limit or when its memory (resident, children included)
+-    exceeds mem_bytes. Returns the return code, 'timeout' or 'memory'."""
++    exceeds mem_bytes. Returns the return code, 'timeout' or 'memory'. An OCC clean worker child
++    (to2cad._worker clean) is not counted: it stops itself at its own limit (2.5 GB), and the run goes on
++    without its result."""
+     import psutil
+     p = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT, cwd=REPO)
+     proc, t0 = psutil.Process(p.pid), time.time()
+     while p.poll() is None:
+         try:
+-            rss = sum(q.memory_info().rss for q in [proc] + proc.children(recursive=True))
++            rss = sum(q.memory_info().rss for q in [proc] + proc.children(recursive=True)
++                      if q is proc or 'to2cad._worker clean' not in ' '.join(q.cmdline()))
+         except psutil.Error:
+             rss = 0
+         why = 'timeout' if time.time() - t0 > timeout else 'memory' if rss > mem_bytes else None
+-- 
+2.43.0
+

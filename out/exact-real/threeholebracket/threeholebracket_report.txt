@@ -6,9 +6,9 @@ deviation:
   ref_to_model  mean 0.0000  median 0.0000  p95 0.0000  max 0.0000 mm
   model_to_ref  mean 0.0012  median 0.0000  p95 0.0132  max 0.0186 mm
   volume ref 95287.64  model 95287.61 mm^3  (-0.00 %)
-time: 19.0 s
+time: 27.8 s
 script: feature script, verified: volume 0.0000 %, max distance 0.0000 mm
-SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 8 dimension(s), 6 relation(s)) (1.3s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 8 dimension(s), 6 relation(s)) (1.4s)
 
 options:
 {
@@ -56,7 +56,7 @@ options:
   "keep_free_ends": true,
   "clip": "thin",
   "area_radius": true,
-  "out_dir": "out/exact-real\\threeholebracket",
+  "out_dir": "D:\\Dropbox\\Personal\\suresh\\Software\\Github\\ERSL-Private\\to2cadProject\\to2cad\\testbed\\..\\..\\out\\exact-real\\threeholebracket",
   "name": "threeholebracket",
   "export_step": true,
   "export_stl": true

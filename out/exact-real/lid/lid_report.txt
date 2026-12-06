@@ -6,9 +6,9 @@ deviation:
   ref_to_model  mean 0.0000  median 0.0000  p95 0.0000  max 0.0000 mm
   model_to_ref  mean 0.0009  median 0.0000  p95 0.0075  max 0.0337 mm
   volume ref 4418.88  model 4418.88 mm^3  (+0.00 %)
-time: 23.4 s
+time: 31.5 s
 script: feature script, verified: volume 0.0001 %, max distance 0.0001 mm
-SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 35 dimension(s), 59 relation(s)) (4.8s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 35 dimension(s), 59 relation(s)) (5.4s)
 
 options:
 {
@@ -56,7 +56,7 @@ options:
   "keep_free_ends": true,
   "clip": "thin",
   "area_radius": true,
-  "out_dir": "out/exact-real\\lid",
+  "out_dir": "D:\\Dropbox\\Personal\\suresh\\Software\\Github\\ERSL-Private\\to2cadProject\\to2cad\\testbed\\..\\..\\out\\exact-real\\lid",
   "name": "lid",
   "export_step": true,
   "export_stl": true

@@ -5,7 +5,7 @@ auto mode: coplanar-area fraction 1.00 -> exact
 exact mode: tolerance 0.0832 mm, surfaces plane, cylinder, cone, sphere, torus, spline extrusions
   2.5D along x (98.9 % of the area) with 1 off-axis cylinder(s): boss d=25.000
   snapping: 3 of 3 loop(s) snapped to clean geometry
-  2.5D along x: 4 levels, 3 extrusion(s) and 0 cut(s), 0 revolved feature(s), 17 profile edges, volume error 0.003 %, max distance mesh->model 0.0000 mm, model->mesh 0.0466 mm, valid=True (0.2s)
+  2.5D along x: 4 levels, 3 extrusion(s) and 0 cut(s), 0 revolved feature(s), 17 profile edges, volume error 0.003 %, max distance mesh->model 0.0000 mm, model->mesh 0.0466 mm, valid=True (0.3s)
   STL vertices to the model's faces: max 0.0000 mm (exact distances)
   STL volume 379941.95, with the chord error over each triangle 379954.37 mm^3 (largest chord error 0.0423 mm)
   STL surface to the model's faces, beyond each triangle's chord error: max 0.0282 mm
@@ -18,8 +18,8 @@ deviation:
   ref_to_model  mean 0.0000  median 0.0000  p95 0.0000  max 0.0000 mm
   model_to_ref  mean 0.0004  median 0.0000  p95 0.0000  max 0.0466 mm
   volume ref 379954.37  model 379954.38 mm^3  (+0.00 %)
-time: 28.1 s
-script: feature script, verified: volume 0.0000 %, max distance 0.0000 mm (0.1s)
-SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 14 dimension(s), 20 relation(s)) (2.5s)
-saved: out/exact-real\HeatBlock\HeatBlock.step, out/exact-real\HeatBlock\HeatBlock.stl, out/exact-real\HeatBlock\HeatBlock_cadquery.py, out/exact-real\HeatBlock\HeatBlock_solidworks.py, out/exact-real\HeatBlock\HeatBlock_report.txt
-stage times (s): bars 3.5, symmetry 13.9, prism 0.3, heal+mesh 0.1, check 6.6, volume 0.1, readback 0.1, CQ script 0.1, SW script 2.3
+time: 34.7 s
+script: feature script, verified: volume 0.0000 %, max distance 0.0000 mm (0.2s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 14 dimension(s), 20 relation(s)) (2.4s)
+saved: D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\HeatBlock\HeatBlock.step, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\HeatBlock\HeatBlock.stl, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\HeatBlock\HeatBlock_cadquery.py, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\HeatBlock\HeatBlock_solidworks.py, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\HeatBlock\HeatBlock_report.txt
+stage times (s): bars 3.5, symmetry 14.7, prism 5.3, heal+mesh 0.1, check 7.2, volume 0.1, readback 0.1, CQ script 0.2, SW script 2.4

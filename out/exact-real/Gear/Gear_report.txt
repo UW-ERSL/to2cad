@@ -6,9 +6,9 @@ deviation:
   ref_to_model  mean 0.0216  median 0.0000  p95 0.1092  max 0.1346 mm
   model_to_ref  mean 0.0236  median 0.0023  p95 0.0915  max 0.1345 mm
   volume ref 753630.06  model 753034.40 mm^3  (-0.08 %)
-time: 116.1 s
+time: 140.5 s
 script: feature script, verified: volume 0.0001 %, max distance 0.0001 mm
-SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 31 dimension(s), 4 relation(s)) (15.9s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 31 dimension(s), 4 relation(s)) (14.6s)
 
 options:
 {
@@ -56,7 +56,7 @@ options:
   "keep_free_ends": true,
   "clip": "thin",
   "area_radius": true,
-  "out_dir": "out/exact-real\\Gear",
+  "out_dir": "D:\\Dropbox\\Personal\\suresh\\Software\\Github\\ERSL-Private\\to2cadProject\\to2cad\\testbed\\..\\..\\out\\exact-real\\Gear",
   "name": "Gear",
   "export_step": true,
   "export_stl": true

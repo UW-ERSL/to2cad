@@ -18,8 +18,8 @@ deviation:
   ref_to_model  mean 0.0000  median 0.0000  p95 0.0000  max 0.0000 mm
   model_to_ref  mean 0.0012  median 0.0000  p95 0.0132  max 0.0186 mm
   volume ref 95287.64  model 95287.61 mm^3  (-0.00 %)
-time: 19.0 s
-script: feature script, verified: volume 0.0000 %, max distance 0.0000 mm (0.1s)
-SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 8 dimension(s), 6 relation(s)) (1.3s)
-saved: out/exact-real\threeholebracket\threeholebracket.step, out/exact-real\threeholebracket\threeholebracket.stl, out/exact-real\threeholebracket\threeholebracket_cadquery.py, out/exact-real\threeholebracket\threeholebracket_solidworks.py, out/exact-real\threeholebracket\threeholebracket_report.txt
-stage times (s): bars 4.0, symmetry 5.3, prism 0.4, heal+mesh 0.1, check 5.9, volume 0.2, CQ script 0.1, SW script 1.3
+time: 27.8 s
+script: feature script, verified: volume 0.0000 %, max distance 0.0000 mm (0.2s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 8 dimension(s), 6 relation(s)) (1.4s)
+saved: D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\threeholebracket\threeholebracket.step, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\threeholebracket\threeholebracket.stl, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\threeholebracket\threeholebracket_cadquery.py, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\threeholebracket\threeholebracket_solidworks.py, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\threeholebracket\threeholebracket_report.txt
+stage times (s): load 0.1, bars 4.5, symmetry 6.4, prism 5.4, heal+mesh 0.1, check 7.3, volume 0.2, readback 0.1, CQ script 0.2, SW script 1.3

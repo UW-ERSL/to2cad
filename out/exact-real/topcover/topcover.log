@@ -14,7 +14,7 @@ exact mode: tolerance 0.0414 mm, surfaces plane, cylinder, cone, sphere, torus, 
   revolved group 3 (local, axis through (-26.500, 0.000, -19.000), r 2.500..4.000, half plane +x): 0 boss(es), 1 cut(s), 3 profile edges
   revolved group 4 (local, axis through (26.500, 0.000, 19.000), r 2.500..4.000, half plane +x): 0 boss(es), 1 cut(s), 3 profile edges
   revolved group 5 (local, axis through (26.500, 0.000, -19.000), r 2.500..4.000, half plane +x): 0 boss(es), 1 cut(s), 3 profile edges
-  2.5D along y: 2 levels, 1 extrusion(s) and 5 cut(s), 5 revolved feature(s), 13 profile edges, volume error 0.004 %, max distance mesh->model 0.0084 mm, model->mesh 0.0224 mm, valid=True (0.9s)
+  2.5D along y: 2 levels, 1 extrusion(s) and 5 cut(s), 5 revolved feature(s), 13 profile edges, volume error 0.004 %, max distance mesh->model 0.0084 mm, model->mesh 0.0224 mm, valid=True (1.1s)
   STL vertices to the model's faces: max 0.0084 mm (exact distances)
   STL volume 9599.13, with the chord error over each triangle 9599.32 mm^3 (largest chord error 0.0203 mm)
   STL surface to the model's faces, beyond each triangle's chord error: max 0.0091 mm
@@ -27,8 +27,8 @@ deviation:
   ref_to_model  mean 0.0003  median 0.0000  p95 0.0000  max 0.0084 mm
   model_to_ref  mean 0.0022  median 0.0005  p95 0.0083  max 0.0228 mm
   volume ref 9599.32  model 9599.52 mm^3  (+0.00 %)
-time: 30.3 s
+time: 42.8 s
 script: feature script, verified: volume 0.0000 %, max distance 0.0041 mm (0.7s)
-SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0041 mm, 71 dimension(s), 58 relation(s)) (5.5s)
-saved: out/exact-real\topcover\topcover.step, out/exact-real\topcover\topcover.stl, out/exact-real\topcover\topcover_cadquery.py, out/exact-real\topcover\topcover_solidworks.py, out/exact-real\topcover\topcover_report.txt
-stage times (s): load 0.1, ellipsoids 0.2, bars 4.8, symmetry 11.6, prism 1.8, heal+mesh 0.2, check 7.4, volume 1.3, readback 0.1, CQ script 0.7, SW script 5.1
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0041 mm, 71 dimension(s), 58 relation(s)) (5.4s)
+saved: D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\topcover\topcover.step, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\topcover\topcover.stl, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\topcover\topcover_cadquery.py, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\topcover\topcover_solidworks.py, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\topcover\topcover_report.txt
+stage times (s): load 0.1, ellipsoids 0.2, bars 5.4, symmetry 17.9, prism 6.2, heal+mesh 0.2, check 7.6, volume 1.4, readback 0.1, CQ script 0.7, SW script 5.0

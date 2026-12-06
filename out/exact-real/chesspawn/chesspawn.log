@@ -6,7 +6,7 @@ exact mode: detected symmetry is reported, not imposed (choose 'Impose' to enfor
 exact mode: tolerance 0.0241 mm, surfaces plane, cylinder, cone, sphere, torus, spline extrusions
   2.5D along z with 8 edge blend(s)
   snapping: 0 of 1 loop(s) snapped to clean geometry
-  revolve about y: 1 profile loop(s), 10 edges, volume error 0.295 %, max distance mesh->model 0.0045 mm, model->mesh 0.0198 mm, valid=True (3.5s)
+  revolve about y: 1 profile loop(s), 10 edges, volume error 0.295 %, max distance mesh->model 0.0045 mm, model->mesh 0.0198 mm, valid=True (6.3s)
   STL vertices to the model's faces: max 0.0000 mm (exact distances)
   STL volume 5978.58, with the chord error over each triangle 5996.17 mm^3 (largest chord error 0.0189 mm)
   STL surface to the model's faces, beyond each triangle's chord error: max 0.0078 mm
@@ -19,8 +19,8 @@ deviation:
   ref_to_model  mean 0.0000  median 0.0000  p95 0.0000  max 0.0000 mm
   model_to_ref  mean 0.0062  median 0.0058  p95 0.0144  max 0.0212 mm
   volume ref 5996.17  model 5996.20 mm^3  (+0.00 %)
-time: 20.3 s
-script: feature script, verified: volume 0.0002 %, max distance 0.0023 mm (0.4s)
-SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0022 mm, 16 dimension(s), 12 relation(s)) (1.3s)
-saved: out/exact-real\chesspawn\chesspawn.step, out/exact-real\chesspawn\chesspawn.stl, out/exact-real\chesspawn\chesspawn_cadquery.py, out/exact-real\chesspawn\chesspawn_solidworks.py, out/exact-real\chesspawn\chesspawn_report.txt
-stage times (s): load 0.1, ellipsoids 0.2, bars 5.2, symmetry 4.0, prism 0.1, revolve 3.5, heal+mesh 0.1, check 3.3, volume 0.9, CQ script 0.4, SW script 1.3
+time: 45.2 s
+script: feature script, verified: volume 0.0002 %, max distance 0.0023 mm (0.7s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0022 mm, 16 dimension(s), 12 relation(s)) (2.0s)
+saved: D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\chesspawn\chesspawn.step, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\chesspawn\chesspawn.stl, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\chesspawn\chesspawn_cadquery.py, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\chesspawn\chesspawn_solidworks.py, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\chesspawn\chesspawn_report.txt
+stage times (s): load 0.2, ellipsoids 0.5, bars 11.2, symmetry 13.2, prism 0.2, oblique 0.1, revolve 6.3, heal+mesh 0.2, check 6.8, volume 1.7, readback 0.1, CQ script 0.7, SW script 2.0

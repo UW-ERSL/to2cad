@@ -6,9 +6,9 @@ deviation:
   ref_to_model  mean 0.0009  median 0.0000  p95 0.0053  max 0.0108 mm
   model_to_ref  mean 0.0085  median 0.0029  p95 0.0279  max 0.0345 mm
   volume ref 10173.09  model 10173.17 mm^3  (+0.00 %)
-time: 27.0 s
+time: 36.7 s
 script: feature script, verified: volume 0.0000 %, max distance 0.0032 mm
-SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0032 mm, 37 dimension(s), 20 relation(s)) (12.5s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0032 mm, 37 dimension(s), 20 relation(s)) (13.2s)
 
 options:
 {
@@ -56,7 +56,7 @@ options:
   "keep_free_ends": true,
   "clip": "thin",
   "area_radius": true,
-  "out_dir": "out/exact-real\\snapring",
+  "out_dir": "D:\\Dropbox\\Personal\\suresh\\Software\\Github\\ERSL-Private\\to2cadProject\\to2cad\\testbed\\..\\..\\out\\exact-real\\snapring",
   "name": "snapring",
   "export_step": true,
   "export_stl": true

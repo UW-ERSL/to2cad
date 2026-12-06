@@ -6,9 +6,9 @@ deviation:
   ref_to_model  mean 0.0000  median 0.0000  p95 0.0001  max 0.0001 mm
   model_to_ref  mean 0.0049  median 0.0000  p95 0.0335  max 0.0466 mm
   volume ref 153239.75  model 153239.77 mm^3  (+0.00 %)
-time: 18.9 s
+time: 33.2 s
 script: feature script, verified: volume 0.0000 %, max distance 0.0000 mm
-SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0062 mm, 16 dimension(s), 23 relation(s)) (3.1s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0062 mm, 16 dimension(s), 23 relation(s)) (3.3s)
 
 options:
 {
@@ -56,7 +56,7 @@ options:
   "keep_free_ends": true,
   "clip": "thin",
   "area_radius": true,
-  "out_dir": "out/exact-real\\Knuckle",
+  "out_dir": "D:\\Dropbox\\Personal\\suresh\\Software\\Github\\ERSL-Private\\to2cadProject\\to2cad\\testbed\\..\\..\\out\\exact-real\\Knuckle",
   "name": "Knuckle",
   "export_step": true,
   "export_stl": true

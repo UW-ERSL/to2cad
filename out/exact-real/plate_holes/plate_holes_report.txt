@@ -6,9 +6,9 @@ deviation:
   ref_to_model  mean 0.0027  median 0.0000  p95 0.0249  max 0.0380 mm
   model_to_ref  mean 0.0194  median 0.0000  p95 0.1446  max 0.2679 mm
   volume ref 767940.26  model 767942.02 mm^3  (+0.00 %)
-time: 17.1 s
+time: 38.7 s
 script: feature script, verified: volume 0.0000 %, max distance 0.0005 mm
-SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0004 mm, 43 dimension(s), 31 relation(s)) (7.9s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0004 mm, 43 dimension(s), 31 relation(s)) (8.1s)
 
 options:
 {
@@ -56,7 +56,7 @@ options:
   "keep_free_ends": true,
   "clip": "thin",
   "area_radius": true,
-  "out_dir": "out/exact-real\\plate_holes",
+  "out_dir": "D:\\Dropbox\\Personal\\suresh\\Software\\Github\\ERSL-Private\\to2cadProject\\to2cad\\testbed\\..\\..\\out\\exact-real\\plate_holes",
   "name": "plate_holes",
   "export_step": true,
   "export_stl": true

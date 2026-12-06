@@ -9,24 +9,24 @@ exact mode: detected symmetry is reported, not imposed (choose 'Impose' to enfor
 exact mode: tolerance 0.0731 mm, surfaces plane, cylinder, cone, sphere, torus, spline extrusions
   2.5D along z (91.1 % of the area) with 1 off-axis cylinder(s): hole d=9.906
   2.5D along z with 1 slanted planar face(s)
-  loop 3: refitted at tol/4 (25 -> 40 edges)
+  loop 3: refitted at tol/4 (25 -> 34 edges)
   snapping: 3 of 25 loop(s) snapped to clean geometry
   2.5D: cut along y over [-31.7500, 31.7500] (through), 3 edges
-  2.5D along z: 9 levels, 6 extrusion(s) and 19 cut(s), 0 revolved feature(s), 122 profile edges, volume error 0.008 %, max distance mesh->model 0.0606 mm, model->mesh 0.0320 mm, valid=True (6.0s)
+  2.5D along z: 9 levels, 6 extrusion(s) and 19 cut(s), 0 revolved feature(s), 116 profile edges, volume error 0.008 %, max distance mesh->model 0.0606 mm, model->mesh 0.0504 mm, valid=True (6.8s)
   STL vertices to the model's faces: max 0.0606 mm (exact distances)
-  STL volume 190454.61, with the chord error over each triangle 190439.66 mm^3 (largest chord error 0.0405 mm)
+  STL volume 190454.61, with the chord error over each triangle 190439.40 mm^3 (largest chord error 0.0470 mm)
   STL surface to the model's faces, beyond each triangle's chord error: max 0.0529 mm
   model faces to the STL: max 0.0605 mm; beyond the STL triangles' chord error 0.0492 mm
 mode: exact
 tolerance: 0.0731 mm
 symmetry imposed: none (detected: mirror y)
-solid valid: True, faces: 135
+solid valid: True, faces: 129
 deviation:
-  ref_to_model  mean 0.0014  median 0.0000  p95 0.0077  max 0.0606 mm
+  ref_to_model  mean 0.0016  median 0.0000  p95 0.0094  max 0.0606 mm
   model_to_ref  mean 0.0008  median 0.0000  p95 0.0050  max 0.0605 mm
-  volume ref 190439.66  model 190438.79 mm^3  (-0.00 %)
-time: 34.5 s
-script: feature script, verified: volume 0.0000 %, max distance 0.0001 mm (1.2s)
-SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 182 dimension(s), 111 relation(s)) (12.4s)
-saved: out/exact-real\multipleFeatures\multipleFeatures.step, out/exact-real\multipleFeatures\multipleFeatures.stl, out/exact-real\multipleFeatures\multipleFeatures_cadquery.py, out/exact-real\multipleFeatures\multipleFeatures_solidworks.py, out/exact-real\multipleFeatures\multipleFeatures_report.txt
-stage times (s): load 0.1, ellipsoids 0.4, bars 4.6, symmetry 3.2, prism 11.7, heal+mesh 0.5, check 7.4, volume 3.3, readback 0.4, CQ script 1.2, SW script 10.5
+  volume ref 190439.40  model 190438.50 mm^3  (-0.00 %)
+time: 45.8 s
+script: feature script, verified: volume 0.0000 %, max distance 0.0001 mm (1.4s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 172 dimension(s), 111 relation(s)) (12.8s)
+saved: D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\multipleFeatures\multipleFeatures.step, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\multipleFeatures\multipleFeatures.stl, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\multipleFeatures\multipleFeatures_cadquery.py, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\multipleFeatures\multipleFeatures_solidworks.py, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\multipleFeatures\multipleFeatures_report.txt
+stage times (s): load 0.1, ellipsoids 0.5, bars 5.1, symmetry 4.3, prism 17.9, heal+mesh 0.5, check 9.0, volume 4.2, readback 0.4, CQ script 1.4, SW script 10.5

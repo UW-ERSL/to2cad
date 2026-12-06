@@ -20,8 +20,8 @@ deviation:
   ref_to_model  mean 0.0000  median 0.0000  p95 0.0000  max 0.0000 mm
   model_to_ref  mean 0.0000  median 0.0000  p95 0.0000  max 0.0000 mm
   volume ref 98478.58  model 98478.58 mm^3  (-0.00 %)
-time: 27.2 s
-script: feature script, verified: volume 0.0000 %, max distance 0.0000 mm (4.4s)
-SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 5 dimension(s), 10 relation(s)) (1.4s)
-saved: out/exact-real\heatfin\heatfin.step, out/exact-real\heatfin\heatfin.stl, out/exact-real\heatfin\heatfin_cadquery.py, out/exact-real\heatfin\heatfin_solidworks.py, out/exact-real\heatfin\heatfin_report.txt
-stage times (s): bars 9.6, heightfield 9.2, symmetry 2.7, prism 0.4, heal+mesh 0.3, check 4.3, volume 0.4, readback 0.2, CQ script 4.4, SW script 1.2
+time: 32.2 s
+script: feature script, verified: volume 0.0000 %, max distance 0.0000 mm (6.0s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 5 dimension(s), 10 relation(s)) (1.7s)
+saved: D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\heatfin\heatfin.step, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\heatfin\heatfin.stl, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\heatfin\heatfin_cadquery.py, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\heatfin\heatfin_solidworks.py, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\heatfin\heatfin_report.txt
+stage times (s): bars 11.0, heightfield 11.8, symmetry 2.9, prism 0.4, heal+mesh 0.3, check 5.1, volume 0.4, readback 0.3, CQ script 6.0, SW script 1.4

@@ -7,7 +7,7 @@ exact mode: detected symmetry is reported, not imposed (choose 'Impose' to enfor
 exact mode: tolerance 0.1269 mm, surfaces plane, cylinder, cone, sphere, torus, spline extrusions
   a circle track over 2 slabs is 2 circles (radii 52.4976, 52.4947)
   snapping: 5 of 10 loop(s) snapped to clean geometry
-  2.5D along y: 5 levels, 5 extrusion(s) and 5 cut(s), 0 revolved feature(s), 31 profile edges, volume error 0.078 %, max distance mesh->model 0.0167 mm, model->mesh 0.1141 mm, valid=True (1.0s)
+  2.5D along y: 5 levels, 5 extrusion(s) and 5 cut(s), 0 revolved feature(s), 31 profile edges, volume error 0.078 %, max distance mesh->model 0.0167 mm, model->mesh 0.1141 mm, valid=True (1.3s)
   STL vertices to the model's faces: max 0.0167 mm (exact distances)
   STL volume 325315.11, with the chord error over each triangle 325585.73 mm^3 (largest chord error 0.1034 mm)
   STL surface to the model's faces, beyond each triangle's chord error: max 0.0913 mm
@@ -21,7 +21,7 @@ deviation:
   ref_to_model  mean 0.0015  median 0.0000  p95 0.0167  max 0.0167 mm
   model_to_ref  mean 0.0368  median 0.0230  p95 0.1007  max 0.1164 mm
   volume ref 325585.73  model 325569.00 mm^3  (-0.01 %)
-time: 31.4 s
+time: 44.5 s
 REJECTED: the STEP file reads back as an invalid solid; no model or script is written
-saved: out/exact-real\flange\flange_report.txt
-stage times (s): bars 7.5, symmetry 4.0, prism 9.0, heal+mesh 0.2, check 6.3, volume 0.7, readback 0.1
+saved: D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\flange\flange_report.txt
+stage times (s): load 0.1, bars 8.4, symmetry 5.6, prism 17.1, heal+mesh 0.3, check 7.3, volume 1.0, readback 0.1

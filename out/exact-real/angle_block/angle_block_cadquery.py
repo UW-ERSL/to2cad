@@ -125,7 +125,7 @@ outline = [
     ("line", (-9.9949, 2.0066), (-8.4963, 2.0066)),
     ("line", (-8.4963, 2.0066), (-9.9949, 0.508)),
 ]
-part = part - cross_prism((1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0), outline, -30.54, 3.7297)
+part = part - cross_prism((1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0), outline, -30.5377, 3.7297)
 
 # cut 2 along z
 outline = [
@@ -133,7 +133,7 @@ outline = [
     ("line", (8.4963, 2.0066), (9.9949, 2.0066)),
     ("line", (9.9949, 2.0066), (9.9949, 0.508)),
 ]
-part = part - cross_prism((1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0), outline, -30.54, 3.7297)
+part = part - cross_prism((1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0), outline, -30.5377, 3.7297)
 
 # ---- fillets and chamfers on the edges through these points (edge midpoints) ----------
 def edges_at(points):

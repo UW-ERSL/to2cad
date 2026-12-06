@@ -1,0 +1,131 @@
+From 6c05dd469fea162aff905053ceeca0a0be1606c4 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 5 Dec 2026 22:56:34 -0600
+Subject: [PATCH 1/4] Blends: fillet radius from a circle fit; full rounds;
+ small patches left to the distance check
+
+- The radius of a fillet along a straight or circular edge is taken from a circle fitted to
+  the blend's vertices across the edge, when the fit is within tol / 4 and agrees with the
+  leg measure to 10 %. The leg misses the facets next to a face that lie within the wall
+  angle of it (a coarse fillet of 5 segments: 4.8307 for 5.08, ABC 00002007; 4.6228 for 5,
+  00008356).
+- Fillets on both edges of a face whose radii add up to its width (a full round, 2 x 5 on a
+  10 mm link): OCC fails; the radius is made smaller by 1e-6 of itself (noise), and the
+  scripts use that radius.
+- A blend patch under 0.1 % of the surface with no edge of the sharp solid under it (a few
+  facets where a hole meets a slanted face) is skipped with a log line instead of failing
+  the route; the distance check judges the model. Silent failures are logged.
+
+ABC 00002007: rejected (2.88 mm) -> built, error 1.2e-8; 00008356: crash -> built, 5.6e-5.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01BdLZZB2cTovmGEfwF1TtNR
+---
+ to2cad/exact/blends.py | 60 +++++++++++++++++++++++++++++++++++++++++-
+ 1 file changed, 59 insertions(+), 1 deletion(-)
+
+diff --git a/to2cad/exact/blends.py b/to2cad/exact/blends.py
+index b9945c9..a5af311 100644
+--- a/to2cad/exact/blends.py
++++ b/to2cad/exact/blends.py
+@@ -129,6 +129,37 @@ def _poly(e, n=60):
+     return np.array([e.positionAt(t).toTuple() for t in np.linspace(0.0, 1.0, n)])
+ 
+ 
++def _fillet_fit(e, X, tol):
++    """Radius of the fillet through the points X along the edge e: the circle through them across a straight
++    edge (projected on the plane normal to it), or across a circular edge (in the half plane through its axis:
++    distance from the axis, height along it); None when they do not lie on one circle within tol / 4."""
++    if e.geomType() == "LINE":
++        p0 = np.array(e.startPoint().toTuple())
++        d = np.array(e.endPoint().toTuple()) - p0
++        d /= np.linalg.norm(d)
++        u = np.cross(d, [1.0, 0, 0] if abs(d[0]) < 0.9 else [0, 1.0, 0])
++        u /= np.linalg.norm(u)
++        v = np.cross(d, u)
++        Q = np.c_[(X - p0) @ u, (X - p0) @ v]
++    else:
++        c0 = np.array(e.arcCenter().toTuple())
++        P = np.array([e.positionAt(t).toTuple() for t in (0.0, 0.33, 0.67)])
++        n = np.cross(P[1] - c0, P[2] - c0)
++        if np.linalg.norm(n) < 1e-12:
++            return None
++        n /= np.linalg.norm(n)
++        W = X - c0
++        h = W @ n
++        Q = np.c_[np.linalg.norm(W - np.outer(h, n), axis=1), h]
++    A = np.c_[2 * Q, np.ones(len(Q))]
++    sol, *_ = np.linalg.lstsq(A, (Q ** 2).sum(1), rcond=None)
++    c = sol[:2]
++    r = float(np.sqrt(max(sol[2] + c @ c, 0.0)))
++    if r <= 0 or np.abs(np.linalg.norm(Q - c, axis=1) - r).max() > tol / 4:
++        return None
++    return r
++
++
+ def _curve_distance(e, X, poly):
+     """Distance of points X from the edge's curve extended past its ends (a line, a circle),
+     else from its polyline."""
+@@ -194,7 +225,13 @@ def find_blends(mesh, solid, patches, tol, log=print):
+             # faces at its ends nearer than the blend: it is under the blend when it lies off the mesh at
+             # a constant distance from the patch, within the patch's extent along it
+             sel = _under_patch(mesh, comp, edges, S, dist, tol)
++        small = mesh.area_faces[comp].sum() < 1e-3 * float(mesh.area)
+         if not sel:
++            if small:
++                # a few facets (a sliver where a hole meets a slanted face) with no edge of the sharp solid
++                # under them: no blend; the distance check judges the model without it
++                log(f"  blends: no sharp edge under {len(comp)} small faces; left to the distance check")
++                continue
+             log(f"  blends: no sharp edge under a blend of {len(comp)} faces")
+             return None
+         V = mesh.vertices[np.unique(mesh.faces[comp])]
+@@ -217,6 +254,9 @@ def find_blends(mesh, solid, patches, tol, log=print):
+             mid = e.positionAt(0.5)
+             fs = e.ancestors(solid, "Face").Faces()
+             if len(fs) != 2:
++                if small:
++                    continue
++                log(f"  blends: an edge under a blend of {len(comp)} faces has {len(fs)} face(s), not 2")
+                 return None
+             # the leg on each face: the farthest patch vertex lying on that face (where the blend
+             # meets it), measured across the edge's extended curve
+@@ -238,8 +278,19 @@ def find_blends(mesh, solid, patches, tol, log=print):
+             fi = np.tan(beta / 2) * (1 / np.sin(beta / 2) - 1)
+             kind = "chamfer" if abs(dmid / Lg - ch) < abs(dmid / Lg - fi) else "fillet"
+             size = Lg if kind == "chamfer" else Lg * np.tan(beta / 2)
++            if kind == "fillet" and e.geomType() in ("LINE", "CIRCLE") and len(Vm) >= 6:
++                # the radius from a circle fitted to the blend's vertices across the edge: the leg above misses
++                # the facets next to a face that are within the wall angle of it (a coarse fillet, 5 segments:
++                # 4.8307 for 5.08, ABC 00002007); kept when the fit is close and the two agree to 10 %
++                r_fit = _fillet_fit(e, Vm, tol)
++                if r_fit is not None and abs(r_fit - size) < 0.1 * size:
++                    size = r_fit
+             found.append((kind, size, tuple(np.array(mid.toTuple()))))
+         if not found:
++            if small:
++                log(f"  blends: no edge fits under {len(comp)} small faces; left to the distance check")
++                continue
++            log(f"  blends: no edge under a blend of {len(comp)} faces has patch vertices nearest to it")
+             return None
+         kinds = {f[0] for f in found}
+         if len(kinds) > 1:
+@@ -297,7 +348,14 @@ def apply_blends(solid, blends):
+     for b in blends:
+         es = edges_at(solid, b["points"])
+         if b["kind"] == "fillet":
+-            solid = solid.fillet(b["size"], es)
++            try:
++                solid = solid.fillet(b["size"], es)
++            except Exception:
++                # fillets on both edges of a face whose radii add up to its width (a full round on a plate's
++                # edge, 2 x 5 on 10): OCC leaves no face between them and fails; a radius smaller by 1e-6 of
++                # itself (numerical noise) leaves a sliver it can build
++                b["size"] = b["size"] * (1 - 1e-6)      # the scripts use the radius that builds
++                solid = solid.fillet(b["size"], es)
+         else:
+             solid = solid.chamfer(b["size"], None, es)
+     return solid
+-- 
+2.43.0
+

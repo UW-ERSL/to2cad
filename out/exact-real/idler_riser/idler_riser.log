@@ -17,7 +17,7 @@ exact mode: tolerance 0.0511 mm, surfaces plane, cylinder, cone, sphere, torus, 
   2.5D: cut along x over [0.0000, 63.5000], 3 edges
   blends: chamfer 0.79375 mm on 5 edge(s) (measured 0.7938)
   blends: chamfer 0.79375 mm on 5 edge(s) (measured 0.7938)
-  2.5D along z: 4 levels, 3 extrusion(s) and 2 cut(s), 3 revolved feature(s), 13 profile edges, volume error 0.265 %, max distance mesh->model 0.0241 mm, model->mesh 0.0463 mm, valid=True (1.0s)
+  2.5D along z: 4 levels, 3 extrusion(s) and 2 cut(s), 3 revolved feature(s), 13 profile edges, volume error 0.265 %, max distance mesh->model 0.0241 mm, model->mesh 0.0463 mm, valid=True (1.3s)
   2.5D: trying the y axis (60.8 % of the area)
   2.5D: no prism axis (best face fraction 0.608)
   2.5D: trying the x axis (58.4 % of the area)
@@ -48,8 +48,8 @@ deviation:
   ref_to_model  mean 0.0036  median 0.0000  p95 0.0177  max 0.0253 mm
   model_to_ref  mean 0.0074  median 0.0000  p95 0.0365  max 0.0463 mm
   volume ref 24438.26  model 24445.28 mm^3  (+0.03 %)
-time: 26.7 s
-script: feature script, verified: volume 0.0001 %, max distance 0.0051 mm (0.7s)
-SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0051 mm, 41 dimension(s), 22 relation(s)) (9.7s)
-saved: out/exact-real\idler_riser\idler_riser.step, out/exact-real\idler_riser\idler_riser.stl, out/exact-real\idler_riser\idler_riser_cadquery.py, out/exact-real\idler_riser\idler_riser_solidworks.py, out/exact-real\idler_riser\idler_riser_report.txt
-stage times (s): bars 4.4, symmetry 6.4, prism 3.3, heal+mesh 0.1, check 7.6, volume 0.6, readback 0.2, CQ script 0.7, SW script 8.7
+time: 41.4 s
+script: feature script, verified: volume 0.0001 %, max distance 0.0051 mm (0.8s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0051 mm, 41 dimension(s), 22 relation(s)) (10.2s)
+saved: D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\idler_riser\idler_riser.step, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\idler_riser\idler_riser.stl, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\idler_riser\idler_riser_cadquery.py, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\idler_riser\idler_riser_solidworks.py, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\idler_riser\idler_riser_report.txt
+stage times (s): ellipsoids 0.1, bars 5.1, symmetry 8.1, prism 14.1, heal+mesh 0.2, check 8.8, volume 0.9, readback 0.2, CQ script 0.7, SW script 9.1

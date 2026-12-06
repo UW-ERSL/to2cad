@@ -6,9 +6,9 @@ deviation:
   ref_to_model  mean 0.0000  median 0.0000  p95 0.0000  max 0.0028 mm
   model_to_ref  mean 0.0065  median 0.0056  p95 0.0179  max 0.0307 mm
   volume ref 17326.48  model 17326.53 mm^3  (+0.00 %)
-time: 22.6 s
+time: 50.5 s
 script: feature script, verified: volume 0.0000 %, max distance 0.0012 mm
-SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0104 mm, 35 dimension(s), 28 relation(s)) (3.8s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0104 mm, 35 dimension(s), 28 relation(s)) (5.7s)
 
 options:
 {
@@ -56,7 +56,7 @@ options:
   "keep_free_ends": true,
   "clip": "thin",
   "area_radius": true,
-  "out_dir": "out/exact-real\\chessrook",
+  "out_dir": "D:\\Dropbox\\Personal\\suresh\\Software\\Github\\ERSL-Private\\to2cadProject\\to2cad\\testbed\\..\\..\\out\\exact-real\\chessrook",
   "name": "chessrook",
   "export_step": true,
   "export_stl": true

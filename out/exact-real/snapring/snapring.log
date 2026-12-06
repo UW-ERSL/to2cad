@@ -8,11 +8,11 @@ exact mode: tolerance 0.0377 mm, surfaces plane, cylinder, cone, sphere, torus, 
   2.5D along y (76.2 % of the area) with 4 off-axis cylinder(s): hole d=4.000, hole d=4.000, hole d=6.000, hole d=6.000
   2.5D along y with 1 revolved group(s) about axes along y
   2.5D along y with 2 slanted planar face(s)
-  snapping: 1 of 1 loop(s) snapped to clean geometry
-  revolved group 1 (local, axis through (0.000, 0.000, 0.000), r 17.500..26.500, half plane +x): 0 boss(es), 4 cut(s), 12 profile edges
-  2.5D: no cut region for the slanted face with normal [ 0.    -0.087 -0.996]; left to the distance check
-  2.5D: no cut region for the slanted face with normal [ 0.     0.087 -0.996]; left to the distance check
-  2.5D along y: 2 levels, 1 extrusion(s) and 0 cut(s), 4 revolved feature(s), 8 profile edges, volume error 0.071 %, max distance mesh->model 0.0108 mm, model->mesh 0.0344 mm, valid=True (1.0s)
+  loop 1: refitted at tol/4 (20 -> 22 edges)
+  snapping: 0 of 1 loop(s) snapped to clean geometry
+  revolved group 1 (local, axis through (0.000, 0.000, 0.000), r 17.500..26.500, half plane -x): 0 boss(es), 4 cut(s), 12 profile edges
+  2.5D: construction failed (ValueError: Null TopoDS_Shape object); using the surface arrangement
+  2.5D: passes with the greedy profile fit
   STL vertices to the model's faces: max 0.0108 mm (exact distances)
   STL volume 10165.91, with the chord error over each triangle 10173.09 mm^3 (largest chord error 0.0307 mm)
   STL surface to the model's faces, beyond each triangle's chord error: max 0.0224 mm
@@ -25,8 +25,8 @@ deviation:
   ref_to_model  mean 0.0009  median 0.0000  p95 0.0053  max 0.0108 mm
   model_to_ref  mean 0.0085  median 0.0029  p95 0.0279  max 0.0345 mm
   volume ref 10173.09  model 10173.17 mm^3  (+0.00 %)
-time: 27.0 s
-script: feature script, verified: volume 0.0000 %, max distance 0.0032 mm (1.1s)
-SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0032 mm, 37 dimension(s), 20 relation(s)) (12.5s)
-saved: out/exact-real\snapring\snapring.step, out/exact-real\snapring\snapring.stl, out/exact-real\snapring\snapring_cadquery.py, out/exact-real\snapring\snapring_solidworks.py, out/exact-real\snapring\snapring_report.txt
-stage times (s): bars 8.6, symmetry 3.3, prism 2.4, heal+mesh 0.2, check 7.9, volume 0.8, readback 0.1, CQ script 1.1, SW script 12.1
+time: 36.7 s
+script: feature script, verified: volume 0.0000 %, max distance 0.0032 mm (1.5s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0032 mm, 37 dimension(s), 20 relation(s)) (13.2s)
+saved: D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\snapring\snapring.step, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\snapring\snapring.stl, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\snapring\snapring_cadquery.py, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\snapring\snapring_solidworks.py, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\snapring\snapring_report.txt
+stage times (s): ellipsoids 0.1, bars 9.7, symmetry 4.2, prism 7.6, heal+mesh 0.2, check 10.0, volume 0.9, readback 0.2, CQ script 1.5, SW script 12.8

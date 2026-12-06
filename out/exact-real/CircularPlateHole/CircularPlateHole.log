@@ -5,7 +5,7 @@ auto mode: coplanar-area fraction 1.00 -> exact
 exact mode: detected symmetry is reported, not imposed (choose 'Impose' to enforce it)
 exact mode: tolerance 0.0900 mm, surfaces plane, cylinder, cone, sphere, torus, spline extrusions
   snapping: 2 of 2 loop(s) snapped to clean geometry
-  2.5D along z: 2 levels, 1 extrusion(s) and 1 cut(s), 0 revolved feature(s), 2 profile edges, volume error 0.157 %, max distance mesh->model 0.0049 mm, model->mesh 0.0810 mm, valid=True (0.2s)
+  2.5D along z: 2 levels, 1 extrusion(s) and 1 cut(s), 0 revolved feature(s), 2 profile edges, volume error 0.157 %, max distance mesh->model 0.0049 mm, model->mesh 0.0810 mm, valid=True (0.3s)
   STL vertices to the model's faces: max 0.0000 mm (exact distances)
   STL volume 154201.82, with the chord error over each triangle 154444.38 mm^3 (largest chord error 0.0724 mm)
   STL surface to the model's faces, beyond each triangle's chord error: max 0.0392 mm
@@ -18,8 +18,8 @@ deviation:
   ref_to_model  mean 0.0000  median 0.0000  p95 0.0000  max 0.0000 mm
   model_to_ref  mean 0.0084  median 0.0000  p95 0.0610  max 0.0815 mm
   volume ref 154444.38  model 154444.44 mm^3  (+0.00 %)
-time: 19.8 s
+time: 25.3 s
 script: feature script, verified: volume 0.0000 %, max distance 0.0000 mm (0.1s)
 SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 6 dimension(s), 0 relation(s)) (1.3s)
-saved: out/exact-real\CircularPlateHole\CircularPlateHole.step, out/exact-real\CircularPlateHole\CircularPlateHole.stl, out/exact-real\CircularPlateHole\CircularPlateHole_cadquery.py, out/exact-real\CircularPlateHole\CircularPlateHole_solidworks.py, out/exact-real\CircularPlateHole\CircularPlateHole_report.txt
-stage times (s): bars 5.0, symmetry 2.3, prism 0.4, check 8.0, volume 0.1, CQ script 0.1, SW script 1.2
+saved: D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\CircularPlateHole\CircularPlateHole.step, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\CircularPlateHole\CircularPlateHole.stl, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\CircularPlateHole\CircularPlateHole_cadquery.py, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\CircularPlateHole\CircularPlateHole_solidworks.py, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\CircularPlateHole\CircularPlateHole_report.txt
+stage times (s): bars 5.0, symmetry 2.4, prism 5.0, check 9.1, volume 0.2, readback 0.1, CQ script 0.1, SW script 1.3

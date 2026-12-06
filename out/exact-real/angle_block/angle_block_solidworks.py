@@ -120,7 +120,7 @@ CUTS = []
 # ---- cuts along a second axis: the body is turned so the cut axis is z ----
 XCUTS = [
     dict(
-        name="Cut 1 along z -30.54 to 0", op="cut", axis=None, angle=0.000000000000, lo=-30.54, hi=3.729662, volume=18787.5136,
+        name="Cut 1 along z -30.54 to 0", op="cut", axis=None, angle=0.000000000000, lo=-30.537668, hi=3.729662, volume=18787.5136,
         turned=(-0.00018, 11.03583, -15.21344), centroid=(0.01707, 11.05314, -15.21346), back=(0.01707, 11.05314, -15.21346), holes=False,
         helper=(-19.995, -9.492),
         expect="fully defined",
@@ -134,7 +134,7 @@ XCUTS = [
         ],
     ),
     dict(
-        name="Cut 2 along z -30.54 to 0", op="cut", axis=None, angle=0.000000000000, lo=-30.54, hi=3.729662, volume=18753.3731,
+        name="Cut 2 along z -30.54 to 0", op="cut", axis=None, angle=0.000000000000, lo=-30.537668, hi=3.729662, volume=18753.3731,
         turned=(0.01707, 11.05314, -15.21346), centroid=(-0.00018, 11.07052, -15.21348), back=(-0.00018, 11.07052, -15.21348), holes=False,
         helper=(-1.504, -9.492),
         expect="fully defined",

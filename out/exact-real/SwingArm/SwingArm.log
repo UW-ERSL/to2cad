@@ -21,8 +21,8 @@ deviation:
   ref_to_model  mean 0.0000  median 0.0000  p95 0.0000  max 0.0000 mm
   model_to_ref  mean 0.0022  median 0.0000  p95 0.0162  max 0.0480 mm
   volume ref 69236.24  model 69236.23 mm^3  (-0.00 %)
-time: 29.3 s
+time: 37.5 s
 script: feature script, verified: volume 0.0000 %, max distance 0.0000 mm (0.2s)
 SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 17 dimension(s), 16 relation(s)) (1.6s)
-saved: out/exact-real\SwingArm\SwingArm.step, out/exact-real\SwingArm\SwingArm.stl, out/exact-real\SwingArm\SwingArm_cadquery.py, out/exact-real\SwingArm\SwingArm_solidworks.py, out/exact-real\SwingArm\SwingArm_report.txt
-stage times (s): bars 3.9, symmetry 17.9, prism 0.4, heal+mesh 0.1, check 3.4, volume 0.2, readback 0.1, CQ script 0.2, SW script 1.5
+saved: D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\SwingArm\SwingArm.step, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\SwingArm\SwingArm.stl, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\SwingArm\SwingArm_cadquery.py, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\SwingArm\SwingArm_solidworks.py, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\SwingArm\SwingArm_report.txt
+stage times (s): load 0.1, bars 4.1, symmetry 21.2, prism 4.9, heal+mesh 0.1, check 3.9, volume 0.2, readback 0.1, CQ script 0.2, SW script 1.6

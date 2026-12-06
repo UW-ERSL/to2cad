@@ -18,8 +18,8 @@ deviation:
   ref_to_model  mean 0.0000  median 0.0000  p95 0.0000  max 0.0000 mm
   model_to_ref  mean 0.0011  median 0.0000  p95 0.0117  max 0.0224 mm
   volume ref 72593.29  model 72593.27 mm^3  (-0.00 %)
-time: 20.9 s
-script: feature script, verified: volume 0.0000 %, max distance 0.0000 mm (0.1s)
-SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 11 dimension(s), 18 relation(s)) (1.9s)
-saved: out/exact-real\StepBlock\StepBlock.step, out/exact-real\StepBlock\StepBlock.stl, out/exact-real\StepBlock\StepBlock_cadquery.py, out/exact-real\StepBlock\StepBlock_solidworks.py, out/exact-real\StepBlock\StepBlock_report.txt
-stage times (s): bars 3.7, symmetry 10.1, prism 0.4, heal+mesh 0.1, check 3.1, volume 0.1, readback 0.1, CQ script 0.1, SW script 1.8
+time: 27.4 s
+script: feature script, verified: volume 0.0000 %, max distance 0.0000 mm (0.2s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 11 dimension(s), 18 relation(s)) (2.1s)
+saved: D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\StepBlock\StepBlock.step, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\StepBlock\StepBlock.stl, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\StepBlock\StepBlock_cadquery.py, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\StepBlock\StepBlock_solidworks.py, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\StepBlock\StepBlock_report.txt
+stage times (s): load 0.1, bars 3.7, symmetry 10.8, prism 5.5, heal+mesh 0.1, check 3.4, volume 0.1, readback 0.9, CQ script 0.2, SW script 1.9
