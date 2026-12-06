@@ -1628,7 +1628,10 @@ def _try_axis_fit(mesh, tol, log, axis, unsnapped=True):
         # includes the chord sag of the mesh)
         d1, d2 = r.extras["distances"]
         if max(d1, d2) > SNAP_MOVED * tol:
-            r2 = _reconstruct_body_(mesh, tol, lambda *a: None, snap=False, axis=axis)
+            try:
+                r2 = _reconstruct_body_(mesh, tol, lambda *a: None, snap=False, axis=axis)
+            except Exception:                    # the unsnapped attempt fails to build: the snapped model stands
+                r2 = None
             if r2 is not None:
                 u1, u2 = r2.extras["distances"]
                 if (u1 < 0.5 * d1 or (u1 <= d1 and u2 < 0.5 * d2)) and _tessellates(r2.shape):
@@ -1940,7 +1943,13 @@ def _reconstruct_body_(mesh, tol, log=print, snap=True, axis=None):
     for cy in cyls:
         if cy["op"] == "cut":
             solid = solid.cut(cylinder_solid(cy))
-    solid = solid.clean()
+    if snap:
+        solid = solid.clean()
+    else:
+        # the unsnapped profiles (a second attempt) can make OCC's face unification exhaust memory (ABC
+        # 00000142: past 4 GB on a 17-edge prism): it runs in a child process with a memory limit
+        from to2cad.exact.brep_helpers import safe_clean
+        solid = safe_clean(solid)
     xcuts = []
     if planes:
         r_ = crosscut.cross_cuts(mesh, solid, planes, tol, log=log)
