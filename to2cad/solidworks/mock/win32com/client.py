@@ -1065,6 +1065,24 @@ def _boolean(a, b, cut):
         if good(r2):
             return r2
         r = r if r is not None else r2
+    if cut:
+        # a cut as the common part with a box less the tool (Windows' OCC cut a scaled ellipsoid shell into its
+        # outer volume, while its common parts were right)
+        try:
+            bb = a.BoundingBox()
+            bb.add(b.BoundingBox())
+            m_ = 1.0 + 0.1 * bb.DiagonalLength
+            box = cq.Solid.makeBox(bb.xlen + 2 * m_, bb.ylen + 2 * m_, bb.zlen + 2 * m_,
+                                   cq.Vector(bb.xmin - m_, bb.ymin - m_, bb.zmin - m_))
+            r2 = a.intersect(box.cut(b))
+            _debug("boolean as common with box - tool", r2)
+            if good(r2):
+                return r2
+            r2 = r2.clean()
+            if good(r2):
+                return r2
+        except Exception:
+            pass
     return r
 
 
