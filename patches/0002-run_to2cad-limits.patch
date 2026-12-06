@@ -1,0 +1,58 @@
+From febf6bb545a4a4ed41076ffc9696d91da989f5ca Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 5 Dec 2026 17:18:06 -0600
+Subject: [PATCH 2/3] run_to2cad: 300 s limit; old outputs removed before a
+ run; clear comparison errors
+
+A case's own outputs (NAME.step, NAME.stl, NAME.log) were not removed before a run, only
+NAME_*: a case that hit the time limit was compared with the STEP of an earlier run and
+counted as built (08_curved: 21 cases at 900 s, errors near 1). A missing truth STEP and a
+comparison that writes nothing are reported by name, not as an IndexError. Default time
+limit 300 s (was 900).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01BdLZZB2cTovmGEfwF1TtNR
+---
+ to2cad/testbed/run_to2cad.py | 10 +++++++---
+ 1 file changed, 7 insertions(+), 3 deletions(-)
+
+diff --git a/to2cad/testbed/run_to2cad.py b/to2cad/testbed/run_to2cad.py
+index fae691c..0b09ef6 100644
+--- a/to2cad/testbed/run_to2cad.py
++++ b/to2cad/testbed/run_to2cad.py
+@@ -94,8 +94,8 @@ def one(job):
+            '--mode', 'exact', '--name', base, '-o', res] + list(flags)
+     try:
+         os.makedirs(res, exist_ok=True)
+-        for g in glob.glob(os.path.join(res, base + '_*')):   # files of an earlier run would be read as this one's
+-            os.remove(g)
++        for g in glob.glob(os.path.join(res, base + '_*')) + glob.glob(os.path.join(res, base + '.*')):
++            os.remove(g)                         # files of an earlier run would be read as this one's
+         with open(os.path.join(res, base + '.log'), 'w') as f:
+             rc = subprocess.run(cmd, stdout=f, stderr=subprocess.STDOUT, timeout=timeout, cwd=REPO).returncode
+         out['rc'] = rc
+@@ -121,8 +121,12 @@ def one(job):
+         bad_truth = tr.get('step_check', 'exact') != 'exact' and tr.get('volume')
+         try:
+             args = ['--volume', step] if bad_truth else ['--compare', os.path.join(truth_dir(case), tr['step']), step]
++            if not bad_truth and not os.path.exists(args[1]):
++                raise FileNotFoundError('truth STEP missing (regenerate the set): %s' % args[1])
+             r = subprocess.run([sys.executable, '-m', 'to2cad.testbed.run_to2cad'] + args, capture_output=True,
+                                text=True, timeout=COMPARE_TIMEOUT, cwd=REPO)
++            if not r.stdout.strip():
++                raise RuntimeError('comparison wrote nothing: ' + (r.stderr.strip().splitlines() or ['?'])[-1][:150])
+             res_ = json.loads(r.stdout.strip().splitlines()[-1])
+             if bad_truth:
+                 res_ = dict(volume=abs(res_['volume'] - tr['volume']) / tr['volume'], area=0.0, bbox=0.0, centre=0.0)
+@@ -231,7 +235,7 @@ def main():
+     ap = argparse.ArgumentParser()
+     ap.add_argument('dir')
+     ap.add_argument('--jobs', type=int, default=max(1, (os.cpu_count() or 2) - 1))
+-    ap.add_argument('--timeout', type=int, default=900, help='seconds per case')
++    ap.add_argument('--timeout', type=int, default=300, help='seconds per case')
+     ap.add_argument('--redo', action='store_true'); ap.add_argument('--report', action='store_true')
+     ap.add_argument('--only', nargs='*', help='generators to run')
+     ap.add_argument('--all', action='store_true', help="also the hybrid templates not handled yet (DEFERRED)")
+-- 
+2.43.0
+

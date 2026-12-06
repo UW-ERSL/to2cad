@@ -1,0 +1,425 @@
+From dfcd93ccbcd2f34b0e82c758a934d3a1eb2bc584 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 5 Dec 2026 20:00:09 -0600
+Subject: [PATCH 1/2] Wires: rings about the helix axis; tried on swept tubes;
+ noise-level snapping
+
+Helical rods between two rings (08_curved) had no route: the wire route was gated off
+(a swept tube's quads count as coplanar: coplanar fraction 0.74), modelled helices only
+(32 % of the centre points), and the rods route models straight rods and circular arcs.
+
+- pipeline: the wire route is tried when the rods route would be (coplanar fraction
+  below 0.5, or no flat facet larger than 1 % of the surface).
+- wires.detect: centre points the helices leave, at one level all the way round the axis
+  (90 % of 36 sectors), are a ring (a torus on the helices' cylinder); ring levels are
+  refined on the mesh vertices; a wire that ends within a ring ends at its level; the
+  flat faces at the bottom and top of a ring are not taken for a flat cut.
+- Helices: rings in inside, surface_distance, surface_samples and the Monte Carlo volume.
+- cadquery_code: RINGS (makeTorus), and FUSE: wires of one hand ending in rings are fused
+  into one solid (one solid per member otherwise, as before); reconstruct falls back to
+  the compound when the fused volume disagrees with the model's.
+- solidworks_code: ValueError for rings (not written yet).
+- Snapping: sizes, levels and axis point within 1e-3 tol (was 0.1 tol: R 34.8176 -> 34.82,
+  r 3.25927 -> 3.26, a 5e-4 volume error); pitch within 1e-5 relative.
+
+curved_012: error 1.2e-5 (was a timeout), curved_002: 2.2e-5; stent: unchanged route
+(20 wires), wire diameter now 0.1198 and pitch 16; curved_000 (bent rods): unchanged.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01BdLZZB2cTovmGEfwF1TtNR
+---
+ to2cad/exact/wires.py | 172 ++++++++++++++++++++++++++++++++++++------
+ to2cad/pipeline.py    |   7 +-
+ 2 files changed, 153 insertions(+), 26 deletions(-)
+
+diff --git a/to2cad/exact/wires.py b/to2cad/exact/wires.py
+index a37d4e0..dfa6e7c 100644
+--- a/to2cad/exact/wires.py
++++ b/to2cad/exact/wires.py
+@@ -1,5 +1,6 @@
+ """Round wires along helices: parts made of tubes of one circular section swept along helices about one
+-axis (stents, coil springs, helical lattices).
++axis (stents, coil springs, helical lattices), and rings of the same section about that axis (tori whose
++centre circle lies on the helices' cylinder, at a fixed axial level: the end rings of a helical cage).
+ 
+ Recognition, all from the mesh:
+   1. wire radius r: rays from surface points along the inward normal cross a round wire through its centre
+@@ -9,7 +10,9 @@ Recognition, all from the mesh:
+   4. helices: unrolled about the axis, a helix is a straight line theta = phi + w z. For each sign of w the
+      rate is found by maximising the sharpness of the histogram of phi = theta - w z; the peaks of that
+      histogram are the wires (equally spaced phases are snapped to 360 / n);
+-  5. ends: a wire ends either on a flat cut normal to the axis (mesh faces facing along the axis at the
++  5. rings: centre points the helices leave, gathered at one axial level all the way round the axis, are a
++     ring (a helix of rate 0); a wire that ends within a ring ends at the ring's level, inside it;
++  6. ends: a wire ends either on a flat cut normal to the axis (mesh faces facing along the axis at the
+      part's end; the wire is trimmed there) or with a cap normal to the wire (the end of its centre-line
+      points).
+ 
+@@ -28,6 +31,8 @@ MIN_WIRES = 1
+ CHORD_FRACTION = 0.45      # share of inward chords within 4 % of 2 r for the part to count as round wires
+ CYL_TOL = 0.15             # centre points on the cylinder: spread of their distance from the axis / r
+ EXPLAINED = 0.9            # share of centre points the helices must explain
++SNAP = 1e-3                # x tol: sizes and levels are snapped only within this (numerical noise)
++SNAP_REL = 1e-5            # pitch: relative snap (numerical noise: 15.9999 -> 16)
+ 
+ 
+ def _frame(a):
+@@ -88,11 +93,22 @@ def _best_rate(theta, z, sign, w_max):
+ class Helices:
+     """The fitted model: wires on helices about one axis."""
+ 
+-    def __init__(self, c, a, R, r, wires, cuts):
++    def __init__(self, c, a, R, r, wires, cuts, rings=()):
+         self.c, (self.a, self.e1, self.e2) = np.asarray(c, float), _frame(a)
+         self.R, self.r = float(R), float(r)
+         self.wires = wires        # dict(w (rad per unit z), phi (rad at z = 0), z0, z1, cap0, cap1)
+         self.cuts = cuts          # (lo, hi): flat cuts normal to the axis (None: no cut)
++        self.rings = list(rings)  # axial levels of the rings (tori: centre circle radius R, tube radius r)
++
++    def ring_d2(self, P, zk):
++        """Squared distance from points P to the centre circle of the ring at level zk."""
++        rho, _, zp = self.cyl(P)
++        return (rho - self.R) ** 2 + (zp - zk) ** 2
++
++    def levels(self):
++        """Axial range of the members: (lowest, highest) level, wire ends and rings."""
++        zs = [w["z0"] for w in self.wires] + [w["z1"] for w in self.wires] + list(self.rings)
++        return min(zs), max(zs)
+ 
+     def cyl(self, P):
+         Q = np.asarray(P, float) - self.c
+@@ -124,6 +140,8 @@ class Helices:
+         for wire in self.wires:
+             d2, z = self.nearest(P, wire)
+             ins |= (d2 <= self.r ** 2) & (z >= wire["z0"]) & (z <= wire["z1"])
++        for zk in self.rings:
++            ins |= self.ring_d2(P, zk) <= self.r ** 2
+         _, _, zp = self.cyl(P)
+         lo, hi = self.cuts
+         if lo is not None:
+@@ -163,6 +181,13 @@ class Helices:
+                     on = d <= self.r
+                     wall = np.where(on, np.minimum(wall, np.abs(zp - zc)), wall)
+             best = np.minimum(best, wall)
++        for zk in self.rings:
++            d = np.sqrt(self.ring_d2(P, zk))
++            wall = np.abs(d - self.r)
++            for zc in (lo, hi):
++                if zc is not None:
++                    wall = np.where(d <= self.r, np.minimum(wall, np.abs(zp - zc)), wall)
++            best = np.minimum(best, wall)
+         return best
+ 
+     def tangent(self, wire, z):
+@@ -185,12 +210,20 @@ class Helices:
+             nrm /= np.linalg.norm(nrm, axis=1, keepdims=True)
+             b = np.cross(t, nrm)
+             pts.append(c + self.r * (np.cos(psi)[:, None] * nrm + np.sin(psi)[:, None] * b))
++        for zk in self.rings:
++            u = rng.uniform(0, 2 * np.pi, per)
++            psi = rng.uniform(0, 2 * np.pi, per)
++            rad = self.R + self.r * np.cos(psi)
++            pts.append(self.c + np.outer(zk + self.r * np.sin(psi), self.a)
++                       + rad[:, None] * (np.outer(np.cos(u), self.e1) + np.outer(np.sin(u), self.e2)))
+         P = np.vstack(pts)
+-        # keep points not strictly inside another tube (shrink the radius slightly for the test)
++        # keep points not strictly inside another tube or ring (shrink the radius slightly for the test)
+         keep = np.ones(len(P), bool)
+         for wire in self.wires:
+             d2, z = self.nearest(P, wire)
+             keep &= ~((d2 < (self.r * (1 - 1e-6)) ** 2 * 0.98) & (z > wire["z0"]) & (z < wire["z1"]))
++        for zk in self.rings:
++            keep &= ~(self.ring_d2(P, zk) < (self.r * (1 - 1e-6)) ** 2 * 0.98)
+         _, _, zp = self.cyl(P)
+         lo, hi = self.cuts
+         if lo is not None:
+@@ -206,8 +239,9 @@ class Helices:
+             fam.setdefault(int(np.sign(w["w"])), []).append(w)
+         parts = [f"{len(v)} {hand[s]}-handed" for s, v in sorted(fam.items(), reverse=True)]
+         p = 2 * math.pi / abs(self.wires[0]["w"])
++        rings = f", {len(self.rings)} ring(s) at {', '.join(f'{z:g}' for z in self.rings)}" if self.rings else ""
+         return (f"{len(self.wires)} wires ({', '.join(parts)}), wire diameter {2 * self.r:g}, helix radius "
+-                f"{self.R:g}, pitch {p:g}")
++                f"{self.R:g}, pitch {p:g}{rings}")
+ 
+ 
+ def detect(mesh, tol, log=print, n_samples=30000):
+@@ -248,6 +282,7 @@ def detect(mesh, tol, log=print, n_samples=30000):
+             f"{spread:.3g})")
+         return None
+     c = c2[0] * e1 + c2[1] * e2                 # a point on the axis (z = 0 at the origin's level)
++    c0_ = c.copy()                               # the levels of rings found below are measured from it
+     Q = C - c
+     z = Q @ a
+     theta = np.arctan2(Q @ e2, Q @ e1)
+@@ -316,6 +351,33 @@ def detect(mesh, tol, log=print, n_samples=30000):
+             used |= sel
+             wires.append(dict(w=w, phi=float(ph), zs=z[sel]))
+         log(f"  wires: {n} {'right' if w > 0 else 'left'}-handed helices, pitch {2 * math.pi / abs(w):.5g}")
++    ring_z = []
++    if wires and used.mean() < EXPLAINED:         # rings: the points left, at one level all the way round
++        first, tried = None, used.copy()
++        while True:
++            m_ = ~tried
++            if m_.sum() < 20:
++                break
++            h, edges = np.histogram(z[m_], bins=max(int(L / r), 4), range=(z.min(), z.max()))
++            i_ = int(np.argmax(h))
++            if first is None:
++                first = h[i_]
++            if h[i_] < 0.3 * first:
++                break
++            zk = 0.5 * (edges[i_] + edges[i_ + 1])
++            sel = m_ & (np.abs(z - zk) < 1.5 * r)
++            zk = float(np.median(z[sel]))
++            sel = m_ & (np.abs(z - zk) < 1.5 * r)
++            lev = np.abs(z - zk) < 1.5 * r              # all the points at the level (helices pass through it)
++            round_ = len(np.unique(np.floor((theta[lev] + np.pi) / (2 * np.pi) * 36))) / 36
++            tried |= sel                              # either way, so that the next peak is another level
++            log(f"  wires: {sel.sum()} centre points left at level {zk:.4g}, {100 * round_:.0f} % of the way round")
++            if round_ >= 0.9:
++                ring_z.append(zk)
++                used |= sel
++        if ring_z:
++            log(f"  wires: {len(ring_z)} ring(s) about the axis; helices and rings explain "
++                f"{100 * used.mean():.0f} % of the centre points")
+     if len(wires) < MIN_WIRES or used.mean() < EXPLAINED:
+         if wires:
+             log(f"  wires: helices explain {100 * used.mean():.0f} % of the centre points; not a wire part")
+@@ -344,7 +406,7 @@ def detect(mesh, tol, log=print, n_samples=30000):
+     def resid(q):
+         cc, RR, rr, ws = unpack(q)
+         mdl = Helices(cc, a, RR, rr, ws, (None, None))
+-        d2 = np.min([mdl.nearest(V, x)[0] for x in ws], axis=0)
++        d2 = np.min([mdl.nearest(V, x)[0] for x in ws] + [mdl.ring_d2(V, zk) for zk in ring_z], axis=0)
+         return np.sqrt(np.maximum(d2, 0)) - rr
+ 
+     q0 = np.r_[0.0, 0.0, R, r, np.zeros(2 * len(fams))]
+@@ -357,12 +419,12 @@ def detect(mesh, tol, log=print, n_samples=30000):
+         f"{np.median(np.abs(rs)):.2e}, p95 {np.percentile(np.abs(rs), 95):.2e}")
+ 
+     # common rate per family magnitude: snap R, r, pitch
+-    R = _snap(R, 0.1 * tol)
+-    r = _snap(r, 0.1 * tol)
++    R = _snap(R, SNAP * tol)
++    r = _snap(r, SNAP * tol)
+     for s in (1, -1):
+         ws = [x for x in wires if np.sign(x["w"]) == s]
+         if ws:
+-            p = _snap(2 * math.pi / abs(np.mean([x["w"] for x in ws])), 1e-4, rel=True)
++            p = _snap(2 * math.pi / abs(np.mean([x["w"] for x in ws])), SNAP_REL, rel=True)
+             for x in ws:
+                 x["w"] = s * 2 * math.pi / p
+     ps = sorted({round(2 * math.pi / abs(x["w"]), 9) for x in wires})
+@@ -376,19 +438,36 @@ def detect(mesh, tol, log=print, n_samples=30000):
+         a = np.sign(a[k]) * np.eye(3)[k]
+         a, e1, e2 = _frame(a)
+     c = c - (c @ a) * a
+-    c = np.array([_snap(float(v), 0.1 * tol) if abs(v) > 1e-9 else 0.0 for v in c])
++    c = np.array([_snap(float(v), SNAP * tol) if abs(v) > 1e-9 else 0.0 for v in c])
+     c = c - (c @ a) * a
+ 
++    # ring levels from the mesh vertices on each ring (axial coordinate measured from the final c)
++    zv = (mesh.vertices - c) @ a
++    rho_v = np.hypot(*(((mesh.vertices - c) @ np.c_[e1, e2]).T))
++    rings = []
++    for zk in ring_z:
++        zk = zk + float((c0_ - c) @ a)            # the axis point moved since the levels were taken
++        on = np.abs(np.hypot(rho_v - R, zv - zk) - r) < max(3 * tol, 0.05 * r)
++        if on.sum() >= 10:
++            from scipy.optimize import least_squares as _ls
++            zk = float(_ls(lambda x: np.hypot(rho_v[on] - R, zv[on] - x[0]) - r, [zk]).x[0])
++        rings.append(_snap(zk, SNAP * tol))
+     # ends: flat cuts normal to the axis at the part's ends, else caps normal to the wire
+     Fz = (mesh.triangles_center - c) @ a
+     Fn = mesh.face_normals @ a
++    if rings:                                    # the flat faces at the bottom or top of a ring are no cut
++        rho_f = np.hypot(*(((mesh.triangles_center - c) @ np.c_[e1, e2]).T))
++        on_ring = np.zeros(len(Fz), bool)
++        for zk in rings:
++            on_ring |= np.abs(np.hypot(rho_f - R, Fz - zk) - r) < max(3 * tol, 0.05 * r)
++        Fn = np.where(on_ring, 0.0, Fn)
+     zv = (mesh.vertices - c) @ a
+-    zlo, zhi = _snap(float(zv.min()), 0.1 * tol), _snap(float(zv.max()), 0.1 * tol)   # the part's ends
++    zlo, zhi = _snap(float(zv.min()), SNAP * tol), _snap(float(zv.max()), SNAP * tol)   # the part's ends
+     cut_lo = zlo if mesh.area_faces[(Fn < -0.999) & (np.abs(Fz - zlo) < tol)].sum() > 0.25 * math.pi * r * r \
+         else None
+     cut_hi = zhi if mesh.area_faces[(Fn > 0.999) & (np.abs(Fz - zhi) < tol)].sum() > 0.25 * math.pi * r * r \
+         else None
+-    model = Helices(c, a, R, r, [], (cut_lo, cut_hi))
++    model = Helices(c, a, R, r, [], (cut_lo, cut_hi), rings)
+     tilt = math.atan(R * abs(wires[0]["w"]))
+     for x in wires:
+         zs = x.pop("zs")
+@@ -397,7 +476,13 @@ def detect(mesh, tol, log=print, n_samples=30000):
+         z1 = zhi - r * math.sin(tilt) if cut_hi is None else zhi + 2 * r
+         z0 = max(z0, float(zs.min()) - 2 * r) if cut_lo is None else z0
+         z1 = min(z1, float(zs.max()) + 2 * r) if cut_hi is None else z1
+-        x.update(z0=_snap(z0, 0.1 * tol), z1=_snap(z1, 0.1 * tol))
++        # a wire that ends within a ring ends at the ring's level (inside the ring)
++        for zk in rings:
++            if zk - 2 * r <= z0 <= zk + 3 * r or float(zs.min()) - 2 * r <= zk <= z0:
++                z0 = zk
++            if zk - 3 * r <= z1 <= zk + 2 * r or z1 <= zk <= float(zs.max()) + 2 * r:
++                z1 = zk
++        x.update(z0=_snap(z0, SNAP * tol), z1=_snap(z1, SNAP * tol))
+         z0, z1 = x["z0"], x["z1"]
+         # the angle at the wire's start in whole degrees when that is within the fit
+         st = math.degrees(x["phi"] + x["w"] * z0)
+@@ -420,10 +505,10 @@ def check(model, mesh, n_mc=2000000, seed=1):
+                             for ch in np.array_split(np.arange(len(M)), max(1, len(M) // 2000))])
+     # volume: Monte Carlo in the annulus that holds every wire
+     R, r = model.R, model.r
+-    zs = [w["z0"] for w in model.wires] + [w["z1"] for w in model.wires]
+     lo, hi = model.cuts
+-    zlo = max(min(zs) - 2 * r, lo if lo is not None else -np.inf)
+-    zhi = min(max(zs) + 2 * r, hi if hi is not None else np.inf)
++    zmin, zmax = model.levels()
++    zlo = max(zmin - 2 * r, lo if lo is not None else -np.inf)
++    zhi = min(zmax + 2 * r, hi if hi is not None else np.inf)
+     rho = np.sqrt(rng.uniform((R - 1.2 * r) ** 2, (R + 1.2 * r) ** 2, n_mc))
+     th = rng.uniform(0, 2 * np.pi, n_mc)
+     zz = rng.uniform(zlo, zhi, n_mc)
+@@ -450,14 +535,21 @@ def _r(v):
+     return repr(float(f"{float(v):.10g}"))
+ 
+ 
++def _fusable(model):
++    """True when the members can be fused by OCC: rings, and wires of one hand (no two tubes of equal radius
++    whose centre lines cross)."""
++    return bool(model.rings) and len({w["w"] > 0 for w in model.wires}) == 1
++
++
+ def cadquery_code(model, name):
+     """A CadQuery script that builds one solid per wire (tube swept along its helix, trimmed by the
+     cuts) and exports them as one STEP compound."""
+     w0 = model.wires[0]
+     lines = [
+         f'"""{name}: {model.describe()}.',
+-        "One solid per wire: OCC does not fuse tubes of equal radius whose centre lines meet; SolidWorks",
+-        'does (Combine or merged sweeps)."""',
++        "Wires of one hand ending in rings are fused into one solid (FUSE); otherwise one solid per member:",
++        "OCC does not fuse tubes of equal radius whose centre lines meet; SolidWorks does (Combine or merged",
++        'sweeps)."""',
+         "import math",
+         "import cadquery as cq",
+         "",
+@@ -467,6 +559,8 @@ def cadquery_code(model, name):
+         f"R = {_r(model.R)}             # helix radius",
+         f"WIRE_R = {_r(model.r)}        # wire radius",
+         "CUTS = (" + ", ".join("None" if v is None else _r(v) for v in model.cuts) + ")   # flat cuts normal to the axis (axial coordinate)",
++        "RINGS = [" + ", ".join(_r(z) for z in model.rings) + "]   # axial levels of the rings (tori: R, WIRE_R)",
++        f"FUSE = {_fusable(model)}         # one solid (wires of one hand ending in rings), else one solid per member",
+         "WIRES = [  # (pitch, right-handed, angle at the start z0 (deg, from E1), z0, z1)",
+     ]
+     for w in model.wires:
+@@ -493,9 +587,21 @@ def cadquery_code(model, name):
+         "    h = h.moved(loc)",
+         "    prof = cq.Wire.makeCircle(WIRE_R, h.startPoint(), h.tangentAt(0))",
+         "    s = cq.Solid.sweep(prof, [], h, True, True)",
++        "    return trim(s, z0, z1)",
++        "",
++        "",
++        "def ring_solid(z):",
++        "    a, e1, _ = frame()",
++        "    s = cq.Solid.makeTorus(R, WIRE_R, pnt=cq.Vector(*AXIS_POINT) + a * z, dir=a)",
++        "    return trim(s, z - WIRE_R, z + WIRE_R)",
++        "",
++        "",
++        "def trim(s, z0, z1):",
++        "    \"\"\"The solid cut by the flat cuts normal to the axis (CUTS).\"\"\"",
++        "    a, e1, _ = frame()",
+         "    lo, hi = CUTS",
+         "    if lo is not None or hi is not None:",
+-        "        big = 10 * (R + pitch + abs(z1 - z0))",
++        "        big = 10 * (R + WIRE_R + abs(z1 - z0))",
+         "        zl = lo if lo is not None else z0 - big",
+         "        zh = hi if hi is not None else z1 + big",
+         "        box = cq.Solid.makeBox(2 * big, 2 * big, zh - zl, pnt=cq.Vector(-big, -big, zl),",
+@@ -505,8 +611,20 @@ def cadquery_code(model, name):
+         "    return s",
+         "",
+         "",
++        "def parts():",
++        "    return [wire_solid(*w) for w in WIRES] + [ring_solid(z) for z in RINGS]",
++        "",
++        "",
+         "def build():",
+-        "    return cq.Compound.makeCompound([wire_solid(*w) for w in WIRES])",
++        "    ps = parts()",
++        "    if FUSE:                       # wires of one hand ending in rings: OCC fuses them",
++        "        s = ps[0]",
++        "        for p in ps[1:]:",
++        "            s = s.fuse(p)",
++        "        s = s.clean()",
++        "        if len(s.Solids()) == 1 and s.isValid():",
++        "            return s",
++        "    return cq.Compound.makeCompound(ps)",
+         "",
+         "",
+         "result = build()",
+@@ -532,6 +650,9 @@ def reconstruct(mesh, tol, log=print):
+     exec(compile(code.replace('if __name__ == "__main__":', "if False:"), "wires_script", "exec"), ns)
+     shape = ns["result"]
+     chk = check(model, mesh)
++    if len(shape.Solids()) == 1 and abs(shape.Volume() - chk["volume"]) > 3 * chk["volume_se"] + 1e-3 * chk["volume"]:
++        log(f"  wires: the fused solid's volume {shape.Volume():.4f} differs from the model's; one solid per member")
++        shape = ns["cq"].Compound.makeCompound(ns["parts"]())
+     log(f"  wires: model built ({len(shape.Solids())} solids, {time.time() - t0:.1f}s); numerical check:\n"
+         + format_check(chk, float(mesh.volume)))
+     vol_err = abs(chk["volume"] / mesh.volume - 1)
+@@ -547,11 +668,11 @@ def reconstruct(mesh, tol, log=print):
+ 
+ def _volume_mc(model, cuts, n=3000000, seed=7):
+     """Monte Carlo volume of the union of the wires with the given cuts (mm^3, standard error)."""
+-    m = Helices(model.c, model.a, model.R, model.r, model.wires, cuts)
++    m = Helices(model.c, model.a, model.R, model.r, model.wires, cuts, model.rings)
+     rng = np.random.default_rng(seed)
+     R, r = model.R, model.r
+-    zl = min(w["z0"] for w in model.wires) - 2 * r
+-    zh = max(w["z1"] for w in model.wires) + 2 * r
++    zl, zh = model.levels()
++    zl, zh = zl - 2 * r, zh + 2 * r
+     rho = np.sqrt(rng.uniform((R - 1.2 * r) ** 2, (R + 1.2 * r) ** 2, n))
+     th = rng.uniform(0, 2 * np.pi, n)
+     zz = rng.uniform(zl, zh, n)
+@@ -582,7 +703,10 @@ def solidworks_code(model, name):
+     """SolidWorks script (pywin32): per family of wires a base circle on a plane at the wires' start, a helix
+     (InsertHelix: height and pitch, start angle), a sweep with a circular profile (CreateDefinition(swFmSweep)),
+     and a circular pattern about the axis when the family's start angles are equally spaced; then the flat
+-    cuts (FeatureCut4 from an offset). Calls checked with sw_probe_helix.py (SolidWorks 2025)."""
++    cuts (FeatureCut4 from an offset). Calls checked with sw_probe_helix.py (SolidWorks 2025). Rings are not
++    written yet (ValueError)."""
++    if model.rings:
++        raise ValueError("wires: rings are not in the SolidWorks script yet")
+     a = model.a
+     k = int(np.argmax(np.abs(a)))
+     if np.linalg.norm(a - np.sign(a[k]) * np.eye(3)[k]) > 1e-9:
+diff --git a/to2cad/pipeline.py b/to2cad/pipeline.py
+index 507bdc8..aa22285 100644
+--- a/to2cad/pipeline.py
++++ b/to2cad/pipeline.py
+@@ -115,7 +115,9 @@ def run(path, o: Options, log=None, mesh=None):
+     mode = o.mode
+     cf_ = coplanar_fraction(mesh)
+     res = None
+-    if mode in ("auto", "exact") and o.wires and cf_ < 0.5:      # wire parts have little flat area
++    # wire parts have little flat area, or (a swept tube's quads count as coplanar) no flat facet larger than
++    # 1 % of the surface
++    if mode in ("auto", "exact") and o.wires and (cf_ < 0.5 or _largest_flat(mesh) < 0.01):
+         from to2cad.exact import wires
+         try:
+             with stage("wires"):
+@@ -395,7 +397,8 @@ def save(res, path, o, log=print, out_dir=None):
+         with open(f, "w") as fh:
+             fh.write(cadquery_code(res.extras["wires"], stem))
+         files.append(f)
+-        msg = "one solid per wire, checked numerically (the tubes are not fused: see the script's note)"
++        msg = ("one fused solid, checked numerically" if len(res.shape.Solids()) == 1 else
++               "one solid per wire, checked numerically (the tubes are not fused: see the script's note)")
+         log(f"script: wires script, {msg}")
+         res.report += f"\nscript: wires script, {msg}"
+         if o.export_solidworks:
+-- 
+2.43.0
+

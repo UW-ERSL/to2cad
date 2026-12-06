@@ -1,0 +1,50 @@
+From 432d87f4ef92aa7e37ad6089a6583d5eff7742bc Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 5 Dec 2026 15:49:47 -0600
+Subject: [PATCH] Generators: a case counts as done only when its truth STEP
+ exists too
+
+gen_random and gen_hybrid skipped every case whose truth.json existed in
+data/, so after out/ was cleared they wrote no truth STEP files and
+run_to2cad had nothing to compare with.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01BdLZZB2cTovmGEfwF1TtNR
+---
+ to2cad/testbed/gen_hybrid.py | 4 +++-
+ to2cad/testbed/gen_random.py | 4 +++-
+ 2 files changed, 6 insertions(+), 2 deletions(-)
+
+diff --git a/to2cad/testbed/gen_hybrid.py b/to2cad/testbed/gen_hybrid.py
+index cc39e11..a1ca321 100755
+--- a/to2cad/testbed/gen_hybrid.py
++++ b/to2cad/testbed/gen_hybrid.py
+@@ -448,7 +448,9 @@ def make(job):
+     fn, kinds = next((f, k) for n, f, k in TEMPLATES if n == name)
+     base = '%s_%03d' % (name, seed)
+     d = os.path.join(out, gen_random.type_folder(11), base)
+-    if os.path.exists(os.path.join(d, 'truth.json')):
++    tj = os.path.join(d, 'truth.json')                       # done when the truth STEP exists too (out/ may
++    if os.path.exists(tj) and os.path.exists(os.path.join(   # have been cleared; data/ is kept)
++            cadtrace.truth_dir(d), json.load(open(tj)).get('step', base + '.step'))):
+         return d, 'exists'
+     try:
+         os.makedirs(d, exist_ok=True)
+diff --git a/to2cad/testbed/gen_random.py b/to2cad/testbed/gen_random.py
+index 387f576..18a1063 100755
+--- a/to2cad/testbed/gen_random.py
++++ b/to2cad/testbed/gen_random.py
+@@ -762,7 +762,9 @@ def make(job):
+     name, t, g, seed, out = job
+     base = '%s_%03d' % (name, seed)
+     d = os.path.join(out, '%02d_%s' % (t, name), base)
+-    if os.path.exists(os.path.join(d, 'truth.json')):
++    tj = os.path.join(d, 'truth.json')                       # done when the truth STEP exists too (out/ may
++    if os.path.exists(tj) and os.path.exists(os.path.join(   # have been cleared; data/ is kept)
++            cadtrace.truth_dir(d), json.load(open(tj)).get('step', base + '.step'))):
+         return d, 'exists'
+     def draw(attempts):
+         for attempt in attempts:                               # a draw OCC cannot fuse is redrawn
+-- 
+2.43.0
+
