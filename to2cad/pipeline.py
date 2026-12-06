@@ -439,14 +439,18 @@ def save(res, path, o, log=print, out_dir=None):
                                                          or res.extras.get("rods") is not None
                                                          or res.extras.get("heightfield") is not None
                                                          or res.extras.get("quadshell") is not None
-                                                         or res.extras.get("hybrid") is not None):
+                                                         or res.extras.get("hybrid") is not None
+                                                         or res.extras.get("split") is not None):
         from to2cad.solidworks.swgen import solidworks_script, solidworks_revolve_script, verify_with_standin
         from to2cad.scriptrun import time_left
         t0 = time.time()
         swname = base + "_solidworks"
         tol_ = res.extras.get("tolerance", 0.1)
         try:
-            if res.extras.get("hybrid") is not None:
+            if res.extras.get("split") is not None:
+                from to2cad.solidworks.swhybrid import split_script
+                code = split_script(res.extras["split"], swname)
+            elif res.extras.get("hybrid") is not None:
                 from to2cad.solidworks.swhybrid import hybrid_script
                 code = hybrid_script(res.extras["hybrid"], swname)
             elif res.extras.get("quadshell") is not None:
