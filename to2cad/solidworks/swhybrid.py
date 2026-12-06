@@ -68,7 +68,7 @@ def split_script(sp, name):
         else:
             raise ValueError(f"a piece of kind {kind} (rods standing on the cut) has no SolidWorks form yet")
         if scaled and n > 1:                     # the part holds a scaled ellipsoid: SolidWorks' mass properties
-            code = "VOL_TOL, COM_TOL = 1e-3, 1e-4\n" + code     # of it are less exact (see swellipsoid)
+            code = "VOL_TOL, COM_TOL = 2e-3, 5e-4\n" + code     # of it are less exact (see swellipsoid)
         out.append((f"piece {n} ({kind})", code))
         if shape is not None:
             shapes.append(shape)
