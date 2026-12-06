@@ -854,9 +854,10 @@ def measure_radii(mesh, segs, stations=15, dirs=12):
             s["r0"], s["r1"], s["r"] = float(c0), float(c0 + c1), float(c0 + 0.5 * c1)
 
 
-def _stage_volumes(res):
+def _stage_volumes(res, base=None):
     """Expected part volumes after each SolidWorks stage (CadQuery): struts, joint spheres, knobs, each tube,
-    each bore. Each stage is fused onto the previous stage's solid (one Boolean per stage)."""
+    each bore. Each stage is fused onto the previous stage's solid (one Boolean per stage). base: a solid the
+    frame is built on (a hybrid's base, made first in the same part)."""
     P = _parts(res)
     fuse = _fuse
     if any(s.get("m") is not None for s in res["segs"]) or res.get("sequential"):   # one part at a time (build)
@@ -864,7 +865,7 @@ def _stage_volumes(res):
             for p in parts:
                 shape = p if shape is None else shape.fuse(p)
             return shape
-    shape = fuse(None, P["struts"])
+    shape = fuse(base, P["struts"])
     out = [("struts", float(shape.Volume()))]
     if P["joints"]:
         shape = fuse(shape, P["joints"])
@@ -881,14 +882,15 @@ def _stage_volumes(res):
     return out
 
 
-def solidworks_code(res, name):
+def solidworks_code(res, name, base=None):
     """SolidWorks script (pywin32) for the strut model without joint fillets: per cylindrical strut a 3D sketch
     line and a circular-profile sweep; per tapered strut planes normal to its line at the ends, a circle on
     each, a loft along the line; per knob a half circle revolved about its diameter; per tube two circles
     extruded; the tube bores cut. Calls checked with sw_probe_struts.py and sw_probe_helix.py (SolidWorks 2025);
-    every stage's volume is checked against to2cad's CadQuery model."""
+    every stage's volume is checked against to2cad's CadQuery model. base: a solid built before the frame in the
+    same part (a hybrid's base): the stage volumes include it."""
     import json
-    stages = _stage_volumes(res)
+    stages = _stage_volumes(res, base)
     cyl = [dict(p0=[float(v) for v in s["p0"]], p1=[float(v) for v in s["p1"]], r=float(s["r"]),
                 **({} if s.get("m") is None else dict(m=[float(v) for v in s["m"]])))
            for s in map(_trimmed, res["segs"]) if not (s.get("taper") and s["r0"] != s["r1"]) and s.get("sec") is None]
@@ -1016,7 +1018,8 @@ class SW:
             self.app.SetUserPreferenceToggle(10, False)
         except Exception:
             pass
-        self.model = call0(self.app, "NewPart")
+        # SHARED_MODEL: a part this script builds on (a composite script: the base's part); otherwise a new part
+        self.model = globals().get("SHARED_MODEL") or call0(self.app, "NewPart")
         if self.model is None:
             self.model = self.app.NewDocument(self.app.GetUserPreferenceStringValue(8), 0, 0, 0)
         self.fm = self.model.FeatureManager
