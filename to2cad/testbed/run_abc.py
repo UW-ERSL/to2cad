@@ -202,7 +202,7 @@ def report(rows, path):
     for r in rows:
         if r['result'] != 'built':
             why = r.get('rejected') or r.get('compare_error') or r.get('reason') or 'rc %s' % r.get('rc')
-            why = re.sub(r'; no model or script is written', '', why)
+            why = re.sub(r'; no model or script is written.*', '', why)
             fails[re.sub(r'\d+(\.\d+)?', '#', why)[:90]].append(r['id'])
     if fails:
         L.append('\nreasons (rejected, failed), numbers replaced by #:')

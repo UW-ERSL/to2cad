@@ -265,6 +265,9 @@ def _piece(mesh, piece, n, d, opts, log):
                               log=lambda *a: None)
     except Exception:
         return None, None, None
+    from to2cad.exact.brep_helpers import clean_mesh
+    if r is not None:                            # the checks' tessellation left on the solid makes BRepCheck
+        clean_mesh(r.shape)                      # report a valid solid as invalid (mix3_066's prism piece)
     if r is None or r.shape is None or not r.shape.isValid() or not r.extras.get("passed", False):
         return None, None, None
     if r.extras.get("rods_cut") is not None:
@@ -529,6 +532,9 @@ def _rods_on_base1(mesh, opts, log, found, gap):
     except Exception as e:
         log(f"  hybrid: the base was not rebuilt ({type(e).__name__})")
         return None
+    if bres is not None:
+        from to2cad.exact.brep_helpers import clean_mesh
+        clean_mesh(bres.shape)                   # stale tessellation: see _piece
     if bres is None or bres.shape is None or not bres.shape.isValid():
         return None
     base = bres.shape

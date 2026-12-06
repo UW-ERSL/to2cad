@@ -338,7 +338,9 @@ def run(path, o: Options, log=None, mesh=None):
              "deviation:", format_deviation(res.deviation), f"time: {time.time() - t0:.1f} s"]
     if res.extras["rejected"]:
         lines.append("REJECTED: " + res.extras["rejected"] + ("" if o.keep_rejected else
-                                                               "; no model or script is written"))
+                                                               "; no model or script is written"
+                                                               + (" (the solid: _rejected.step)" if o.rejected_step
+                                                                  else "")))
     res.report = "\n".join(lines)
     log(res.report)
     if o.out_dir:

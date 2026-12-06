@@ -360,50 +360,86 @@ def one(root, mid, m, runs, od):
     return out
 
 
-PUBLISHED = {'Easy 1-15': (0.908, 0.972, 0.022, 303), 'Medium 16-150': (0.851, 0.908, 0.026, 396),
-             'Hard 151-1500': (0.662, 0.709, 0.032, 904)}   # CADFit Tables 1, 6, 7: mean, median IoU, mean CD, s
+PUBLISHED = {'Easy 1-15': (0.908, 0.972, 0.022), 'Medium 16-150': (0.851, 0.908, 0.026),
+             'Hard 151-1500': (0.662, 0.709, 0.032)}   # CADFit Tables 1, 6: mean, median IoU, mean CD; IR 0
+
+
+def _to2cad_accepted(r):
+    return r['to2cad'] if r.get('to2cad_solid') == 'built' else None
+
+
+def _to2cad_cadfit(r):
+    x = r['to2cad']
+    return x.get('aligned', x) if x else None
+
+
+def _cadfit_run(r):
+    x = r.get('cadfit')
+    return x.get('aligned', x) if x else None
 
 
 def report(rows, runs_all):
-    """By CADFit's splits: to2cad (and CADFit where it was run) as scored here, and CADFit's published values."""
-    def line(R, k):
-        s = [r[k] for r in R]
-        built = [x for x in s if x and 'hd' in x]
-        if not s:
-            return '-'
+    """By CADFit's splits: to2cad under its own convention and CADFit's, CADFit where it was run (CADFit's
+    convention), and CADFit's published values."""
+    f = lambda v, fmt: format(v, fmt) if v == v else '-'
+
+    def line(R, get):
+        s = [get(r) for r in R]
+        ok = [x for x in s if x and 'hd' in x]                     # a solid, scored
         ia = [(x['iou'] if x and 'hd' in x else 0.0) for x in s if not (x and 'hd' in x and x['iou'] is None)]
-        ib = [x['iou'] for x in built if x['iou'] is not None]
-        cd = [x['cd_cf'] for x in built]
-        hd = [x['hd'] for x in built]
-        f = lambda v, fmt: format(v, fmt) if v == v else '-'
-        return (f'{len(built):3d}/{len(s):<3d} {f(np.mean(ia), ".3f"):>6s} {f(np.median(ia), ".3f"):>6s}   '
-                f'{f(np.mean(ib) if ib else np.nan, ".4f"):>6s} {f(np.median(ib) if ib else np.nan, ".4f"):>6s}  '
-                f'{f(np.mean(cd) if cd else np.nan, ".1e"):>8s}  {sum(h <= LEVELS[0] for h in hd):4d}')
-    L = ['split          method            built   IoU, all models   IoU, built      mean CD   hd<=1e-3   s/model',
-         '                                         mean  median     mean  median',]
+        ib = [x['iou'] for x in ok if x['iou'] is not None]
+        cd = [x['cd_cf'] for x in ok]
+        hd = [x['hd'] for x in ok]
+        m = lambda v, fn: fn(v) if v else np.nan
+        return (f'{len(ok):3d}/{len(s):<3d} {f(1 - len(ok) / len(s), ".3f"):>5s}  '
+                f'{f(m(ia, np.mean), ".3f"):>6s} {f(m(ia, np.median), ".3f"):>6s}   '
+                f'{f(m(ib, np.mean), ".4f"):>6s} {f(m(ib, np.median), ".4f"):>6s}  '
+                f'{f(m(cd, np.mean), ".1e"):>8s}  {sum(h <= LEVELS[0] for h in hd):4d}')
+    L = ['split          method                solids    IR   IoU, all models   IoU, solids     mean CD  hd<=1e-3  '
+         's/model',
+         '                                                    mean  median     mean  median']
     for lo, hi, name in SPLITS + [(1, SPLITS[-1][1], 'all')]:
         R = [r for r in rows if lo <= r['faces'] <= hi]
         if not R:
             continue
         t = [runs_all[r['id']]['seconds'] for r in R if r['id'] in runs_all]
-        L.append(f'{name:14s} to2cad          {line(R, "to2cad")}   {np.mean(t):7.0f}')
-        if any(r['cadfit'] for r in R):
-            L.append(f'{name:14s} CADFit (run)    {line(R, "cadfit")}')
+        sec = f'{np.mean(t):7.0f}' if t else '      -'
+        L.append(f'{name:14s} to2cad, accepted      {line(R, _to2cad_accepted)}   {sec}')
+        L.append(f'{name:14s} to2cad, CADFit conv.  {line(R, _to2cad_cadfit)}   {sec}')
+        if any(r.get('cadfit') for r in R):
+            L.append(f'{name:14s} CADFit (run)          {line(R, _cadfit_run)}')
         if name in PUBLISHED:
-            m, md, cd, sec = PUBLISHED[name]
-            L.append(f'{name:14s} CADFit (paper)  300/300 {m:6.3f} {md:6.3f}   {m:6.4f} {md:6.4f}  {cd:8.1e}     -   {sec:7d}')
+            m, md, cd = PUBLISHED[name]
+            L.append(f'{name:14s} CADFit (paper)        300/300 0.000  {m:6.3f} {md:6.3f}   {m:6.4f} {md:6.4f}  '
+                     f'{cd:8.1e}     -        -')
+    fits = [(r['id'], r['to2cad']) for r in rows if r.get('to2cad') and 'aligned' in r['to2cad']]
+    moved = [(i, x) for i, x in fits if x['aligned'].get('moved')]
+    lower = [(i, x['iou'] - x['aligned']['iou']) for i, x in moved
+             if x['iou'] is not None and x['aligned']['iou'] is not None and x['aligned']['iou'] < x['iou'] - 1e-6]
+    higher = [i for i, x in moved
+              if x['iou'] is not None and x['aligned']['iou'] is not None and x['aligned']['iou'] > x['iou'] + 1e-6]
+    k = [x['aligned']['fit']['scale'] for _, x in moved]
     L += ['',
-          'IoU, all models: a model with no solid (to2cad: rejected or failed) counts as 0; models whose IoU could not '
-          'be computed are left out.',
+          f'Alignment of to2cad solids: {len(fits)} solids, {len(fits) - len(moved)} not moved (hd <= {ALIGN_HD:g}, '
+          f'or the fit lowered the Chamfer distance by less than 1 %), {len(moved)} moved; IoU raised on '
+          f'{len(higher)}, lowered on {len(lower)}'
+          + (f' (largest drop {max(d for _, d in lower):.4f}, {max(lower, key=lambda t: t[1])[0]})' if lower else '')
+          + (f'; fitted scale {min(k):.4f}-{max(k):.4f}' if k else '') + '.',
+          '',
+          'accepted: to2cad\'s own convention: a solid counts only when its acceptance check passed; no alignment.',
+          'CADFit conv.: every solid is scored (to2cad: rejected ones too), after CADFit\'s similarity alignment; IR: '
+          'models with no solid,',
+          'which score IoU 0 in "IoU, all models". Models whose IoU could not be computed are left out of the IoU '
+          'columns.',
           'mean CD: CADFit\'s Chamfer distance (mean of the two mean surface distances, truth scaled into [-1, 1]^3), '
-          'over built models.',
-          'hd: largest surface distance, either direction, over the diagonal of the true box. No alignment or scale is '
-          'fitted here;',
-          'CADFit\'s paper fits a similarity transform (rotation, translation, scale) before scoring, and samples 300 '
-          'models per split',
-          'uniformly over face count. CADFit\'s invalid ratio is 0 on every split (every program runs), so its built '
-          'count is 300/300.',
-          'to2cad s/model: run_abc\'s time per model (comparison included, jobs in parallel); CADFit: Table 7.']
+          'over solids.',
+          'hd: largest surface distance, either direction, over the diagonal of the true box (unaligned in the accepted '
+          'row, aligned',
+          'in the CADFit rows). CADFit\'s paper samples 300 models per split uniformly over face count from all of ABC; '
+          'to2cad\'s sample',
+          'is drawn from its in-scope models (single closed body, no freeform surfaces, no near-duplicates).',
+          's/model: to2cad\'s time per model in run_abc (comparison included, jobs in parallel); no CADFit time is '
+          'compared (other hardware).']
     return '\n'.join(L)
 
 
@@ -412,30 +448,33 @@ def main():
     ap.add_argument('root')
     ap.add_argument('--prepare', action='store_true')
     ap.add_argument('--ids', nargs='*')
+    ap.add_argument('--out', help="run_abc's output folder (default ROOT/out)")
     a = ap.parse_args()
-    ids = a.ids or sample_ids(a.root)
+    out = a.out or os.path.join(a.root, 'out')
+    ids = a.ids or sample_ids(a.root, out)
     if a.prepare:
         return prepare(a.root, ids)
     m = manifest(a.root)
-    runs, runs_all = {}, {}
-    for l in open(os.path.join(a.root, 'out', 'abc_results.jsonl')):
+    runs_all = {}
+    for l in open(os.path.join(out, 'abc_results.jsonl')):
         r = json.loads(l)
         runs_all[r['id']] = r
-        if r.get('rc') == 0 and not r.get('rejected') or r.get('d_volume') is not None:
-            runs[r['id']] = r
     od = os.path.join(a.root, 'cadfit')
     os.makedirs(od, exist_ok=True)
+    tag = '' if not a.out else '_' + os.path.basename(os.path.normpath(out))
     rows = []
-    with open(os.path.join(od, 'compare.jsonl'), 'w') as f:
+    with open(os.path.join(od, 'compare%s.jsonl' % tag), 'w') as fh:
         for i in ids:
-            r = one(a.root, i, m[i], runs)
+            r = one(a.root, i, m[i], runs_all, out)
             rows.append(r)
-            f.write(json.dumps(r) + '\n')
-            f.flush()
-            print(i, {k: (None if r[k] is None else {x: (round(y, 6) if isinstance(y, float) else y)
-                                                      for x, y in r[k].items()}) for k in ('to2cad', 'cadfit')})
+            fh.write(json.dumps(r) + '\n')
+            fh.flush()
+            brief = lambda x: None if x is None else {k: (round(v, 6) if isinstance(v, float) else v)
+                                                       for k, v in x.items() if k in ('iou', 'hd', 'cd_cf', 'error')}
+            print(i, r['to2cad_status'], brief(r['to2cad']), brief(_to2cad_cadfit(r)), brief(_cadfit_run(r)),
+                  flush=True)
     text = report(rows, runs_all)
-    open(os.path.join(od, 'compare_report.txt'), 'w').write(text + '\n')
+    open(os.path.join(od, 'compare%s_report.txt' % tag), 'w').write(text + '\n')
     print(text)
 
 
