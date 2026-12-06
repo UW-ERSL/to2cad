@@ -5,6 +5,7 @@ Three steps (from the repository root; ROOT is the ABC folder with abc_manifest.
     (in CADFit's environment, from its folder)
     python run_pipeline.py ROOT/cadfit/in --output-folder ROOT/cadfit/runs [--fillet-chamfer]
     python -m to2cad.testbed.cadfit_compare ROOT [--ids ID ...]       score both, ROOT/cadfit/compare.jsonl and report
+    (without step 2, to2cad alone against CADFit's published values)
 
 CADFit works on the mesh scaled into [-1, 1]^3 (its normalize_mesh: centre of the box to the origin, largest extent
 to 2). Its final CadQuery program (best_greedy_parallel_iterative.py, else best_greedy_parallel.py) is run again
@@ -14,12 +15,12 @@ metres (x 1000).
 
 Each model is scored against the ABC STEP (the true CAD), B-rep against B-rep:
     iou        volume(A and B) / volume(A or B), OCC booleans, in the true frame
-    iou_cf     the same with each solid scaled into its own [-1, 1] box, as CADFit's iou.py does: forgives a
-               uniform scale and an offset
     cd         mean distance between the two surfaces (mean of the two directions), / diagonal of the true box
     hd         largest distance between the two surfaces (either direction), / diagonal
     volume     relative volume difference
-A model with no output scores iou 0 and counts as not built. Distances: points of a fine tessellation of each solid
+cd_cf      CADFit's Chamfer distance (Sec. 4.3, App. B.2): mean of the two mean surface distances, with the
+               truth scaled into [-1, 1]^3
+A model with no output scores iou 0 and counts as not built. The report adds CADFit's published ABC values. Distances: points of a fine tessellation of each solid
 (they lie on its exact surface), area-weighted, measured to a finer tessellation of the other, and the farthest
 measured again to its exact faces.
 """
@@ -36,11 +37,12 @@ def manifest(root):
 
 
 def sample_ids(root):
-    """The models of the ABC run (abc_results.jsonl), without the STL/STEP mismatches."""
+    """The models of the ABC run (abc_results.jsonl), without the STL/STEP mismatches and, as in CADFit's splits,
+    without models of more than 1500 faces."""
     out = []
     for l in open(os.path.join(root, 'out', 'abc_results.jsonl')):
         r = json.loads(l)
-        if not (r.get('abc_mismatch') and r['abc_mismatch'] > 0.01):
+        if not (r.get('abc_mismatch') and r['abc_mismatch'] > 0.01) and r['faces'] <= SPLITS[-1][1]:
             out.append(r['id'])
     return out
 
@@ -113,25 +115,66 @@ def _manifold(s, tol):
     import manifold3d
     from to2cad.core import shape_to_mesh
     m = shape_to_mesh(s, tolerance=tol)
-    m.merge_vertices()
+    m.merge_vertices(digits_vertex=max(0, int(-np.log10(tol)) + 1))    # seams of OCC's per-face tessellation
     return manifold3d.Manifold(manifold3d.Mesh(vert_properties=np.asarray(m.vertices, np.float32),
                                                tri_verts=np.asarray(m.faces, np.uint32)))
 
 
-def iou(a, b):
-    """IoU of two solids: OCC's booleans fail or lose volume where faces coincide (a model that matches the truth),
-    so both are tessellated finely (1e-5 of the diagonal) and intersected with manifold3d, as CADFit's iou.py does."""
-    bb = a.BoundingBox()
-    tol = 1e-5 * float(np.sqrt(bb.xlen ** 2 + bb.ylen ** 2 + bb.zlen ** 2))
-    try:
-        ma, mb = _manifold(a, tol), _manifold(b, tol)
-        va, vb = ma.volume(), mb.volume()
-        if not (va > 0 and vb > 0):
-            return None
-        vi = (ma ^ mb).volume()
-    except Exception:
+def _boolean_volume(op, a, b, fuzzy):
+    """Volume of OCC's boolean op (BRepAlgoAPI_Common or _Cut) of a and b with a fuzzy value, or None."""
+    from OCP.TopTools import TopTools_ListOfShape
+    import cadquery as cq
+    o = op()
+    la, lb = TopTools_ListOfShape(), TopTools_ListOfShape()
+    la.Append(a.wrapped)
+    lb.Append(b.wrapped)
+    o.SetArguments(la)
+    o.SetTools(lb)
+    o.SetFuzzyValue(fuzzy)
+    o.Build()
+    if not o.IsDone():
         return None
-    return vi / (va + vb - vi)
+    r = cq.Shape.cast(o.Shape())
+    return _volume(r) if r.Solids() else 0.0
+
+
+def iou(a, b):
+    """IoU of two solids, Vol(A and B) / Vol(A or B). From OCC's booleans on the B-reps (faces of a model that
+    matches the truth coincide, so fuzzy values of 1e-7, 0 and 1e-6 of the diagonal are tried): a value counts when
+    the cuts A - B and B - A and the common give the same intersection volume, to 1e-4 of the smaller volume. A
+    boolean that fails can return its arguments unchanged, which reads as consistent with no overlap, so a value
+    below 0.5 is checked with manifold3d on fine tessellations (1e-5 of the diagonal; CADFit's iou.py uses
+    manifold3d), and the larger value is kept. None if no value is found."""
+    from OCP.BRepAlgoAPI import BRepAlgoAPI_Cut, BRepAlgoAPI_Common
+    bb = a.BoundingBox()
+    diag = float(np.sqrt(bb.xlen ** 2 + bb.ylen ** 2 + bb.zlen ** 2))
+    va, vb = _volume(a), _volume(b)
+    if not (va > 0 and vb > 0):
+        return None
+    found = []
+    for fz in (1e-7, 0.0, 1e-6):
+        try:
+            cab = _boolean_volume(BRepAlgoAPI_Cut, a, b, fz * diag)
+            cba = _boolean_volume(BRepAlgoAPI_Cut, b, a, fz * diag)
+            vc = _boolean_volume(BRepAlgoAPI_Common, a, b, fz * diag)
+        except Exception:
+            continue
+        if None in (cab, cba, vc):
+            continue
+        vi = max(0.0, 0.5 * ((va - cab) + (vb - cba)))
+        if abs((va - cab) - (vb - cba)) <= 1e-4 * min(va, vb) and abs(vc - vi) <= 1e-4 * min(va, vb):
+            found.append(min(1.0, vi / (va + vb - vi)))
+            if found[-1] > 0.5:
+                return found[-1]
+    try:
+        ma, mb = _manifold(a, 1e-5 * diag), _manifold(b, 1e-5 * diag)
+        wa, wb = ma.volume(), mb.volume()
+        if wa > 0 and wb > 0:
+            wi = (ma ^ mb).volume()
+            found.append(min(1.0, wi / (wa + wb - wi)))
+    except Exception:
+        pass
+    return max(found) if found else None
 
 
 def normalized(s):
@@ -169,8 +212,10 @@ def score(truth, model):
     tol = 1e-4 * diag
     d1, d2 = distances(truth, model, tol), distances(model, truth, tol)
     vt, vm = _volume(truth), _volume(model)
-    return dict(iou=iou(truth, model), iou_cf=iou(normalized(truth), normalized(model)),
+    ext = max(bb.xlen, bb.ylen, bb.zlen)
+    return dict(iou=iou(truth, model),
                 cd=float((d1.mean() + d2.mean()) / 2 / diag), hd=float(max(d1.max(), d2.max()) / diag),
+                cd_cf=float((d1.mean() + d2.mean()) / 2 * 2 / ext),   # CADFit's CD: truth scaled into [-1, 1]^3
                 volume=abs(vm - vt) / vt)
 
 
@@ -197,34 +242,50 @@ def one(root, mid, m, runs):
     return out
 
 
-def report(rows):
-    def stats(R, k):
+PUBLISHED = {'Easy 1-15': (0.908, 0.972, 0.022, 303), 'Medium 16-150': (0.851, 0.908, 0.026, 396),
+             'Hard 151-1500': (0.662, 0.709, 0.032, 904)}   # CADFit Tables 1, 6, 7: mean, median IoU, mean CD, s
+
+
+def report(rows, runs_all):
+    """By CADFit's splits: to2cad (and CADFit where it was run) as scored here, and CADFit's published values."""
+    def line(R, k):
         s = [r[k] for r in R]
+        built = [x for x in s if x and 'hd' in x]
         if not s:
             return '-'
-        iou_ = [x.get('iou') or 0.0 if x and 'iou' in x else 0.0 for x in s]
-        hd = [x['hd'] for x in s if x and 'hd' in x]
-        cd = [x['cd'] for x in s if x and 'cd' in x]
-        built = len(hd)
-        p = '  '.join(f'{sum(h <= t for h in hd):3d}' for t in LEVELS)
-        return (f'{built:3d}/{len(s):<3d} {np.mean(iou_):6.3f} {np.median(iou_):6.3f} '
-                f'{(np.mean(cd) if cd else float("nan")):9.2e} {p}')
-    head = ('split            method   built   meanIoU medIoU  meanCD/diag  hd<=1e-3 hd<=1e-2')
-    L = [head]
-    for lo, hi, name in SPLITS + [(1, 10 ** 9, 'all')]:
+        ia = [(x['iou'] if x and 'hd' in x else 0.0) for x in s if not (x and 'hd' in x and x['iou'] is None)]
+        ib = [x['iou'] for x in built if x['iou'] is not None]
+        cd = [x['cd_cf'] for x in built]
+        hd = [x['hd'] for x in built]
+        f = lambda v, fmt: format(v, fmt) if v == v else '-'
+        return (f'{len(built):3d}/{len(s):<3d} {f(np.mean(ia), ".3f"):>6s} {f(np.median(ia), ".3f"):>6s}   '
+                f'{f(np.mean(ib) if ib else np.nan, ".4f"):>6s} {f(np.median(ib) if ib else np.nan, ".4f"):>6s}  '
+                f'{f(np.mean(cd) if cd else np.nan, ".1e"):>8s}  {sum(h <= LEVELS[0] for h in hd):4d}')
+    L = ['split          method            built   IoU, all models   IoU, built      mean CD   hd<=1e-3   s/model',
+         '                                         mean  median     mean  median',]
+    for lo, hi, name in SPLITS + [(1, SPLITS[-1][1], 'all')]:
         R = [r for r in rows if lo <= r['faces'] <= hi]
-        for k in ('to2cad', 'cadfit'):
-            L.append(f'{name:16s} {k:8s} {stats(R, k)}')
-    L.append('')
-    L.append('built: a solid was written (CADFit: its program runs); IoU of a model with no solid counts as 0; CD and '
-             'hd over built models;\nhd: largest distance between the surfaces, either direction, / diagonal of the '
-             'true box; no alignment or scale is fitted.')
-    both = [r for r in rows if r.get('to2cad') and 'hd' in r['to2cad'] and r.get('cadfit') and 'hd' in r['cadfit']]
-    if both:
-        L.append(f'\nboth built ({len(both)}): median hd to2cad {np.median([r["to2cad"]["hd"] for r in both]):.2e}, '
-                 f'CADFit {np.median([r["cadfit"]["hd"] for r in both]):.2e}; median IoU (CADFit normalization) '
-                 f'to2cad {np.median([r["to2cad"]["iou_cf"] or 0 for r in both]):.4f}, '
-                 f'CADFit {np.median([r["cadfit"]["iou_cf"] or 0 for r in both]):.4f}')
+        if not R:
+            continue
+        t = [runs_all[r['id']]['seconds'] for r in R if r['id'] in runs_all]
+        L.append(f'{name:14s} to2cad          {line(R, "to2cad")}   {np.mean(t):7.0f}')
+        if any(r['cadfit'] for r in R):
+            L.append(f'{name:14s} CADFit (run)    {line(R, "cadfit")}')
+        if name in PUBLISHED:
+            m, md, cd, sec = PUBLISHED[name]
+            L.append(f'{name:14s} CADFit (paper)  300/300 {m:6.3f} {md:6.3f}   {m:6.4f} {md:6.4f}  {cd:8.1e}     -   {sec:7d}')
+    L += ['',
+          'IoU, all models: a model with no solid (to2cad: rejected or failed) counts as 0; models whose IoU could not '
+          'be computed are left out.',
+          'mean CD: CADFit\'s Chamfer distance (mean of the two mean surface distances, truth scaled into [-1, 1]^3), '
+          'over built models.',
+          'hd: largest surface distance, either direction, over the diagonal of the true box. No alignment or scale is '
+          'fitted here;',
+          'CADFit\'s paper fits a similarity transform (rotation, translation, scale) before scoring, and samples 300 '
+          'models per split',
+          'uniformly over face count. CADFit\'s invalid ratio is 0 on every split (every program runs), so its built '
+          'count is 300/300.',
+          'to2cad s/model: run_abc\'s time per model (comparison included, jobs in parallel); CADFit: Table 7.']
     return '\n'.join(L)
 
 
@@ -238,9 +299,10 @@ def main():
     if a.prepare:
         return prepare(a.root, ids)
     m = manifest(a.root)
-    runs = {}
+    runs, runs_all = {}, {}
     for l in open(os.path.join(a.root, 'out', 'abc_results.jsonl')):
         r = json.loads(l)
+        runs_all[r['id']] = r
         if r.get('rc') == 0 and not r.get('rejected') or r.get('d_volume') is not None:
             runs[r['id']] = r
     od = os.path.join(a.root, 'cadfit')
@@ -254,7 +316,7 @@ def main():
             f.flush()
             print(i, {k: (None if r[k] is None else {x: (round(y, 6) if isinstance(y, float) else y)
                                                       for x, y in r[k].items()}) for k in ('to2cad', 'cadfit')})
-    text = report(rows)
+    text = report(rows, runs_all)
     open(os.path.join(od, 'compare_report.txt'), 'w').write(text + '\n')
     print(text)
 
