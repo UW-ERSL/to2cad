@@ -1652,7 +1652,7 @@ class SW:
         for pl in (placements if self.prior else [keep]):
             self.moved = pl
             v, c = self.mass()
-            if math.dist(c, target) <= 1e-4 * SIZE + 1e-4:
+            if math.dist(c, target) <= max(1e-4, 2 * COM_TOL) * SIZE + 1e-4:   # 1e-4 x SIZE but after a Scale
                 return True
         self.moved = keep
         return False
