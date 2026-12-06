@@ -176,7 +176,7 @@ def cross_cuts(mesh, solid, planes, tol, log=print):
             if all(e[0] == "line" for e in L.edges):
                 r_ = lambda q: np.array([nice(float(q[0]), 1e-5), nice(float(q[1]), 1e-5)]) + 0.0
                 loops[m_] = Loop([("line", r_(e[1]), r_(e[2])) for e in L.edges], L.area)
-        a, b = nice(a, tol / 4), nice(b, tol / 4)
+        a, b = nice(a, 1e-3 * tol), nice(b, 1e-3 * tol)      # numerical noise only (31.12 is not 31.1)
         open_lo = a <= lo_all[j] + tol
         open_hi = b >= hi_all[j] - tol
         reach = 0.05 * float(np.linalg.norm(mesh.extents)) + 1.0
