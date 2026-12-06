@@ -210,6 +210,9 @@ def detect(mesh, tol, log=print):
         sparse = [len(t) <= 2 or (b is not None and len(b) <= 2) for t, b in pts]
         if all(sparse):
             continue
+        # a number of points whose fit exceeds tol on one section is not fitted on the others: it cannot be chosen
+        # (the best fit is kept only within tol), so the result is the same and a part that is not a height field
+        # (a prism with a notched outline: 200 sections) is left in seconds instead of minutes
         best = None
         for n in range(3, MAX_POINTS + 1):
             secs, worst = [], 0.0
@@ -219,11 +222,17 @@ def detect(mesh, tol, log=print):
                     (np.full(n, lo[2]), 0.0)
                 if not sp:
                     worst = max(worst, et, eb)
+                if worst > tol:
+                    break
                 secs.append(dict(x=float(x), top=[float(z) for z in zt], bot=[float(z) for z in zb]))
+            if worst > tol:
+                continue
             if best is None or worst < best[1]:
                 best = (secs, worst)
             if worst < FIT * tol:
                 break
+        if best is None:
+            continue
         secs, worst = best
         if worst > tol:
             continue
