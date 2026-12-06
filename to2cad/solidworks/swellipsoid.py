@@ -216,7 +216,7 @@ def solidworks_ellipsoids_script(model, name, nd=6):
          "ROT = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]", "ROT_BACK = (0.0, 0.0, 0.0)",
          f"FINAL_CENTROID = {t3(c_end)}   # STL frame, mm",
          f"FINAL_VOLUME = {v_end:.6f}",
-         "ROUND_DIGITS = 3                # significant digits of the dimensions, set after the checks (0: as fitted)",
+         "ROUND_DIGITS = 0                # as fitted: the sphere radius sets both semi-axes through the Scale factors",
          f"SIZE = {swgen._f(size, 3)}", "HELPER_AB = (-10.0, -10.0)",
          *(["# checks after a Scale: SolidWorks' mass properties of a scaled sphere are less exact (volumes 3e-4",
             "# and centres of mass 0.024 mm off in SolidWorks 2025); the other outcomes of a feature differ by far more",
