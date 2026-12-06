@@ -941,6 +941,18 @@ def _debug(what, s, extra=""):
         print(f"  [stand-in] {what}: {type(e).__name__}: {e}")
 
 
+def _oriented(s):
+    """s with the shells of each solid oriented again by ShapeFix_Solid (outer shell out, cavities in)."""
+    from OCP.ShapeFix import ShapeFix_Solid
+    from OCP.TopoDS import TopoDS
+    sols = []
+    for so in s.Solids():
+        sf = ShapeFix_Solid(TopoDS.Solid_s(so.wrapped))
+        sf.Perform()
+        sols.append(cq.Shape.cast(sf.Solid()))
+    return sols[0] if len(sols) == 1 else cq.Compound.makeCompound(sols)
+
+
 def _gprops(s, eps=1e-9):
     """Volume (mm^3) and centre of mass (mm) by OCC's adaptive integration to the relative error eps."""
     from OCP.GProp import GProp_GProps
@@ -1065,6 +1077,16 @@ def _boolean(a, b, cut):
         if good(r2):
             return r2
         r = r if r is not None else r2
+    # each solid's shells oriented again (Windows' OCC cut a scaled ellipsoid shell, its cavity crossed by the
+    # tool, into a valid-looking solid of its outer volume: the cavity's shell kept the wrong orientation)
+    for cand in ([r] if r is not None else []):
+        try:
+            r2 = _oriented(cand)
+            _debug("boolean result, shells oriented", r2)
+            if good(r2):
+                return r2
+        except Exception:
+            pass
     if cut:
         # a cut as the common part with a box less the tool (Windows' OCC cut a scaled ellipsoid shell into its
         # outer volume, while its common parts were right)
@@ -1078,7 +1100,7 @@ def _boolean(a, b, cut):
             _debug("boolean as common with box - tool", r2)
             if good(r2):
                 return r2
-            r2 = r2.clean()
+            r2 = _oriented(r2)
             if good(r2):
                 return r2
         except Exception:
