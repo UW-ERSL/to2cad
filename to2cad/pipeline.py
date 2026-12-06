@@ -115,7 +115,9 @@ def run(path, o: Options, log=None, mesh=None):
     mode = o.mode
     cf_ = coplanar_fraction(mesh)
     res = None
-    if mode in ("auto", "exact") and o.wires and cf_ < 0.5:      # wire parts have little flat area
+    # wire parts have little flat area, or (a swept tube's quads count as coplanar) no flat facet larger than
+    # 1 % of the surface
+    if mode in ("auto", "exact") and o.wires and (cf_ < 0.5 or _largest_flat(mesh) < 0.01):
         from to2cad.exact import wires
         try:
             with stage("wires"):
@@ -395,7 +397,8 @@ def save(res, path, o, log=print, out_dir=None):
         with open(f, "w") as fh:
             fh.write(cadquery_code(res.extras["wires"], stem))
         files.append(f)
-        msg = "one solid per wire, checked numerically (the tubes are not fused: see the script's note)"
+        msg = ("one fused solid, checked numerically" if len(res.shape.Solids()) == 1 else
+               "one solid per wire, checked numerically (the tubes are not fused: see the script's note)")
         log(f"script: wires script, {msg}")
         res.report += f"\nscript: wires script, {msg}"
         if o.export_solidworks:
