@@ -941,6 +941,25 @@ def _debug(what, s, extra=""):
         print(f"  [stand-in] {what}: {type(e).__name__}: {e}")
 
 
+def _cut_by_shells(a, b):
+    """a - b with each solid of a split into the solid of its outer shell and those of its cavities' shells:
+    (outer - b) - cavities."""
+    from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeSolid
+    from OCP.TopoDS import TopoDS
+    out = []
+    for so in a.Solids():
+        parts = []
+        for sh in so.Shells():
+            mk = BRepBuilderAPI_MakeSolid(TopoDS.Shell_s(sh.wrapped))
+            parts.append(_oriented(cq.Shape.cast(mk.Solid())))
+        parts.sort(key=lambda x: -abs(_gprops(x)[0]))
+        r = parts[0].cut(b)
+        for cav in parts[1:]:
+            r = r.cut(cav)
+        out.append(r)
+    return out[0] if len(out) == 1 else cq.Compound.makeCompound(out)
+
+
 def _oriented(s):
     """s with the shells of each solid oriented again by ShapeFix_Solid (outer shell out, cavities in)."""
     from OCP.ShapeFix import ShapeFix_Solid
@@ -1087,6 +1106,18 @@ def _boolean(a, b, cut):
                 return r2
         except Exception:
             pass
+    if cut and any(len(so.Shells()) > 1 for so in a.Solids()):
+        # a body with cavities, rebuilt as (outer - tool) - cavities, each from its shell alone (Windows' OCC cut a
+        # scaled ellipsoid shell into its outer volume, the cavity lost, while its common parts were right)
+        try:
+            r2 = _cut_by_shells(a, b)
+            _debug("boolean as (outer - tool) - cavities", r2)
+            if good(r2):
+                return r2
+        except Exception as e:
+            _debug("boolean as (outer - tool) - cavities", None)
+            if os.environ.get("SWMOCK_DEBUG") == "1":
+                print(f"  [stand-in] (outer - tool) - cavities failed: {type(e).__name__}: {e}")
     if cut:
         # a cut as the common part with a box less the tool (Windows' OCC cut a scaled ellipsoid shell into its
         # outer volume, while its common parts were right)
