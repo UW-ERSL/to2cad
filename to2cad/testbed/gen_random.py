@@ -12,7 +12,8 @@ from gen_hybrid. Variants met in topology-optimized parts, drawn within their se
 (variant, section, pattern): among the extrudes, 10 % each of a linear row or grid of holes, a circular bolt
 pattern, and a mirror-symmetric outline (pattern records its kind, count and pitch); among the rod frames, 15 %
 each of members of different radii, tapered members (cones) and square or rectangular bars; among the curved
-rods, 15 % each of bent rods of different radii and bent bars of rectangular section.
+rods, 15 % each of bent rods of different radii and bent bars of rectangular section, and about 5 %
+helical rods between two rings (HELICAL).
 
 Usage (from the repository root):  python -m to2cad.testbed.gen_random [OUT] [--jobs N] [--only NAME ...]   (OUT: data/exact-generated)
 """
@@ -458,7 +459,7 @@ def arc_rod(a, m, b, r):
 
 
 def g_curved(rng):
-    if rng.random() < 0.5:                                      # helical rods between two rings
+    if rng.random() < HELICAL:                                  # helical rods between two rings (rare)
         R, h, r = rng.uniform(25, 60), rng.uniform(60, 140), rng.uniform(2, 4)
         k = int(rng.integers(2, 7)); turn = rng.uniform(0.2, 0.4)
         parts = []
@@ -473,9 +474,21 @@ def g_curved(rng):
         for p in parts[1:]:
             s = s.fuse(p).clean()
         assert s.Volume() > 0.85 * sum(p.Volume() for p in parts), 'fuse lost a member'
+        # OCC's fuse of helical sweeps with tori (split in halves with SPIN) can return a valid solid with discs
+        # across the rings or members lost (curved_001: flat faces of 5400 mm^2, 50 % of the volume): the only
+        # flat faces are the rods' end caps (pi r^2), and the volume is below the members' own volumes, which
+        # are known in closed form, by their overlaps only
+        assert all(f.Area() < 1.01 * math.pi * r * r for f in s.Faces() if f.geomType() == 'PLANE'), \
+            'fuse made flat faces across the rings'
+        v_ref = k * math.pi * r * r * math.hypot(2 * math.pi * R * turn, h - 2 * r) + 2 * 2 * math.pi ** 2 * R * r * r
+        assert 0.85 * v_ref < s.Volume() < 1.001 * v_ref, 'fused volume %.1f, members %.1f' % (s.Volume(), v_ref)
         dom = box(2 * R + 4 * r, 2 * R + 4 * r, h, -R - 2 * r, -R - 2 * r, 0)
         return dom, s, dict(regions=['%d helical rods r %.1f, turn %.2f, 2 rings' % (k, r, turn)])
     return g_arcs(rng)
+
+
+HELICAL = 0.07     # share of the bent-rod draws that are helical rods between rings (about 5 of the 100 curved
+                   # cases; the other draws keep their random stream, so the bent-rod cases are unchanged)
 
 
 def arc_layout(rng):
