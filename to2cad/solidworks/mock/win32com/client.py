@@ -925,6 +925,22 @@ def _sphere_fuse(body, sph, es, lines=()):
     return best[1]
 
 
+SCALED = [False]          # a Scale feature was made in this run (see _boolean)
+
+
+def _debug(what, s, extra=""):
+    """With SWMOCK_DEBUG=1: the body's validity, shells and volume after a step (for platform differences)."""
+    if os.environ.get("SWMOCK_DEBUG") != "1" or s is None:
+        return
+    try:
+        from OCP.BRepCheck import BRepCheck_Analyzer
+        v, _ = _gprops(s)
+        print(f"  [stand-in] {what}: valid {BRepCheck_Analyzer(s.wrapped).IsValid()}, solids {len(s.Solids())}, "
+              f"shells {[len(x.Faces()) for x in s.Shells()]}, volume {v:.3f} {extra}")
+    except Exception as e:
+        print(f"  [stand-in] {what}: {type(e).__name__}: {e}")
+
+
 def _gprops(s, eps=1e-9):
     """Volume (mm^3) and centre of mass (mm) by OCC's adaptive integration to the relative error eps."""
     from OCP.GProp import GProp_GProps
@@ -1010,24 +1026,31 @@ def _boolean(a, b, cut):
     def run(tol, clean=True, glue=False):
         r = a.cut(b, tol=tol) if cut else a.fuse(b, tol=tol, glue=glue)
         return r.clean() if clean else r
+    _debug("boolean body", a, "(cut)" if cut else "(fuse)")
+    _debug("boolean tool", b)
+    # volumes for the identity: OCC's default integration, or its adaptive one once the part has a Scale feature
+    # (ellipsoids: on B-spline faces the default was 1e-3 off, so no result met the identity and the fallbacks
+    # ran; on Windows one of them, wrong by far, met the wrong identity)
+    V = (lambda s: _gprops(s)[0]) if SCALED[0] else (lambda s: s.Volume())
     want = None
     for t_ in (None, 1e-5, 1e-4):                  # the identity's common part, fuzzy if need be
         try:
-            common = a.intersect(b, tol=t_).Volume()
-            want = a.Volume() - common if cut else a.Volume() + b.Volume() - common
+            common = V(a.intersect(b, tol=t_))
+            want = V(a) - common if cut else V(a) + V(b) - common
             break
         except Exception:
             continue
 
     def good(r):
         try:
-            return r.isValid() and (want is None or abs(r.Volume() - want) <= 1e-6 * max(1.0, abs(want)))
+            return r.isValid() and (want is None or abs(V(r) - want) <= (1e-5 if SCALED[0] else 1e-6) * max(1.0, abs(want)))
         except Exception:
             return False
     try:
         r = run(None)
     except Exception:
         r = None
+    _debug("boolean result", r, f"(wanted {want})")
     if r is not None and good(r):
         return r
     for tol, cl, gl in ((None, False, False), (None, True, True), (1e-5, True, False), (1e-5, False, False),
@@ -1597,18 +1620,9 @@ class FeatureManager:
             b = b.translate(-c) if c is not None else b
             b = b.transformGeometry(S)
             return b.translate(c) if c is not None else b
-        # faces converted to NURBS first, so the transform only moves poles (a sphere face converted inside the
-        # general transform, scaled twice, made an invalid solid that Windows' booleans then got wrong); the
-        # direct transform if that fails
-        from OCP.BRepBuilderAPI import BRepBuilderAPI_NurbsConvert
-        out = None
-        try:
-            out = scaled(cq.Shape.cast(BRepBuilderAPI_NurbsConvert(m.body.wrapped, True).Shape()))
-            if not out.isValid():
-                out = None
-        except Exception:
-            out = None
-        m.body = out if out is not None else scaled(m.body)
+        m.body = scaled(m.body)
+        SCALED[0] = True
+        _debug("Scale", m.body)
         feat = Feature(m, "Scale", dict(before=before))
         m.features.append(feat)
         return feat

@@ -4,7 +4,8 @@ the pipeline does not write because the stand-in check failed (the output shows 
 Usage (from the repository root):
     python -m to2cad.testbed.sw_debug STL [--units mm] [--out OUT]
 Writes OUT/NAME_solidworks.py, and OUT/NAME_standin_cut-reversed.log and OUT/NAME_standin_boss-reversed.log (the two
-direction conventions the pipeline checks). OUT defaults to out/sw_debug/NAME.
+direction conventions the pipeline checks; with the stand-in's [stand-in] lines: the body after each Boolean
+and Scale). OUT defaults to out/sw_debug/NAME.
 """
 import argparse, os, subprocess, sys
 
@@ -45,7 +46,7 @@ def main():
     print("script: " + py)
     here = os.path.join(REPO, "to2cad", "solidworks")
     for tag, cut, boss in (("cut-reversed", "1", "0"), ("boss-reversed", "0", "1")):
-        env = dict(os.environ, SWMOCK_CUT_REVERSED=cut, SWMOCK_BOSS_REVERSED=boss, SWMOCK_EDGE_SIGHT="1",
+        env = dict(os.environ, SWMOCK_CUT_REVERSED=cut, SWMOCK_BOSS_REVERSED=boss, SWMOCK_EDGE_SIGHT="1", SWMOCK_DEBUG="1",
                    PYTHONPATH=os.pathsep.join([os.path.join(here, "mock"), REPO]))
         log = os.path.join(out, f"{name}_standin_{tag}.log")
         with open(log, "w") as f:
