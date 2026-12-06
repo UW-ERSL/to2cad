@@ -7,7 +7,8 @@ CadQuery script that rebuilds design and envelope; cadtrace.py). Units mm.
 Each generator draws its dimensions, counts and placements from a seeded RNG, so a case is reproduced from
 (generator, seed). The type is known by construction. Boundary generators sit near a decision between two
 tests (a gear or near-round thin plate: extrude, not axisymmetric; a revolved cup: axisymmetric); they are drawn
-within the extrude and axisymmetric sets (mixed). 1000 models: 100 per basic type. The hybrids (type 11) come
+within the extrude and axisymmetric sets (mixed). 920 models: 100 per basic type, 20 masses (seeds 0-19, the
+same as before; a rare form). The hybrids (type 11) come
 from gen_hybrid. Variants met in topology-optimized parts, drawn within their sets and named in truth.json
 (variant, section, pattern): among the extrudes, 10 % each of a linear row or grid of holes, a circular bolt
 pattern, and a mirror-symmetric outline (pattern records its kind, count and pitch); among the rod frames, 15 %
@@ -762,7 +763,7 @@ GENS = [('extrude', 1, g_extrude_mix, 100), ('stepped', 2, g_stepped, 100),
         ('heightfield', 3, g_height, 100), ('sandwich', 4, g_sandwich, 100),
         ('axisym', 5, g_axisym_mix, 100), ('plates', 6, g_plates, 100),
         ('rodframe', 7, g_frame_mix, 100), ('curved', 8, g_curved_mix, 100), ('shell', 9, g_shell, 100),
-        ('mass', 10, g_mass, 100)]                             # hybrids (type 11): gen_hybrid
+        ('mass', 10, g_mass, 20)]                              # hybrids (type 11): gen_hybrid
 
 
 SPINS = 6                                                      # builds tried with the seams moved
