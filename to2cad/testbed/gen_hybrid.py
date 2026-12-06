@@ -3,7 +3,7 @@
 domes and bowls). Eleven templates, each a different combination of two or three member kinds, and composed
 parts (mix3, mix4): a base (a plate or an extruded block) with features of 2 or 3 other kinds (struts, arches, a
 dome, an extruded boss, a turned post, an ellipsoidal lump, a wall), each on its own part of the base's top face.
-1000 hybrids: 50 per template, 250 mix3, 200 mix4.
+960 hybrids: 50 per template (plate_dome: 10, a rare form), 250 mix3, 200 mix4.
 
 Clear cases only, as a person would label them at a glance:
   - every rod is at least 8 diameters long between its end nodes and is inclined at least 15 deg to every
@@ -405,7 +405,8 @@ TEMPLATES = [('plate_rods', t_plate_rods, ['plate', 'rod']),
              ('plate_wall_truss', t_plate_wall_truss, ['plate', 'rod']),
              ('mix3', lambda g: composed(g, 3), 3),
              ('mix4', lambda g: composed(g, 4), 4)]
-COUNT = {'mix3': 250, 'mix4': 200}            # composed parts; each template: 50 (550 + 450 = 1000 hybrids)
+COUNT = {'mix3': 250, 'mix4': 200,           # composed parts; each template: 50 (510 + 450 = 960 hybrids)
+         'plate_dome': 10}                    # a plate with a dome on it: rare in practice
 # rods on a dome are not reconstructed yet: run_to2cad.DEFERRED passes those templates over unless named with --only
 
 
@@ -496,7 +497,7 @@ def make(job):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('out', nargs='?', default=OUT)
-    ap.add_argument('--n', type=int, help='cases per template (default: 50; mix3 250, mix4 200)')
+    ap.add_argument('--n', type=int, help='cases per template (default: 50; mix3 250, mix4 200, plate_dome 10)')
     ap.add_argument('--jobs', type=int, default=max(1, (os.cpu_count() or 2) - 1))
     ap.add_argument('--only', nargs='*')
     ap.add_argument('--envelope', action='store_true', help='also write <case>_envelope.stl (TO classifier tests)')
