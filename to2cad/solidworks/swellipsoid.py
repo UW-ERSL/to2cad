@@ -218,6 +218,9 @@ def solidworks_ellipsoids_script(model, name, nd=6):
          f"FINAL_VOLUME = {v_end:.6f}",
          "ROUND_DIGITS = 3                # significant digits of the dimensions, set after the checks (0: as fitted)",
          f"SIZE = {swgen._f(size, 3)}", "HELPER_AB = (-10.0, -10.0)",
+         *(["# checks after a Scale: SolidWorks' mass properties of a scaled sphere are less exact (a volume 7e-5",
+            "# and a centre of mass 4e-3 mm off in SolidWorks 2025); the other outcomes of a feature differ by far more",
+            "VOL_TOL, COM_TOL = 1e-3, 1e-4"] if any(st["kind"] == "scale" for st in steps) else []),
          "FEATURES, CYLINDERS, REVOLVES, CUTS, XCUTS, BLENDS = [], [], [], [], [], []",
          "REV_TURN = REV_DONE = None", "",
          "# ---- the steps in order: revolve (a sphere about the y axis, Front Plane), scale (factors x, y, z about",
@@ -282,7 +285,7 @@ def scale_body(sw, st):
         if f is None:
             continue
         v, c = sw.mass()
-        if abs(v - st["volume"]) <= 1e-4 * st["volume"] + 1e-3 and math.dist(c, st["centroid"]) <= 1e-5 * SIZE + 1e-4:
+        if abs(v - st["volume"]) <= VOL_TOL * st["volume"] + 1e-3 and math.dist(c, st["centroid"]) <= COM_TOL * SIZE + 1e-4:
             f.Name = st["name"]
             return f"{st['name']}: scaled by ({', '.join(f'{x:.6g}' for x in st['factors'])}); volume {v:.3f} mm^3"
         print(f"  scale: volume {v:.3f} mm^3, centre of mass ({c[0]:.3f}, {c[1]:.3f}, {c[2]:.3f}) mm, "
@@ -322,7 +325,7 @@ def build():
                     raise RuntimeError(f"{st['name']}: no turn brings the body back")
                 print("turned back " + r)
     v, c = sw.mass()
-    if abs(v - FINAL_VOLUME) > 1e-4 * FINAL_VOLUME + 1e-3 or math.dist(c, FINAL_CENTROID) > 1e-4 * SIZE + 1e-4:
+    if abs(v - FINAL_VOLUME) > VOL_TOL * FINAL_VOLUME + 1e-3 or math.dist(c, FINAL_CENTROID) > 10 * COM_TOL * SIZE + 1e-4:
         raise WrongShape(f"the part's volume {v:.3f} mm^3 and centre of mass {tuple(round(x, 3) for x in c)} "
                          f"are not {FINAL_VOLUME:.3f} and {FINAL_CENTROID}")
     print(f"part: volume {v:.3f} mm^3, centre of mass ({c[0]:.3f}, {c[1]:.3f}, {c[2]:.3f}) mm")

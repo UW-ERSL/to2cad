@@ -28,6 +28,7 @@ for _v in ('OPENBLAS_NUM_THREADS', 'OMP_NUM_THREADS', 'MKL_NUM_THREADS'):
     os.environ.setdefault(_v, '1')
 
 REPO = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
+LIMIT_MARGIN = 30  # s left to to2cad after its script checks stop (report, files) before the case is stopped
 
 
 def props(shape):
@@ -91,7 +92,8 @@ def one(job):
     out = dict(case=rel, generator=tr.get('generator', base), type=tr.get('type'))
     t0 = time.time()
     cmd = [sys.executable, '-m', 'to2cad.cli', os.path.join(case, base + '_design.stl'), '--units', 'mm',
-           '--mode', 'exact', '--name', base, '-o', res] + list(flags)
+           '--mode', 'exact', '--name', base, '-o', res,
+           '--time-limit', str(max(timeout - LIMIT_MARGIN, timeout / 2))] + list(flags)
     try:
         os.makedirs(res, exist_ok=True)
         for g in glob.glob(os.path.join(res, base + '_*')) + glob.glob(os.path.join(res, base + '.*')):
