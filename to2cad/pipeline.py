@@ -502,8 +502,11 @@ def save(res, path, o, log=print, out_dir=None):
         # where plates meet on coincident faces, so a wrong shape there does not reject the script; it is
         # written and marked "CadQuery check failed" (SolidWorks' own volume checks still run in it)
         failed = m1 if not ok1 else m2
+        # also scaled ellipsoids: on Windows the stand-in's OCC loses the cavity of a scaled shell in a cut (both
+        # booleans and every fallback; Linux and SolidWorks 2025 cut it right), so its WrongShape does not reject
         cq_failed = (code is not None and not (ok1 and ok2) and "WrongShape" in failed
-                     and (res.extras.get("plates") is not None or res.extras.get("oblique") is not None))
+                     and (res.extras.get("plates") is not None or res.extras.get("oblique") is not None
+                          or "InsertScale(" in code))
         if ok1 and ok2 or cq_failed:
             f = os.path.join(out_dir, swname + ".py")
             with open(f, "w") as fh:
