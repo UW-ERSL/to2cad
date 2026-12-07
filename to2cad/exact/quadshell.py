@@ -51,7 +51,7 @@ def _flat_groups(mesh, size):
         n = n / np.linalg.norm(n)
         P = V[np.unique(F[g])]
         if len(P) >= 3:                       # the plane through the vertices (an averaged facet normal is off
-            w = np.linalg.svd(P - P.mean(0))[2][2]     # by single precision: 8e-5 mm of offset across 140 mm)
+            w = np.linalg.svd(P - P.mean(0), full_matrices=False)[2][2]     # by single precision: 8e-5 mm of offset across 140 mm)
             n = w if w @ n > 0 else -w
         d = float(np.mean(P @ n))
         if np.abs(P @ n - d).max() <= FLAT * size:
@@ -63,7 +63,7 @@ def _plane(P, n0):
     """dict(n, d): the plane through the points P (least squares), its normal on the side of n0."""
     n = np.asarray(n0, float)
     if len(P) >= 3:
-        w = np.linalg.svd(P - P.mean(0))[2][2]
+        w = np.linalg.svd(P - P.mean(0), full_matrices=False)[2][2]
         n = w if w @ n > 0 else -w
     return dict(n=n.tolist(), d=float(np.mean(P @ n)))
 

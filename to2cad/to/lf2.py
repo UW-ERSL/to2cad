@@ -30,7 +30,7 @@ def denoise(ring, step=0.25, rms=0.05):
     return p, np.array(splev(np.linspace(0,1,n,endpoint=False),tck)).T
 
 def lsq_line(P):
-    c=P.mean(0); d=np.linalg.svd(P-c)[2][0]
+    c=P.mean(0); d=np.linalg.svd(P-c, full_matrices=False)[2][0]
     return c, (d if d@(P[-1]-P[0])>0 else -d)
 
 def maxdev(P):

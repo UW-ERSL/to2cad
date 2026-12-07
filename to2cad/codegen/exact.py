@@ -912,6 +912,9 @@ def stacked_script(p25, name, nd=4):
                 L[L.index(imp)] = "from cadquery import Edge, Face, Solid, Vector, Wire"
     bl = p25.get("blends") or []
     if bl:
+        # the model is made the same way: its sharp solid is cleaned (coplanar faces merged) before the
+        # blends, so that each blended edge is one edge (ABC 00002378: on the uncleaned part the fillets fail)
+        L += ["part = part.clean()", ""]
         L += ["# ---- fillets and chamfers on the edges through these points (edge midpoints) " + "-" * 10,
               "def edges_at(points):",
               "    es = part.Edges()",

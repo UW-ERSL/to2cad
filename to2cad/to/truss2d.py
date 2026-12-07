@@ -323,7 +323,7 @@ def _planar(proj, o2, O, detail, log, label):
     # member lines: least-squares line through each member's skeleton pixels
     lines = {}
     for m in members:
-        c0 = m[3].mean(0); _, _, Vt = np.linalg.svd(m[3] - c0)
+        c0 = m[3].mean(0); _, _, Vt = np.linalg.svd(m[3] - c0, full_matrices=False)
         lines[id(m)] = (c0, Vt[0])
     # chords: members along which the TO reaches the outline; their width is the TO's depth from the outline
     for m in members:

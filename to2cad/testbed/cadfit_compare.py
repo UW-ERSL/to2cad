@@ -4,7 +4,7 @@ Three steps (from the repository root; ROOT is the ABC folder with abc_manifest.
     python -m to2cad.testbed.cadfit_compare ROOT --prepare            copy the run's STL files to ROOT/cadfit/in
     (in CADFit's environment, from its folder)
     python run_pipeline.py ROOT/cadfit/in --output-folder ROOT/cadfit/runs [--fillet-chamfer]
-    python -m to2cad.testbed.cadfit_compare ROOT [--ids ID ...] [--out OUT]
+    python -m to2cad.testbed.cadfit_compare ROOT [--ids ID ...] [--out OUT] [--jobs N] [--cadfit N [--seed S]]
                                                                       score both, ROOT/cadfit/compare.jsonl and report
     (without step 2, to2cad alone against CADFit's published values)
 
@@ -37,6 +37,8 @@ OUT (default ROOT/out) is run_abc's output folder: OUT/abc_results.jsonl and OUT
 ROOT/cadfit/compare.jsonl and compare_report.txt, or with --out to compare_<name of OUT>.jsonl and _report.txt.
 """
 import argparse, csv, json, os, re, shutil, subprocess, sys, tempfile
+for _v in ('OPENBLAS_NUM_THREADS', 'OMP_NUM_THREADS', 'MKL_NUM_THREADS'):
+    os.environ.setdefault(_v, '1')    # one BLAS thread per job, as in run_abc
 import numpy as np
 
 SPLITS = [(1, 15, 'Easy 1-15'), (16, 150, 'Medium 16-150'), (151, 1500, 'Hard 151-1500')]   # CADFit, Sec. 4.2
@@ -51,15 +53,23 @@ def manifest(root):
     return {r['id']: r for r in csv.DictReader(open(os.path.join(root, 'abc_manifest.csv')))}
 
 
-def sample_ids(root, out=None):
+def sample_ids(root, out=None, cadfit=None, seed=0, max_triangles=500000):
     """The models of the ABC run (abc_results.jsonl), without the STL/STEP mismatches and, as in CADFit's splits,
-    without models of more than 1500 faces."""
-    out = []
+    without models of more than 1500 faces. With cadfit=N, only the models of run_abc's --cadfit N sample (same
+    seed), so that other runs in the same folder are left out."""
+    keep = None
+    if cadfit:
+        from to2cad.testbed.run_abc import sample_cadfit
+        rows = list(csv.DictReader(open(os.path.join(root, 'abc_manifest.csv'), newline='')))
+        keep = {m['id'] for m in sample_cadfit(rows, cadfit, seed, max_triangles)}
+    ids = []
     for l in open(os.path.join(out or os.path.join(root, 'out'), 'abc_results.jsonl')):
         r = json.loads(l)
+        if keep is not None and r['id'] not in keep:
+            continue
         if not (r.get('abc_mismatch') and r['abc_mismatch'] > 0.01) and r['faces'] <= SPLITS[-1][1]:
-            out.append(r['id'])
-    return out
+            ids.append(r['id'])
+    return ids
 
 
 def prepare(root, ids):
@@ -449,9 +459,13 @@ def main():
     ap.add_argument('--prepare', action='store_true')
     ap.add_argument('--ids', nargs='*')
     ap.add_argument('--out', help="run_abc's output folder (default ROOT/out)")
+    ap.add_argument('--jobs', type=int, default=10, help='models scored in parallel (default 10)')
+    ap.add_argument('--cadfit', type=int, metavar='N', help="score only run_abc's --cadfit N sample")
+    ap.add_argument('--seed', type=int, default=0, help="run_abc's --seed (with --cadfit)")
+    ap.add_argument('--max-triangles', type=int, default=500000, help="run_abc's --max-triangles (with --cadfit)")
     a = ap.parse_args()
     out = a.out or os.path.join(a.root, 'out')
-    ids = a.ids or sample_ids(a.root, out)
+    ids = a.ids or sample_ids(a.root, out, a.cadfit, a.seed, a.max_triangles)
     if a.prepare:
         return prepare(a.root, ids)
     m = manifest(a.root)
@@ -462,17 +476,20 @@ def main():
     od = os.path.join(a.root, 'cadfit')
     os.makedirs(od, exist_ok=True)
     tag = '' if not a.out else '_' + os.path.basename(os.path.normpath(out))
-    rows = []
-    with open(os.path.join(od, 'compare%s.jsonl' % tag), 'w') as fh:
-        for i in ids:
-            r = one(a.root, i, m[i], runs_all, out)
-            rows.append(r)
+    rows = {}
+    from concurrent.futures import ProcessPoolExecutor, as_completed
+    with ProcessPoolExecutor(max(1, a.jobs)) as p, open(os.path.join(od, 'compare%s.jsonl' % tag), 'w') as fh:
+        futs = {p.submit(one, a.root, i, m[i], runs_all, out): i for i in ids}
+        for fut in as_completed(futs):
+            i = futs[fut]
+            r = rows[i] = fut.result()
             fh.write(json.dumps(r) + '\n')
             fh.flush()
             brief = lambda x: None if x is None else {k: (round(v, 6) if isinstance(v, float) else v)
                                                        for k, v in x.items() if k in ('iou', 'hd', 'cd_cf', 'error')}
             print(i, r['to2cad_status'], brief(r['to2cad']), brief(_to2cad_cadfit(r)), brief(_cadfit_run(r)),
                   flush=True)
+    rows = [rows[i] for i in ids]
     text = report(rows, runs_all)
     open(os.path.join(od, 'compare%s_report.txt' % tag), 'w').write(text + '\n')
     print(text)

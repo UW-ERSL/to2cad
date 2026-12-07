@@ -295,6 +295,41 @@ def _release_blend_groups(mesh, k, groups, member):
     return keep, mem
 
 
+def blist_robust(blist):
+    return any(b.get("robust") for b in blist or [])
+
+
+def _robust_blends(mesh, sharp, bl, tol, log):
+    """Blends measured edge by edge from their cross-sections and made on the sharp solid: (solid, blends), or
+    (None, None) when they cannot be measured or made."""
+    from to2cad.exact import blends as blends_
+    blist = blends_.find_blends(mesh, sharp, bl, tol, log=log, robust=True)
+    if blist is None:
+        return None, None
+    for b in blist:
+        b["robust"] = True
+    try:
+        return blends_.apply_blends(sharp, blist).clean(), blist
+    except Exception as e:
+        log(f"  blends: OCC could not make the re-measured blends ({type(e).__name__}: {str(e)[:60]})")
+        return None, None
+
+
+def _blend_wall_end(mesh, comp, k):
+    """The end ('lo' or 'hi' along k) where an edge blend meets a wall (a face along k): its facets nearly parallel to
+    k lie there, those nearly normal to k at the cap end; None when the patch has no clear wall and cap ends."""
+    n = np.abs(mesh.face_normals[comp][:, k])
+    w = mesh.area_faces[comp]
+    z = mesh.triangles_center[comp][:, k]
+    ww, wc = w * (1 - n) ** 4, w * n ** 4
+    if ww.sum() <= 0 or wc.sum() <= 0:
+        return None
+    zw, zc = float(ww @ z / ww.sum()), float(wc @ z / wc.sum())
+    if abs(zw - zc) < 0.1 * float(np.ptp(z)):
+        return None
+    return "hi" if zw > zc else "lo"
+
+
 def _free_height(a, b, feats, tol):
     """Height in (a, b) away from the k-extent of every secondary feature (the section there is
     that of the prism alone), at the middle of the longest free interval; None if none is free."""
@@ -498,7 +533,7 @@ def _area(P):
 # ----------------------------------------------------------------------------- 2D fitting
 def _line_fit(Q):
     c = Q.mean(0)
-    _, _, vt = np.linalg.svd(Q - c)
+    _, _, vt = np.linalg.svd(Q - c, full_matrices=False)
     d = vt[0]
     nrm = np.array([-d[1], d[0]])
     return c, d, float(np.abs((Q - c) @ nrm).max())
@@ -585,7 +620,7 @@ def _full_ellipse(P, tol):
     s = np.abs(P - m).max() or 1.0
     x, y = ((P - m) / s).T
     A = np.c_[x * x, x * y, y * y, x, y, np.ones(len(x))]
-    _, _, vt = np.linalg.svd(A)
+    _, _, vt = np.linalg.svd(A, full_matrices=False)
     a_, b_, c_, d_, e_, f_ = vt[-1]
     if b_ * b_ - 4 * a_ * c_ >= 0:
         return None
@@ -1770,7 +1805,7 @@ def _reconstruct_body_(mesh, tol, log=print, snap=True, axis=None):
     from to2cad.exact import blends as blends_
     bl, bmember, cones = blends_.blend_patches(mesh, k, tol, ~_wall_or_cap(mesh, k) & ~ign, log=log)
     ign = ign | bmember                          # fillets and chamfers along edges
-    bfeat = [dict(ext=(float(mesh.vertices[np.unique(mesh.faces[c])][:, k].min()),
+    bfeat = [dict(wall=_blend_wall_end(mesh, c, k), ext=(float(mesh.vertices[np.unique(mesh.faces[c])][:, k].min()),
                        float(mesh.vertices[np.unique(mesh.faces[c])][:, k].max()))) for c in bl]
     cyls = [] if frac >= 0.999 else secondary_cylinders(mesh, k, tol, log=log, ignore=ign,
                                                          max_fraction=0.1 if axis is None else 0.3)
@@ -1832,8 +1867,19 @@ def _reconstruct_body_(mesh, tol, log=print, snap=True, axis=None):
         # an edge blend spanning the slab (a fillet along the edge of a plate whose other face has a
         # counterbore floor within the fillet's height): the sharp section is the union of the sections
         # at both slab ends, where the blend meets the faces it joins, as for slanted faces
-        spanned = any(f["ext"][0] <= a + tol and f["ext"][1] >= b - tol for f in bfeat)
-        hs = (a + 0.01 * tol, b - 0.01 * tol) if planes or spanned else (_free_height(a, b, adds, tol),)
+        # The patch leaves out the facets next to the faces it joins (nearly parallel to them), so its extent can
+        # stop short of a slab end by more than tol: a slab with no blend-free height is spanned too (ABC 00002378,
+        # a fillet r 1 at the foot of a wall, was cut at mid-height). When every spanning blend meets its wall
+        # (a face along k) at the same slab end, the section there is the sharp one, for a concave fillet as for a
+        # convex one; otherwise the union of the two end sections, as before.
+        span_b = [f for f in bfeat if (f["ext"][0] <= a + tol and f["ext"][1] >= b - tol)
+                  or (f["ext"][1] + tol > a and f["ext"][0] - tol < b and _free_height(a, b, [f], tol) is None)]
+        spanned = bool(span_b)
+        ends = {f["wall"] for f in span_b}
+        if spanned and not planes and len(ends) == 1 and None not in ends:
+            hs = (b - 0.01 * tol,) if ends == {"hi"} else (a + 0.01 * tol,)
+        else:
+            hs = (a + 0.01 * tol, b - 0.01 * tol) if planes or spanned else (_free_height(a, b, adds, tol),)
         hit = lambda c, z_: c["ext"][0] - tol < z_ < c["ext"][1] + tol
         holes = [c for c in cyls if c["op"] == "cut"]
         if (None not in hs and all(not hit(c, z_) for z_ in hs for c in adds)
@@ -1957,16 +2003,33 @@ def _reconstruct_body_(mesh, tol, log=print, snap=True, axis=None):
             return None
         solid, xcuts = r_
     blist = []
+    sharp = solid
     if bl:
         blist = blends_.find_blends(mesh, solid, bl, tol, log=log)
-        if blist is None:
-            return None
-        solid = blends_.apply_blends(solid, blist).clean()
+        try:
+            solid = None if blist is None else blends_.apply_blends(sharp, blist).clean()
+        except Exception as e:
+            log(f"  blends: OCC could not make them ({type(e).__name__}: {str(e)[:60]})")
+            solid = None
+        if solid is None:                        # each edge measured again from its cross-section
+            solid, blist = _robust_blends(mesh, sharp, bl, tol, log)
+            if solid is None:
+                return None
     n_edges = sum(len(f["loop"].edges) for f in feats)
     from to2cad.core import mass_props
     vol_err = abs(mass_props(solid)[0] / mesh.volume - 1)
     valid = solid.isValid() and len(solid.Solids()) == 1
     dmax, dback = _distance_check(solid, mesh) if valid else (np.inf, np.inf)
+    if bl and not blist_robust(blist) and not (valid and vol_err < 0.03 and dmax < 1.5 * tol and dback < 4 * tol):
+        # the blends as first measured fail the checks (a coarse fillet read at 4.83 for 5.08, ABC 00009412):
+        # measured again from their cross-sections, kept when the checks then pass
+        s2, b2 = _robust_blends(mesh, sharp, bl, tol, log)
+        if s2 is not None:
+            v2 = abs(mass_props(s2)[0] / mesh.volume - 1)
+            ok2 = s2.isValid() and len(s2.Solids()) == 1
+            d2 = _distance_check(s2, mesh) if ok2 else (np.inf, np.inf)
+            if ok2 and v2 < 0.03 and d2[0] < 1.5 * tol and d2[1] < 4 * tol:
+                solid, blist, vol_err, valid, (dmax, dback) = s2, b2, v2, ok2, d2
     n_add = sum(f["op"] == "add" for f in feats)
     log(f"  2.5D along {AX[k]}: {len(lv)} levels, {n_add} extrusion(s) and {len(feats) - n_add} cut(s), "
         f"{len(revs)} revolved feature(s), "

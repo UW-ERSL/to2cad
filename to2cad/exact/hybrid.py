@@ -191,11 +191,11 @@ def _close(mesh, keep, log):
     for loop in loops:
         P = V[loop]
         c = P.mean(0)
-        n = np.linalg.svd(P - c)[2][2]
+        n = np.linalg.svd(P - c, full_matrices=False)[2][2]
         if np.abs((P - c) @ n).max() > 1e-5 * size:
             log(f"  hybrid: an opening of {len(loop)} vertices is not planar")
             return None
-        a = np.linalg.svd(P - c)[2][0]
+        a = np.linalg.svd(P - c, full_matrices=False)[2][0]
         b = np.cross(n, a)
         P2 = np.c_[(P - c) @ a, (P - c) @ b]
         area = 0.5 * np.sum(P2[:, 0] * np.roll(P2[:, 1], -1) - np.roll(P2[:, 0], -1) * P2[:, 1])

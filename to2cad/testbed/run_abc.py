@@ -238,13 +238,19 @@ def main():
     os.makedirs(od, exist_ok=True)
     res = os.path.join(od, 'abc_results.jsonl')
     rows = [] if a.redo or not os.path.exists(res) else [json.loads(l) for l in open(res)]
-    if a.retry:
-        rows = [r for r in rows if status(r) not in a.retry]
+    manifest = list(csv.DictReader(open(os.path.join(a.root, 'abc_manifest.csv'), newline='')))
+    by_id = {m['id']: m for m in manifest}
+    if a.ids:
+        todo = [by_id[i.zfill(8)] for i in a.ids]
+    else:
+        todo = (sample_cadfit(manifest, a.cadfit, a.seed, a.max_triangles) if a.cadfit else
+                sample(manifest, a.per_bin, a.seed, a.max_triangles))
+    sampled = {m['id'] for m in todo}
+    if a.retry:                                  # only the current sample's models are dropped and run again
+        rows = [r for r in rows if r['id'] not in sampled or status(r) not in a.retry]
     if a.redo or a.retry:
         with open(res, 'w') as f:
             f.writelines(json.dumps(r) + '\n' for r in rows)
-    manifest = list(csv.DictReader(open(os.path.join(a.root, 'abc_manifest.csv'), newline='')))
-    by_id = {m['id']: m for m in manifest}
     unchecked = [r for r in rows if 'abc_mismatch' not in r and 'abc_check_error' not in r]
     if unchecked:                                # rows from before the STL/STEP check: check them now
         from concurrent.futures import ProcessPoolExecutor
@@ -258,11 +264,6 @@ def main():
     if a.report:
         report(rows, os.path.join(od, 'abc_report.txt'))
         return
-    if a.ids:
-        todo = [by_id[i.zfill(8)] for i in a.ids]
-    else:
-        todo = (sample_cadfit(manifest, a.cadfit, a.seed, a.max_triangles) if a.cadfit else
-                sample(manifest, a.per_bin, a.seed, a.max_triangles))
     done = {r['id'] for r in rows}
     flags = ['--no-solidworks'] if a.no_sw else []
     import psutil
@@ -281,7 +282,6 @@ def main():
             e = error(r) if r['result'] == 'built' else None
             print(fmt % (r['id'], r['bin'], r['mix'], '%.1e' % e if e is not None else r['result'],
                          '%.0fs' % r['seconds']), flush=True)
-    sampled = {m['id'] for m in todo}
     report([r for r in rows if r['id'] in sampled], os.path.join(od, 'abc_report.txt'))
 
 

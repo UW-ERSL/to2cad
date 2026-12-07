@@ -493,7 +493,7 @@ def simplify_degenerate(prims, tol, log=print):
 
 def _fit_line2(Q):
     c = Q.mean(0)
-    _, _, vt = np.linalg.svd(Q - c)
+    _, _, vt = np.linalg.svd(Q - c, full_matrices=False)
     return c, vt[0]
 
 

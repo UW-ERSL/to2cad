@@ -204,12 +204,15 @@ def _on_face(f, X, eps):
     return sel
 
 
-def find_blends(mesh, solid, patches, tol, log=print):
+def find_blends(mesh, solid, patches, tol, log=print, robust=False):
     """For each blend patch, the edges of the sharp solid it rounds or cuts and its kind and size.
     Returns a list of dict(kind, size, points) (points: edge midpoints, to select the edges), or
-    None when a patch has no edge or no consistent size."""
+    None when a patch has no edge or no consistent size.
+    robust: each edge is measured from the blend's cross-section (_measure_section), and the edges of
+    one patch may differ in kind and size (a second attempt, when the first measurement fails)."""
+    import os
     from trimesh.proximity import closest_point
-    from to2cad.mesh.snap2d import nice
+    from to2cad.mesh.snap2d import nice, nice_any
     edges = solid.Edges()
     S = [_edge_samples(e) for e in edges]
     allS = np.vstack(S)
@@ -274,6 +277,25 @@ def find_blends(mesh, solid, patches, tol, log=print):
             n1, n2 = (np.array(f.normalAt(mid).toTuple()) for f in fs)
             beta = np.pi - np.arccos(np.clip(n1 @ n2, -1.0, 1.0))
             dmid = float(np.median(dist[m * nS:(m + 1) * nS]))
+            if robust:
+                # the patch vertices lie on the surface; where they are too few (a long straight fillet has
+                # vertices only at its ends), the blend faces' sections by planes normal to the edge
+                ms = _measure_section(e, (n1, n2), Vm, polys[q], S[m], cp[m * nS:(m + 1) * nS], dmid, tol)
+                if ms is None:
+                    Xs = _slice_points(mesh, comp, e, tol)
+                    if len(Xs):
+                        Xs = Xs[np.linalg.norm(Xs[:, None, :] - polys[q][None, :, :], axis=2).min(axis=1)
+                                <= 3 * max(dmid, tol)]
+                    if len(Xs) >= 6:
+                        ms = _measure_section(e, (n1, n2), Xs, polys[q], S[m], cp[m * nS:(m + 1) * nS], dmid, tol)
+                if os.environ.get("BLEND_DEBUG"):
+                    print("   robust", e.geomType(), np.round(mid.toTuple(), 2), "dmid", round(dmid, 4), "->", ms)
+                if ms is not None:
+                    found.append((ms[0], ms[1], tuple(np.array(mid.toTuple()))))
+                elif not small:
+                    log(f"  blends: the cross-section of a blend of {len(comp)} faces fits no fillet or chamfer")
+                    return None
+                continue
             ch = np.cos(beta / 2)
             fi = np.tan(beta / 2) * (1 / np.sin(beta / 2) - 1)
             kind = "chamfer" if abs(dmid / Lg - ch) < abs(dmid / Lg - fi) else "fillet"
@@ -292,6 +314,17 @@ def find_blends(mesh, solid, patches, tol, log=print):
                 continue
             log(f"  blends: no edge under a blend of {len(comp)} faces has patch vertices nearest to it")
             return None
+        if robust:
+            # one blend per kind and (rounded) size, each on its own edges
+            groups = {}
+            for kind, sz_, p_ in found:
+                size = nice_any(sz_, tol / 4)
+                groups.setdefault((kind, size), []).append((sz_, p_))
+            for (kind, size), lst in groups.items():
+                out.append(dict(kind=kind, size=size, points=[p_ for _, p_ in lst]))
+                log(f"  blends: {kind} {size:g} mm on {len(lst)} edge(s) (measured "
+                    f"{float(np.median([v for v, _ in lst])):.4f}, cross-section fit)")
+            continue
         kinds = {f[0] for f in found}
         if len(kinds) > 1:
             log(f"  blends: a blend of {len(comp)} faces reads as both fillet and chamfer")
@@ -304,6 +337,131 @@ def find_blends(mesh, solid, patches, tol, log=print):
         out.append(dict(kind=found[0][0], size=size, points=pts))
         log(f"  blends: {found[0][0]} {size:g} mm on {len(pts)} edge(s) (measured {sz:.4f})")
     return out
+
+
+def _section_frame(e, X, mid):
+    """2-D coordinates across edge e, with the edge at the origin: for a line, in the plane normal to it;
+    for a circle, (distance from the axis - radius, height along the axis). Returns (Q of the points X,
+    a function mapping 3-D directions at the edge's middle to 2-D)."""
+    if e.geomType() == "LINE":
+        p0 = np.array(e.startPoint().toTuple())
+        d = np.array(e.endPoint().toTuple()) - p0
+        d /= np.linalg.norm(d)
+        u = np.cross(d, [1.0, 0, 0] if abs(d[0]) < 0.9 else [0, 1.0, 0])
+        u /= np.linalg.norm(u)
+        v = np.cross(d, u)
+        return np.c_[(X - p0) @ u, (X - p0) @ v], lambda w: np.array([w @ u, w @ v])
+    c0 = np.array(e.arcCenter().toTuple())
+    R = e.radius()
+    P = np.array([e.positionAt(t).toTuple() for t in (0.0, 0.33, 0.67)])
+    n = np.cross(P[1] - c0, P[2] - c0)
+    if np.linalg.norm(n) < 1e-12:
+        return None, None
+    n /= np.linalg.norm(n)
+    W = X - c0
+    h = W @ n
+    er = (mid - c0) - ((mid - c0) @ n) * n
+    er /= np.linalg.norm(er)
+    return np.c_[np.linalg.norm(W - np.outer(h, n), axis=1) - R, h], lambda w: np.array([w @ er, w @ n])
+
+
+def _slice_points(mesh, comp, e, tol):
+    """Points of the blend's faces (comp) on planes normal to edge e at a quarter, half and three quarters of its
+    length: the cross-section of the blend itself (a long straight fillet has vertices only at its ends)."""
+    from trimesh.intersections import mesh_plane
+    sub = mesh.submesh([comp], append=True)
+    out = []
+    for t in (0.25, 0.5, 0.75):
+        o = np.array(e.positionAt(t).toTuple())
+        d = np.array(e.tangentAt(t).toTuple())
+        if np.linalg.norm(d) < 1e-12:
+            continue
+        try:
+            seg = mesh_plane(sub, d / np.linalg.norm(d), o)
+        except Exception:
+            continue
+        if len(seg):
+            out.append(seg.reshape(-1, 3))
+    return np.vstack(out) if out else np.zeros((0, 3))
+
+
+def _measure_section(e, normals, X, poly, S, cpS, dmid, tol):
+    """Kind and size of the blend on edge e (a line or a circle) from its cross-section: the patch vertices X across
+    the edge (not past its ends) in the plane normal to it, against a fillet (a circle tangent to both faces) and a
+    chamfer (a line between them). The direction from the sharp edge to the mesh (samples S, closest points cpS) is
+    the wedge's bisector; points near the expected profile (from the distance dmid) are fitted, so vertices of
+    other blends in the same patch are left out. Returns (kind, size) or None."""
+    if e.geomType() not in ("LINE", "CIRCLE") or dmid <= tol / 2:
+        return None
+    mid = S[len(S) // 2]
+    dc = _curve_distance(e, X, poly)
+    within = np.linalg.norm(X[:, None, :] - poly[None, :, :], axis=2).min(axis=1) - dc < tol
+    Q, to2 = _section_frame(e, X[within], mid)
+    if Q is None or len(Q) < 3:
+        return None
+    b = to2((cpS - S).mean(axis=0))
+    if np.linalg.norm(b) < 1e-12:
+        return None
+    b /= np.linalg.norm(b)
+    ts = []
+    for n3 in normals:
+        n2 = to2(n3)
+        if np.linalg.norm(n2) < 0.5:
+            return None
+        n2 /= np.linalg.norm(n2)
+        t = np.array([-n2[1], n2[0]])
+        ts.append(t if t @ b > 0 else -t)
+    t1, t2 = ts
+    beta = float(np.arccos(np.clip(t1 @ t2, -1.0, 1.0)))
+    if not np.radians(20) < beta < np.radians(170):
+        return None
+    sh = np.sin(beta / 2)
+    r_d = dmid / (1 / sh - 1)                     # fillet radius and chamfer leg that give the distance dmid
+    L_d = dmid / np.cos(beta / 2)
+    reach = 1.5 * max(r_d / np.tan(beta / 2), L_d) + tol
+    # blend points: off both faces' lines, within reach of the edge
+    off = (np.abs(Q @ np.array([-t1[1], t1[0]])) > tol / 4) & (np.abs(Q @ np.array([-t2[1], t2[0]])) > tol / 4)
+    Q = Q[off & (np.linalg.norm(Q, axis=1) < reach) & (Q @ b > 0)]
+    if len(Q) < 3:
+        return None
+    # one-parameter models through the sharp edge's wedge: a fillet tangent to both faces (centre on the bisector
+    # at r / sin(b/2)) and an equal-leg chamfer (a line normal to the bisector); each size is the one that most
+    # points fit within tol / 4, refined on those points. Vertices of other blends in the same patch (a corner
+    # where several meet) fit neither and are left out.
+    cb = Q @ b
+    rho = np.linalg.norm(Q, axis=1)
+
+    def consensus(resid, x0):
+        xs = x0 * np.linspace(0.7, 1.3, 241)
+        cnt = [int((np.abs(resid(x)) <= tol / 4).sum()) for x in xs]
+        x = xs[int(np.argmax(cnt))]
+        for _ in range(5):
+            r_ = resid(x)
+            inl = np.abs(r_) <= tol / 4
+            if inl.sum() < 3:
+                return x, inl
+            h = 1e-6 * x
+            g = (resid(x + h)[inl] - r_[inl]) / h
+            if not np.any(g):
+                break
+            x = x - float(g @ r_[inl] / (g @ g))
+        return x, np.abs(resid(x)) <= tol / 4
+
+    # fillet: distance of a point from the centre (r / sh) b, minus r
+    fres = lambda r: np.sqrt(np.maximum(rho ** 2 - 2 * (r / sh) * cb + (r / sh) ** 2, 0.0)) - r
+    r, inl = consensus(fres, r_d)
+    nf = int(inl.sum())
+    # chamfer: distance along the bisector from the line at L cos(b/2)
+    cres = lambda L: cb - L * np.cos(beta / 2)
+    L, inl_c = consensus(cres, L_d)
+    nc = int(inl_c.sum())
+    # a kind is taken when enough points fit it and clearly more than fit the other
+    need = max(4, 0.15 * len(Q))
+    if nf >= need and nf >= 1.5 * nc:
+        return "fillet", float(r)
+    if nc >= need and nc >= 1.5 * nf:
+        return "chamfer", float(L)
+    return None
 
 
 def _under_patch(mesh, comp, edges, S, dist, tol):

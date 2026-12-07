@@ -199,7 +199,8 @@ def report(rows, path=None):
 COMPARE_TIMEOUT = 300
 # hybrid templates the reconstruction does not handle yet (rods landing on a dome): run only when named with --only,
 # or with --all
-DEFERRED = ['dome_struts', 'dome_arches', 'plate_struts_dome', 'plate_arches_dome', 'truss_arches']
+DEFERRED = ['dome_struts', 'dome_arches', 'plate_struts_dome', 'plate_arches_dome', 'truss_arches',
+            'fillet']                         # gen_fillets: edge blends on extrude, stepped and axisymmetric parts
 
 
 def times(rows):
