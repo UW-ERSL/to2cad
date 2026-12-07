@@ -282,7 +282,7 @@ def run(path, o: Options, log=None, mesh=None):
                 from to2cad.codegen.exact import surface_volume
                 from to2cad.core import mass_props, closest_faces
                 with stage("volume"):
-                    vs, sag, h = surface_volume(mesh, res.shape, offsets=True)
+                    vs, sag, h = surface_volume(mesh, res.shape, offsets=True, tol=tol)
                 log(f"  STL volume {mesh.volume:.2f}, with the chord error over each triangle "
                     f"{vs:.2f} mm^3 (largest chord error {sag:.4f} mm)")
                 res.deviation["volume_ref"] = vs

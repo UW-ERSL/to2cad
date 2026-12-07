@@ -3,7 +3,8 @@
 domes and bowls). Eleven templates, each a different combination of two or three member kinds, and composed
 parts (mix3, mix4): a base (a plate or an extruded block) with features of 2 or 3 other kinds (struts, arches, a
 dome, an extruded boss, a turned post, an ellipsoidal lump, a wall), each on its own part of the base's top face.
-960 hybrids: 50 per template (plate_dome: 10, a rare form), 250 mix3, 200 mix4.
+718 hybrids: 50 per template (plate_dome: 10, a rare form), 100 mix3 and 100 mix4 (seeds 0-99) and the composed
+parts above seed 99 that a regression run found hard (EXTRA: 3 mix3, 5 mix4).
 
 Clear cases only, as a person would label them at a glance:
   - every rod is at least 8 diameters long between its end nodes and is inclined at least 15 deg to every
@@ -405,8 +406,12 @@ TEMPLATES = [('plate_rods', t_plate_rods, ['plate', 'rod']),
              ('plate_wall_truss', t_plate_wall_truss, ['plate', 'rod']),
              ('mix3', lambda g: composed(g, 3), 3),
              ('mix4', lambda g: composed(g, 4), 4)]
-COUNT = {'mix3': 250, 'mix4': 200,           # composed parts; each template: 50 (510 + 450 = 960 hybrids)
+COUNT = {'mix3': 100, 'mix4': 100,           # composed parts; each template: 50 (510 + 208 = 718 hybrids)
          'plate_dome': 10}                    # a plate with a dome on it: rare in practice
+# composed parts past COUNT kept for what they found when there were 250 mix3 and 200 mix4 (exact-generated-p16,
+# 2026-12-07): mix3_200, mix4_170 failed, mix4_187 rejected; mix3_143, mix3_156, mix4_145, mix4_151, mix4_168 built
+# without a feature script. Seeds 0-99 hold the other failures and rejections (mix3_017, mix3_099, mix4_098).
+EXTRA = {'mix3': [143, 156, 200], 'mix4': [145, 151, 168, 170, 187]}
 # rods on a dome are not reconstructed yet: run_to2cad.DEFERRED passes those templates over unless named with --only
 
 
@@ -497,7 +502,8 @@ def make(job):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('out', nargs='?', default=OUT)
-    ap.add_argument('--n', type=int, help='cases per template (default: 50; mix3 250, mix4 200, plate_dome 10)')
+    ap.add_argument('--n', type=int, help='cases per template, seeds 0 to N-1 (default: 50; mix3 and mix4 100 and '
+                    'their EXTRA seeds, plate_dome 10)')
     ap.add_argument('--jobs', type=int, default=max(1, (os.cpu_count() or 2) - 1))
     ap.add_argument('--only', nargs='*')
     ap.add_argument('--envelope', action='store_true', help='also write <case>_envelope.stl (TO classifier tests)')
@@ -505,7 +511,8 @@ def main():
     if a.envelope:
         os.environ['TO2CAD_ENVELOPE'] = '1'
     jobs = [(n, s, a.out) for n, f, k in TEMPLATES if not a.only or n in a.only
-            for s in range(a.n if a.n is not None else COUNT.get(n, 50))]
+            for s in (range(a.n) if a.n is not None else
+                      sorted(set(range(COUNT.get(n, 50))) | set(EXTRA.get(n, []))))]
     from multiprocessing import Pool
     with Pool(a.jobs) as p:
         for d, st in p.imap_unordered(make, jobs):

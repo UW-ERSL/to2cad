@@ -36,7 +36,7 @@ from collections import Counter, defaultdict
 for _v in ('OPENBLAS_NUM_THREADS', 'OMP_NUM_THREADS', 'MKL_NUM_THREADS'):
     os.environ.setdefault(_v, '1')
 
-from to2cad.testbed.run_to2cad import REPO, COMPARE_TIMEOUT, parse_report, verdict, error
+from to2cad.testbed.run_to2cad import REPO, COMPARE_TIMEOUT, parse_report, verdict, error, run_limited
 
 BINS = [(1, 10, '1-10'), (11, 30, '11-30'), (31, 100, '31-100'), (101, 10 ** 9, '>100')]
 MIXES = ['planar', 'planar+cylinder', 'cone/torus/sphere']
@@ -103,34 +103,6 @@ def sample_cadfit(rows, per_split, seed, max_tri):
             pool.remove(pick)
             out.append(pick)
     return out
-
-
-def run_limited(cmd, log, timeout, mem_bytes):
-    """Run cmd; stop it (with its children) at the time limit or when its memory (resident, children included)
-    exceeds mem_bytes. Returns the return code, 'timeout' or 'memory'. An OCC clean worker child
-    (to2cad._worker clean) is not counted: it stops itself at its own limit (2.5 GB), and the run goes on
-    without its result."""
-    import psutil
-    p = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT, cwd=REPO)
-    proc, t0 = psutil.Process(p.pid), time.time()
-    while p.poll() is None:
-        try:
-            rss = sum(q.memory_info().rss for q in [proc] + proc.children(recursive=True)
-                      if q is proc or 'to2cad._worker clean' not in ' '.join(q.cmdline()))
-        except psutil.Error:
-            rss = 0
-        why = 'timeout' if time.time() - t0 > timeout else 'memory' if rss > mem_bytes else None
-        if why:
-            for q in proc.children(recursive=True) + [proc]:
-                try:
-                    q.kill()
-                except psutil.Error:
-                    pass
-            p.wait()
-            log.write('\nstopped by run_abc: %s (%.1f GB resident)\n' % (why, rss / 1e9))
-            return why
-        time.sleep(0.5)
-    return p.returncode
 
 
 def one(job):

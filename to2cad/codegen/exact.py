@@ -111,7 +111,7 @@ def _exact_distances(P, shape, closest=False, verify=None):
     from OCP.BRepTools import BRepTools
     from OCP.ShapeAnalysis import ShapeAnalysis_Surface
     from OCP.BRepTopAdaptor import BRepTopAdaptor_FClass2d
-    from OCP.TopAbs import TopAbs_IN
+    from OCP.TopAbs import TopAbs_OUT
     from OCP.gp import gp_Pnt, gp_Pnt2d
     from scipy.spatial import cKDTree
     import cadquery as cq
@@ -137,6 +137,7 @@ def _exact_distances(P, shape, closest=False, verify=None):
     for k, p in enumerate(P):
         lb = np.linalg.norm(np.maximum(0, np.maximum(lo - p, p - hi)), axis=1)
         best, q, ok = np.inf, None, True
+        out_foot = np.inf                        # the nearest foot that fell outside its face
         g = gp_Pnt(*map(float, p))
         for i in np.argsort(lb):
             if lb[i] > best:
@@ -152,10 +153,19 @@ def _exact_distances(P, shape, closest=False, verify=None):
                 d = g.Distance(s)
             if d >= best:
                 continue
-            if cl.Perform(uv) != TopAbs_IN:
-                ok = False
-                break
+            st = cl.Perform(uv)
+            if st == TopAbs_OUT:
+                # the face's points are no nearer than its surface's foot: other faces may still give a nearer
+                # foot inside them, and only if none does is the point measured with BRepExtrema (on ABC-like
+                # and generated parts, most such points lie next to a seam or an edge of a neighbouring face)
+                out_foot = min(out_foot, d)
+                continue
+            # a foot on the face's boundary (ON) is a point of the face, as one inside it: points on the STL's
+            # edges and seams fell back to BRepExtrema (mass_005: 310 of 2000 points, 3.5 of 4.6 s), with the
+            # same distances to 1e-14
             best, q = d, s
+        if out_foot < best:                      # measured with BRepExtrema, as before
+            ok = False
         if not ok:
             dd = BRepExtrema_DistShapeShape(BRepBuilderAPI_MakeVertex(g).Vertex(), comp)
             best = dd.Value() if dd.IsDone() else np.inf
@@ -185,17 +195,43 @@ def volume_error(mesh, shape, limit=0.01):
     return e
 
 
-def surface_volume(mesh, shape, offsets=False):
+def chord_bound(mesh, feature=0.6):
+    """The largest chord error each STL triangle can have, from the STL alone: across each of its edges, its width
+    normal to the edge times the angle between its normal and its neighbour's, over 8 (a chord of width w that
+    turns by angle a on a circle lies w a / 8 below it). Edges whose angle exceeds `feature` (rad) are sharp
+    edges of the part, not curvature, and count 0."""
+    A = np.asarray(mesh.area_faces, float)
+    adj = np.asarray(mesh.face_adjacency)
+    ang = np.asarray(mesh.face_adjacency_angles, float)
+    ang = np.where(ang < feature, ang, 0.0)
+    E = np.asarray(mesh.vertices, float)[np.asarray(mesh.face_adjacency_edges)]
+    L = np.maximum(np.linalg.norm(E[:, 0] - E[:, 1], axis=1), 1e-12)
+    b = np.zeros(len(A))
+    for side in (0, 1):
+        f = adj[:, side]
+        np.maximum.at(b, f, 2 * A[f] / L * ang / 8)
+    return b
+
+
+def surface_volume(mesh, shape, offsets=False, tol=None):
     """Volume (mm^3) enclosed by the surface that the STL's triangles approximate, when their vertices lie on
     the faces of shape: the STL's volume plus, for each triangle, the volume between it and the surface over
     it. That surface is taken as quadratic over the triangle, zero at its corners, so the mean offset is 3/4
     of the offset at the centroid (measured along the triangle's outward normal to the closest point of
-    shape). Also returns the largest offset (the chord error); offsets=True: also each triangle's offset."""
+    shape). Also returns the largest offset (the chord error); offsets=True: also each triangle's offset.
+    tol: each offset is at most twice the triangle's chord_bound plus tol / 2. The offset is measured to the model
+    being checked, so where the model is wrong it reads the model's error as chord error and excuses it (ABC-like
+    extrude_fillet_025: 4.54 mm "chord error" on a fillet strip, a model 5.6 mm off accepted); the bound comes
+    from the STL alone. On 85 ABC parts measured against their own CAD, offsets exceed twice the bound by at most
+    0.22 tol."""
     C = np.asarray(mesh.triangles_center, float)
     N = np.asarray(mesh.face_normals, float)
     A = np.asarray(mesh.area_faces, float)
     _, Q = _exact_distances(C, shape, closest=True)
     h = np.einsum("ij,ij->i", Q - C, N)
+    if tol is not None:
+        cap = 2 * chord_bound(mesh) + 0.5 * tol
+        h = np.sign(h) * np.minimum(np.abs(h), cap)
     out = (float(mesh.volume + 0.75 * np.sum(h * A)), float(np.abs(h).max()))
     return out + (h,) if offsets else out
 

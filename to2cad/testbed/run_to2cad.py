@@ -16,7 +16,7 @@ to the diagonal); the report gives its median and maximum by generator, and the 
 no STEP, `failed` when no STEP was written otherwise (error or time limit), `built` otherwise. Results go to OUT/to2cad_results.jsonl (an interrupted run resumes;
 --redo starts over, for the generators given by --only if any); --report prints the summary by generator from the results file.
 
-Usage (from the repository root):  python -m to2cad.testbed.run_to2cad DIR [--jobs N] [--timeout S] [--redo] [--report] [--only GEN ...] [--all] [--first N] [--cases NAME ...] [--retry failed ...] [--skip-failed] [--no-sw] [--no-scripts] [--times] [--out OUT]
+Usage (from the repository root):  python -m to2cad.testbed.run_to2cad DIR [--jobs N] [--timeout S] [--redo] [--report] [--only GEN ...] [--all] [--first N] [--cases NAME ...] [--retry failed ...] [--skip-failed] [--mem-gb G] [--no-sw] [--no-scripts] [--times] [--out OUT]
    DIR: data/exact-generated (or a part of it)
 """
 import argparse, glob, json, os, re, subprocess, sys, time
@@ -29,6 +29,34 @@ for _v in ('OPENBLAS_NUM_THREADS', 'OMP_NUM_THREADS', 'MKL_NUM_THREADS'):
 
 REPO = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
 LIMIT_MARGIN = 30  # s left to to2cad after its script checks stop (report, files) before the case is stopped
+
+
+def run_limited(cmd, log, timeout, mem_bytes, who='run_abc'):
+    """Run cmd; stop it (with its children) at the time limit or when its memory (resident, children included)
+    exceeds mem_bytes. Returns the return code, 'timeout' or 'memory'. An OCC clean worker child
+    (to2cad._worker clean) is not counted: it stops itself at its own limit (2.5 GB), and the run goes on
+    without its result."""
+    import psutil
+    p = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT, cwd=REPO)
+    proc, t0 = psutil.Process(p.pid), time.time()
+    while p.poll() is None:
+        try:
+            rss = sum(q.memory_info().rss for q in [proc] + proc.children(recursive=True)
+                      if q is proc or 'to2cad._worker clean' not in ' '.join(q.cmdline()))
+        except psutil.Error:
+            rss = 0
+        why = 'timeout' if time.time() - t0 > timeout else 'memory' if rss > mem_bytes else None
+        if why:
+            for q in proc.children(recursive=True) + [proc]:
+                try:
+                    q.kill()
+                except psutil.Error:
+                    pass
+            p.wait()
+            log.write('\nstopped by %s: %s (%.1f GB resident)\n' % (who, why, rss / 1e9))
+            return why
+        time.sleep(0.5)
+    return p.returncode
 
 
 def props(shape):
@@ -86,7 +114,7 @@ def truth_dir(case):
 
 
 def one(job):
-    case, rel, timeout, res, flags = job
+    case, rel, timeout, res, flags, mem = job
     tr = json.load(open(os.path.join(case, 'truth.json')))
     base = tr['step'][:-len('.step')]
     out = dict(case=rel, generator=tr.get('generator', base), type=tr.get('type'))
@@ -99,10 +127,11 @@ def one(job):
         for g in glob.glob(os.path.join(res, base + '_*')) + glob.glob(os.path.join(res, base + '.*')):
             os.remove(g)                         # files of an earlier run would be read as this one's
         with open(os.path.join(res, base + '.log'), 'w') as f:
-            rc = subprocess.run(cmd, stdout=f, stderr=subprocess.STDOUT, timeout=timeout, cwd=REPO).returncode
-        out['rc'] = rc
-    except subprocess.TimeoutExpired:
-        out['rc'] = 'timeout'
+            # stopped at the time limit, or when its memory (children included) exceeds mem: one case that grows
+            # without bound (the surface arrangement on a filleted part) took the machine down with 10 jobs
+            out['rc'] = run_limited(cmd, f, timeout, mem, who='run_to2cad')
+    except OSError as e:
+        out['rc'] = 'error: %s' % e
     out['seconds'] = round(time.time() - t0, 1)
     rep = os.path.join(res, base + '_report.txt')
     if os.path.exists(rep):
@@ -239,6 +268,7 @@ def main():
     ap.add_argument('dir')
     ap.add_argument('--jobs', type=int, default=max(1, (os.cpu_count() or 2) - 1))
     ap.add_argument('--timeout', type=int, default=300, help='seconds per case')
+    ap.add_argument('--mem-gb', type=float, help='memory limit per case (default: 70 %% of the RAM / jobs)')
     ap.add_argument('--redo', action='store_true'); ap.add_argument('--report', action='store_true')
     ap.add_argument('--only', nargs='*', help='generators to run')
     ap.add_argument('--all', action='store_true', help="also the hybrid templates not handled yet (DEFERRED)")
@@ -293,6 +323,8 @@ def main():
         with open(res, 'w') as f:
             f.writelines(json.dumps(r) + '\n' for r in rows)
     flags = (['--no-solidworks'] if a.no_sw or a.no_scripts else []) + (['--no-script'] if a.no_scripts else [])
+    import psutil
+    mem = a.mem_gb * 1e9 if a.mem_gb else 0.7 * psutil.virtual_memory().total / a.jobs
     done = {r['case'] for r in rows}
     cases = []
     for t in sorted(glob.glob(os.path.join(a.dir, '**', 'truth.json'), recursive=True)):
@@ -305,8 +337,8 @@ def main():
         if a.cases and not (rel in a.cases or rel.split('/')[-1] in a.cases):
             continue
         if 'step' in tr and rel not in done and (not a.only or tr.get('generator') in a.only) and not deferred:
-            cases.append((c, rel, a.timeout, os.path.join(od, rel), flags))
-    print('%d to rebuild, %d done, %d jobs' % (len(cases), len(rows), a.jobs), flush=True)
+            cases.append((c, rel, a.timeout, os.path.join(od, rel), flags, mem))
+    print('%d to rebuild, %d done, %d jobs, %.1f GB per case' % (len(cases), len(rows), a.jobs, mem / 1e9), flush=True)
     # a process pool that raises (BrokenProcessPool) when a worker dies, where multiprocessing.Pool waited
     from concurrent.futures import ProcessPoolExecutor, as_completed
     line = '%-40s %-9s %-8s %-10s %6s'
