@@ -237,6 +237,11 @@ def find_blends(mesh, solid, patches, tol, log=print, robust=False):
                 continue
             log(f"  blends: no sharp edge under a blend of {len(comp)} faces")
             return None
+        # a blend whose surface lies within tol of the sharp edges under it is below what the distance check
+        # resolves: when it cannot be measured, the model is made without it and the check judges it (before
+        # revfeat kept the lower halves of fine fillets, such blends went unseen: extrude_fillet_001, r 0.5 at
+        # tol 0.22, built sharp; seen, and read as both fillet and chamfer on Windows, the 2.5D model failed)
+        below = max(float(dist[m * nS:(m + 1) * nS].max()) for m in sel) < tol
         V = mesh.vertices[np.unique(mesh.faces[comp])]
         polys = [_poly(edges[m]) for m in sel]
         # each patch vertex to its nearest edge; the leg is the largest distance from the edge's
@@ -248,7 +253,7 @@ def find_blends(mesh, solid, patches, tol, log=print, robust=False):
             dm = np.linalg.norm(V[:, None, :] - P[None, :, :], axis=2).min(axis=1)
             better = dm < best
             best[better], own[better] = dm[better], q
-        found = []
+        found, unmeasured = [], False
         for q, m in enumerate(sel):
             mine = own == q
             if not mine.any():
@@ -259,6 +264,11 @@ def find_blends(mesh, solid, patches, tol, log=print, robust=False):
             if len(fs) != 2:
                 if small:
                     continue
+                if below:
+                    log(f"  blends: an edge under a blend of {len(comp)} faces has {len(fs)} face(s); the blend "
+                        f"lies within tol of its edges, left to the distance check")
+                    found, unmeasured = [], True
+                    break
                 log(f"  blends: an edge under a blend of {len(comp)} faces has {len(fs)} face(s), not 2")
                 return None
             # the leg on each face: the farthest patch vertex lying on that face (where the blend
@@ -292,6 +302,11 @@ def find_blends(mesh, solid, patches, tol, log=print, robust=False):
                     print("   robust", e.geomType(), np.round(mid.toTuple(), 2), "dmid", round(dmid, 4), "->", ms)
                 if ms is not None:
                     found.append((ms[0], ms[1], tuple(np.array(mid.toTuple()))))
+                elif below:
+                    log(f"  blends: the cross-section of a blend of {len(comp)} faces fits no fillet or chamfer; it "
+                        f"lies within tol of its edges, left to the distance check")
+                    found, unmeasured = [], True
+                    break
                 elif not small:
                     log(f"  blends: the cross-section of a blend of {len(comp)} faces fits no fillet or chamfer")
                     return None
@@ -325,8 +340,14 @@ def find_blends(mesh, solid, patches, tol, log=print, robust=False):
                 log(f"  blends: {kind} {size:g} mm on {len(lst)} edge(s) (measured "
                     f"{float(np.median([v for v, _ in lst])):.4f}, cross-section fit)")
             continue
+        if unmeasured:
+            continue
         kinds = {f[0] for f in found}
         if len(kinds) > 1:
+            if below:
+                log(f"  blends: a blend of {len(comp)} faces reads as both fillet and chamfer; it lies within tol "
+                    f"of its edges, left to the distance check")
+                continue
             log(f"  blends: a blend of {len(comp)} faces reads as both fillet and chamfer")
             return None
         sz = float(np.median([f[1] for f in found]))

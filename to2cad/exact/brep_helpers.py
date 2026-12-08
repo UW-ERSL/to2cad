@@ -145,16 +145,37 @@ def _split(box, tools, fuzzy, nondestructive):
     return Shape.cast(sp.Shape()).Solids()
 
 
-def _run_worker(args, timeout):
-    """Run `python -m to2cad._worker ...`; independent of the caller's main module."""
+def _run_worker(args, timeout, mem=None):
+    """Run `python -m to2cad._worker ...`; independent of the caller's main module. With mem (bytes), this
+    process stops the child once its resident memory passes mem: the child's own watchdog thread (Windows,
+    no RLIMIT_AS) does not run while OCC holds the interpreter lock, so a runaway face unification went on
+    to the timeout or until the machine ran out (axisym_fillet_045: 120 s per call)."""
     import subprocess
     import sys
+    import time
+    p = subprocess.Popen([sys.executable, "-m", "to2cad._worker", *map(str, args)],
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
-        r = subprocess.run([sys.executable, "-m", "to2cad._worker", *map(str, args)], timeout=timeout,
-                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        return r.returncode == 0
-    except subprocess.TimeoutExpired:
-        return False
+        import psutil
+        proc = psutil.Process(p.pid) if mem else None
+    except Exception:
+        proc = None
+    t0 = time.time()
+    while p.poll() is None:
+        if time.time() - t0 > timeout:
+            p.kill()
+            p.wait()
+            return False
+        if proc is not None:
+            try:
+                if proc.memory_info().rss > mem:
+                    p.kill()
+                    p.wait()
+                    return False
+            except Exception:
+                pass
+        time.sleep(0.1)
+    return p.returncode == 0
 
 
 def _split_isolated(box, tools, fuzzy, nondestructive, timeout=900):
@@ -263,7 +284,7 @@ def safe_clean(shape, mem_gb=2.5, timeout=120):
     src, dst = os.path.join(d, "in.brep"), os.path.join(d, "out.brep")
     try:
         shape.exportBrep(src)
-        if not _run_worker(["clean", src, dst, int(mem_gb * 1e9)], timeout) or not os.path.exists(dst):
+        if not _run_worker(["clean", src, dst, int(mem_gb * 1e9)], timeout, mem=int(mem_gb * 1e9)) or not os.path.exists(dst):
             return shape
         out = Shape.importBrep(dst)
         if out.Solids() and abs(out.Volume() - shape.Volume()) < 1e-4 * abs(shape.Volume()):

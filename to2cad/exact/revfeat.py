@@ -142,7 +142,14 @@ def find_groups(mesh, k, tol, log=print):
     rest = np.nonzero(off & ~member)[0]
     if len(rest):
         T = mesh.triangles[rest]
-        flat = np.ptp(T[..., k], axis=1) <= tol / 4
+        # at one height: only at the height of a cap (a facet of a fine fillet running along a cap's edge spans
+        # less than tol / 4 in height too, and was taken out of the blend; stepped_fillet_040: the lower half of
+        # every r 0.5 fillet on the bottom outline and bore mouths, so no sharp edge lay under the rest)
+        capz = np.unique(np.round(C[np.abs(N[:, k]) > np.cos(np.radians(1.0)), k] / (tol / 8)))
+        zc = np.round(T[..., k].mean(axis=1) / (tol / 8))
+        at_cap = np.isin(zc, capz) | np.isin(zc - 1, capz) | np.isin(zc + 1, capz) \
+            | np.isin(zc - 2, capz) | np.isin(zc + 2, capz)
+        flat = (np.ptp(T[..., k], axis=1) <= tol / 4) & at_cap
         for a3, _ in found:
             q = T - a3
             rT = np.linalg.norm(q - (q @ e)[..., None] * e, axis=2)
@@ -369,6 +376,21 @@ def profile(mesh, k, tol, g, slabs, secs, prism=None):
     return e1, adds, cuts
 
 
+def _merge_runs(X, tol):
+    """Runs of consecutive ring points closer than tol / 4, each replaced by its mean."""
+    runs = [[X[0]]]
+    for x in X[1:]:
+        if np.linalg.norm(x - runs[-1][-1]) <= tol / 4:
+            runs[-1].append(x)
+        else:
+            runs.append([x])
+    if len(runs) > 1 and np.linalg.norm(runs[0][0] - runs[-1][-1]) <= tol / 4:
+        runs[0] = runs.pop() + runs[0]
+    if len(runs) >= 3 and len(runs) < len(X):
+        return np.array([np.mean(r, axis=0) for r in runs])
+    return X
+
+
 def _exact_ring(P, UV, tol):
     """The ring P with its points on curved surfaces replaced by the mesh vertices UV (the vertex
     rings of the group's faces as (radius, height)): points where the section plane cuts a
@@ -388,6 +410,17 @@ def _exact_ring(P, UV, tol):
     X = _exact_points(np.vstack([P, P[:1]]), cand, tol)
     if len(X) < 3:
         return P
+    # the exact points must still bound the same region: a small one (a chamfer 0.5 at a boss's foot, 4 by
+    # 0.5 mm, stepped_fillet_037) lost its corner on the two prism faces, and the vertex pairs came out crossed:
+    # a loop of no edges, and the revolved feature failed
+    from shapely.geometry import Polygon
+    p0, p1 = Polygon(P), Polygon(X)
+    if not p1.is_valid or abs(p1.area - p0.area) > 0.25 * abs(p0.area):
+        return _merge_runs(P, tol)               # the section ring has such runs too (extrude_fillet_014)
+    # a ring of mesh vertices about the axis (a torus's) gives one point at each height, spread along the radius
+    # by the axis's error (6 points within 0.015 mm, extrude_fillet_041): runs of points closer than tol / 4 are
+    # one point, their mean; left as they were, they read as short lines and a fillet's arc became lines (a cone)
+    X = _merge_runs(X, tol)
     # a straight axis-aligned piece (a prism face, the band's cut) has points only at its ends;
     # points along it keep the fitter from folding it into a neighbouring arc
     out = []
@@ -452,20 +485,209 @@ def region_solid(loops, a3, e1, k):
     return cq.Solid.revolve(face, 360.0, cq.Vector(*ax0), cq.Vector(*ax1))
 
 
-def _to_prism(L, tol, radii, levels):
+def _circle3(a, b, c):
+    A = 2 * np.array([b - a, c - a])
+    if abs(np.linalg.det(A)) < 1e-12:
+        return None, None
+    o = np.linalg.solve(A, [b @ b - a @ a, c @ c - a @ a])
+    return o, float(np.linalg.norm(a - o))
+
+
+def _loop_ring(E, n=12):
+    """Points along a loop of line and three-point arc edges."""
+    P = []
+    for e in E:
+        a = np.asarray(e[1], float)
+        if e[0] == "arc":
+            b, c = np.asarray(e[2], float), np.asarray(e[3], float)
+            o, r = _circle3(a, b, c)
+            if o is None:
+                P += [a, b]
+                continue
+            t0, t1, tm = (np.arctan2(*(x - o)[::-1]) for x in (a, c, b))
+            d = (t1 - t0) % (2 * np.pi)
+            if (tm - t0) % (2 * np.pi) > d:
+                d -= 2 * np.pi
+            P += [o + r * np.array([np.cos(t), np.sin(t)]) for t in t0 + d * np.arange(n) / n]
+        else:
+            P.append(a)
+    return np.array(P)
+
+
+def _corner_region(E, arc, R, Z, rho, sr, sz, tol):
+    """A loop that is one fillet arc plus line corners near its corner (R, Z) becomes the region between the
+    arc and the corner, taken 2 tol past the radius and the level (beyond a convex edge lies empty space, beyond
+    a concave one material, so the feature is the same). Profile rings leave corners off the hole's wall on its
+    empty side (a 0.08 mm notch, stepped_fillet_000), and a region bounded on the radius and the level has
+    faces on the prism's cylinder and plane; on the SolidWorks stand-in (its sketch solved to slightly other
+    numbers) such near-coincident faces made OCC's face unification exhaust memory."""
+    if sum(e[0] == "arc" for e in E) != 1:
+        return E
+    for e in E:
+        for q in e[1:]:
+            a, b = sr * (q[0] - R), sz * (q[1] - Z)
+            if not (-2 * tol <= a <= rho + tol and -2 * tol <= b <= rho + tol):
+                return E
+    d = 2 * tol
+    tr, tz = np.array([R, Z + sz * rho]), np.array([R + sr * rho, Z])
+    m = np.array([R + sr * rho, Z + sz * rho]) - rho * np.array([sr, sz]) / np.sqrt(2)
+    P = [tz, np.array([R + sr * rho, Z - sz * d]), np.array([R - sr * d, Z - sz * d]), np.array([R - sr * d, Z + sz * rho]), tr]
+    return [["arc", tr, m, tz]] + [["line", P[k], P[k + 1]] for k in range(4)]
+
+
+def _tangent_arcs(L, tol, radii, levels):
+    """A profile arc whose circle touches one of the prism's radii and one of its levels (a fillet at a
+    hole's mouth or a boss's foot) is extended to the two tangent points. On a coarse mesh the fitted arc
+    stops short of both (extrude_fillet_041: 0.16 mm of a 1 mm fillet), and the line that closes the
+    region then leaves a film of material over the fillet. The line corners the extension passes are
+    dropped (fewest first, extrude_fillet_017); the loop is kept as fitted unless one choice gives a
+    simple region of about the same area."""
+    import shapely
+    from to2cad.exact.prism25 import Loop
+    E = [list(e) for e in L.edges]
+    for i in [j for j, e in enumerate(E) if e[0] == "arc"]:
+        e = E[i]
+        a, b, c = (np.asarray(x, float) for x in e[1:4])
+        o, rho = _circle3(a, b, c)
+        if o is None:
+            continue
+        ur = [r for r in radii if abs(abs(o[0] - r) - rho) <= tol / 4]
+        vz = [z for z in levels if abs(abs(o[1] - z) - rho) <= tol / 4]
+        if len(ur) != 1 or len(vz) != 1:
+            continue
+        r, z = ur[0], vz[0]
+        rho = 0.5 * (abs(o[0] - r) + abs(o[1] - z))      # exactly tangent to both
+        o = np.array([r + np.sign(o[0] - r) * rho, z + np.sign(o[1] - z) * rho])
+        T = [np.array([r, o[1]]), np.array([o[0], z])]
+        ia = int(np.argmin([np.linalg.norm(a - t) for t in T]))
+        ta, tc = T[ia], T[1 - ia]
+        if max(np.linalg.norm(a - ta), np.linalg.norm(c - tc)) > 0.5 * rho:
+            continue
+        w = (ta + tc) / 2 - o                            # mid point on the side of the old one
+        if w @ (b - o) < 0:
+            continue
+        arc = ["arc", ta, o + rho * w / np.linalg.norm(w), tc]
+        n = len(E)
+        area0 = shapely.Polygon(_loop_ring(E)).area
+
+        def passed(v, old, t):
+            # a corner the extension runs over: on the tangent line, between the old end and the new one
+            k = 1 if np.allclose(t, T[1]) else 0         # T[1] lies on the level (v), T[0] on the radius (u)
+            on = abs(v[k] - t[k]) <= tol / 2
+            along = 1 - k
+            lo, hi = sorted((old[along], t[along]))
+            return on and lo - tol / 2 <= v[along] <= hi + tol / 2
+        p_ = 0
+        while p_ < n - 3 and E[(i - 1 - p_) % n][0] == "line" and passed(np.asarray(E[(i - 1 - p_) % n][1], float), a, ta):
+            p_ += 1
+        q_ = 0
+        while p_ + q_ < n - 3 and E[(i + 1 + q_) % n][0] == "line" and passed(np.asarray(E[(i + 1 + q_) % n][2], float), c, tc):
+            q_ += 1
+        before, after = E[(i - 1 - p_) % n], E[(i + 1 + q_) % n]
+        if before[0] != "line" or after[0] != "line":
+            continue
+        keep = [E[(i + 2 + q_ + k) % n] for k in range(n - 3 - p_ - q_)]
+        F = [["line", tc, after[2]]] + [list(x) for x in keep] + [["line", before[1], ta], arc]
+        F = [x for x in F if x[0] != "line" or np.linalg.norm(np.subtract(x[2], x[1])) > 1e-9]
+        poly = shapely.Polygon(_loop_ring(F))
+        best = F if len(F) >= 2 and poly.is_valid and abs(poly.area - area0) <= 0.5 * rho * rho else None
+        if best is None:
+            continue
+        E = _corner_region(best, arc, r, z, rho, np.sign(o[0] - r), np.sign(o[1] - z), tol)
+    if len(E) == len(L.edges) and all(e[0] == f[0] and all(np.array_equal(np.asarray(x), np.asarray(y))
+                                                            for x, y in zip(e[1:], f[1:])) for e, f in zip(E, L.edges)):
+        return L
+    return Loop([tuple(e) for e in E], L.area)
+
+
+def _fillet_corners(Q, ring, tol, radii, levels):
+    """Line corners that stand for a fillet: the ring points off a corner of one prism radius and one
+    level fit a circle tangent to both (one parameter, the radius) within tol / 4 over at least 30 degrees.
+    On a fine mesh a small fillet's arc (0.62 mm at tol 0.06, extrude_fillet_014) is fitted as two or three
+    lines within tol, and revolved into cones. The loop's vertices off the corner within the fillet are
+    replaced by the arc between its tangent points. Returns the edges, or None."""
+    from scipy.optimize import minimize_scalar
+    if ring is None or len(Q) < 3:
+        return None
+    ring = np.asarray(ring, float)
+    nodes = [["v", np.asarray(q, float)] for q in Q]
+    done = False
+    for R in radii:
+        for Z in levels:
+            fits = []
+            for sr in (1, -1):
+                for sz in (1, -1):
+                    du, dv = sr * (ring[:, 0] - R), sz * (ring[:, 1] - Z)
+                    S = ring[(du > tol / 4) & (dv > tol / 4)]
+                    for _ in range(2):
+                        if len(S) < 4:
+                            break
+                        res = lambda rho, S=S: np.linalg.norm(S - [R + sr * rho, Z + sz * rho], axis=1) - rho
+                        rho = minimize_scalar(lambda x: float(np.sum(res(x) ** 2)), bounds=(tol / 2, 20 * float(np.ptp(ring, axis=0).max()) + tol), method="bounded").x
+                        o = np.array([R + sr * rho, Z + sz * rho])
+                        inq = (sr * (S[:, 0] - o[0]) <= tol / 4) & (sz * (S[:, 1] - o[1]) <= tol / 4)
+                        S = S[(np.abs(res(rho)) < tol) & inq]
+                    if len(S) < 4:
+                        continue
+                    r_ = np.abs(np.linalg.norm(S - o, axis=1) - rho)
+                    ang = np.arctan2(S[:, 1] - o[1], S[:, 0] - o[0])
+                    span = np.ptp(np.unwrap(np.sort(ang)))
+                    if r_.max() <= tol / 4 and span >= np.radians(30) and rho > tol:
+                        fits.append((r_.max(), rho, sr, sz, o))
+            if not fits:
+                continue
+            _, rho, sr, sz, o = min(fits, key=lambda f: f[0])
+            inside = [i for i, nd in enumerate(nodes) if nd[0] == "v"
+                      and tol / 4 < sr * (nd[1][0] - R) < rho + tol / 2 and tol / 4 < sz * (nd[1][1] - Z) < rho + tol / 2]
+            n = len(nodes)
+            if not inside or len(inside) > n - 2:
+                continue
+            start = next((i for i in inside if (i - 1) % n not in inside), None)
+            run = []
+            i = start
+            while i in inside:
+                run.append(i)
+                i = (i + 1) % n
+            if len(run) != len(inside):
+                continue                                 # not one run of corners
+            pred, succ = nodes[(start - 1) % n], nodes[i]
+            pp = pred[1] if pred[0] == "v" else pred[3]
+            ss = succ[1] if succ[0] == "v" else succ[1]
+            T = [np.array([R, o[1]]), np.array([o[0], Z])]
+            if np.linalg.norm(pp - T[0]) + np.linalg.norm(T[1] - ss) < np.linalg.norm(pp - T[1]) + np.linalg.norm(T[0] - ss):
+                ta, tc = T
+            else:
+                tc, ta = T
+            arc = ["arc", ta, o + rho * np.array([-sr, -sz]) / np.sqrt(2), tc]
+            nodes = [nodes[(start + len(run) + k) % n] for k in range(n - len(run))] + [arc]
+            last = (arc, R, Z, rho, sr, sz)
+            done = True
+    if not done:
+        return None
+    E = []
+    for m, nd in enumerate(nodes):
+        nx = nodes[(m + 1) % len(nodes)]
+        a = nd[1] if nd[0] == "v" else nd[3]
+        b = nx[1]
+        if nd[0] == "arc":
+            E.append(("arc", nd[1], nd[2], nd[3]))
+        if np.linalg.norm(b - a) > 1e-9:
+            E.append(("line", a, b))
+    import shapely
+    a0 = shapely.Polygon(np.array(Q, float)).area
+    p1 = shapely.Polygon(_loop_ring(E))
+    if not p1.is_valid or abs(p1.area - a0) > 0.25 * a0 + tol * tol:
+        return None
+    return [tuple(e) for e in _corner_region([list(e) for e in E], *last, tol)]
+
+
+def _to_prism(L, tol, radii, levels, ring=None):
     """A line-only profile loop simplified (fitting leaves near-collinear corners where the
     profile runs along the prism's wall) and its corners put exactly on the prism's radii about
     the axis and on its levels when within tol / 2 (the prism's loops may be snapped to another
     grid: a 22.1996 mm bore against a 22.2 mm profile corner leaves a sliver)."""
     import shapely
     from to2cad.exact.prism25 import Loop
-    if not all(e[0] == "line" for e in L.edges):
-        return L
-    P = np.array([e[1] for e in L.edges], float)
-    Q = np.asarray(shapely.Polygon(P).simplify(tol / 4, preserve_topology=True).exterior.coords)[:-1]
-    if len(Q) < 3:
-        return L
-
     def fix(q):
         u, v = float(q[0]), float(q[1])
         for r in radii:
@@ -475,6 +697,34 @@ def _to_prism(L, tol, radii, levels):
             if abs(v - z) <= tol / 2:
                 v = z
         return np.array([u, v])
+    if not all(e[0] == "line" for e in L.edges):
+        # line corners on the radii and levels too (stepped_fillet_024: a boss-top fillet's corner at 4.703
+        # for the boss's 4.707 left a sliver face along the boss's wall, and the cut failed)
+        T = _tangent_arcs(L, tol, radii, levels)
+        if any(e[0] not in ("line", "arc") for e in T.edges):
+            return T
+        def near(q):                             # the nearest radius and level (00000654: 14.9987 and 14.9961)
+            u, v = float(q[0]), float(q[1])
+            r = min(radii, key=lambda r: abs(u - r), default=None)
+            z = min(levels, key=lambda z: abs(v - z), default=None)
+            return np.array([r if r is not None and abs(u - r) <= tol / 2 else u,
+                             z if z is not None and abs(v - z) <= tol / 2 else v])
+        # only corners between two lines: an arc's end moved onto a radius (axisym_fillet_045: 28.637 to
+        # 28.643, the mid point kept) made OCC's clean exhaust memory
+        n_ = len(T.edges)
+        V = [np.asarray(e[1], float) for e in T.edges]
+        V = [near(V[k]) for k in range(n_)]
+        E = [("line", V[k], V[(k + 1) % n_]) if e[0] == "line" else ("arc", V[k], np.asarray(e[2], float), V[(k + 1) % n_])
+             for k, e in enumerate(T.edges)]
+        E = [e for e in E if e[0] != "line" or np.linalg.norm(e[2] - e[1]) > 1e-9]
+        import shapely
+        if len(E) < 2 or not shapely.Polygon(_loop_ring(E)).is_valid:
+            return T
+        return Loop(E, L.area)
+    P = np.array([e[1] for e in L.edges], float)
+    Q = np.asarray(shapely.Polygon(P).simplify(tol / 4, preserve_topology=True).exterior.coords)[:-1]
+    if len(Q) < 3:
+        return L
     Q = [fix(q) for q in Q]
     R = []
     for q in Q:                                  # corners that came together are one
@@ -485,6 +735,9 @@ def _to_prism(L, tol, radii, levels):
     if len(R) < 3:
         return L
     Q = R
+    E = _fillet_corners(Q, ring, tol, radii, levels)
+    if E is not None:
+        return Loop(E, L.area)
     return Loop([("line", Q[n], Q[(n + 1) % len(Q)]) for n in range(len(Q))], L.area)
 
 
@@ -514,8 +767,17 @@ def features(mesh, k, tol, groups, slabs, secs, snap=True, log=print, prism=None
                 from to2cad.exact.prism25 import exact_arcs
                 loops = [exact_arcs(L) for L in loops]
                 if ref is not None:
-                    radii = [r for c, r in ref[0] if np.linalg.norm(np.asarray(c) - g["a3"][[i_ for i_ in range(3) if i_ != k]]) < 1e-6]
-                    loops = [_to_prism(L, tol, radii, ref[1]) for L in loops]
+                    ij = [i_ for i_ in range(3) if i_ != k]
+                    # the prism's circle about this axis, also when the two were rounded apart (the axis to
+                    # 47.95 by nice_any, the boss's circle left at 47.953, stepped_fillet_037): the feature goes
+                    # onto the circle, so that a chamfer at a boss's foot meets the boss's wall
+                    near = [(np.linalg.norm(np.asarray(c) - g["a3"][ij]), c) for c, r in ref[0]]
+                    near = [c for d_, c in near if d_ < tol / 2]
+                    if near and np.linalg.norm(np.asarray(near[0]) - g["a3"][ij]) >= 1e-6:
+                        g["a3"][ij] = np.asarray(near[0], float)
+                    radii = [r for c, r in ref[0] if np.linalg.norm(np.asarray(c) - g["a3"][ij]) < 1e-6]
+                    rg = rings if len(rings) == len(loops) else [None] * len(loops)
+                    loops = [_to_prism(L, tol, radii, ref[1], r_) for L, r_ in zip(loops, rg)]
                 solid = region_solid(loops, g["a3"], e1, k)
                 if solid is None or not solid.isValid():
                     log(f"  revolved group {gi + 1}: invalid revolved {op}")

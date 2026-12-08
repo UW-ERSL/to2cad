@@ -1989,9 +1989,11 @@ def _reconstruct_body_(mesh, tol, log=print, snap=True, axis=None):
     for cy in cyls:
         if cy["op"] == "cut":
             solid = solid.cut(cylinder_solid(cy))
-    if snap:
+    if snap and not revs:
         solid = solid.clean()
     else:
+        # revolved features (fillet arcs tangent to the prism's cylinders and planes) can make OCC's face
+        # unification exhaust memory too (axisym_fillet_045: past 6 GB on a part 2.5D does not fit anyway)
         # the unsnapped profiles (a second attempt) can make OCC's face unification exhaust memory (ABC
         # 00000142: past 4 GB on a 17-edge prism): it runs in a child process with a memory limit
         from to2cad.exact.brep_helpers import safe_clean
