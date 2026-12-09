@@ -163,7 +163,7 @@ def _boolean_volume(op, a, b, fuzzy):
     return _volume(r) if r.Solids() else 0.0
 
 
-def iou(a, b):
+def iou(a, b, occ=True):
     """IoU of two solids, Vol(A and B) / Vol(A or B). From OCC's booleans on the B-reps (faces of a model that
     matches the truth coincide, so fuzzy values of 1e-7, 0 and 1e-6 of the diagonal are tried): a value counts when
     the cuts A - B and B - A and the common give the same intersection volume, to 1e-4 of the smaller volume. A
@@ -177,7 +177,7 @@ def iou(a, b):
     if not (va > 0 and vb > 0):
         return None
     found = []
-    for fz in (1e-7, 0.0, 1e-6):
+    for fz in ((1e-7, 0.0, 1e-6) if occ else ()):
         try:
             cab = _boolean_volume(BRepAlgoAPI_Cut, a, b, fz * diag)
             cba = _boolean_volume(BRepAlgoAPI_Cut, b, a, fz * diag)
@@ -199,7 +199,52 @@ def iou(a, b):
             found.append(min(1.0, wi / (wa + wb - wi)))
     except Exception:
         pass
-    return max(found) if found else None
+    if found:
+        return max(found)
+    return _sampled_iou(a, b, va, vb)
+
+
+SAMPLES = 100000
+
+
+def _sampled_iou(a, b, va, vb, n=SAMPLES, seed=0):
+    """IoU when the booleans disagree and a tessellation is not manifold (00009232, 00003755: OCC's cuts and common
+    give different intersections; the to2cad solid's tessellation has non-manifold seams): n points uniform in the
+    union of the two boxes, classified against each B-rep (BRepClass3d); the intersection volume from the fraction
+    in both, the IoU with the exact volumes. Each solid's volume from its own points must match its exact volume
+    (1 % or 4 standard errors), else None. Standard error a few 1e-3 for IoU near 1. Marked in LAST_FROM."""
+    from OCP.BRepClass3d import BRepClass3d_SolidClassifier
+    from OCP.gp import gp_Pnt
+    from OCP.TopAbs import TopAbs_IN
+    ba, bb = a.BoundingBox(), b.BoundingBox()
+    lo = np.minimum([ba.xmin, ba.ymin, ba.zmin], [bb.xmin, bb.ymin, bb.zmin])
+    hi = np.maximum([ba.xmax, ba.ymax, ba.zmax], [bb.xmax, bb.ymax, bb.zmax])
+    P = lo + (hi - lo) * np.random.default_rng(seed).random((n, 3))
+    tol = 1e-7 * float(np.linalg.norm(hi - lo))
+
+    def inside(s, pts):
+        c = BRepClass3d_SolidClassifier(s.wrapped)
+        out = np.zeros(len(pts), bool)
+        for i, p in enumerate(pts):
+            c.Perform(gp_Pnt(float(p[0]), float(p[1]), float(p[2])), tol)
+            out[i] = c.State() == TopAbs_IN
+        return out
+    try:
+        ia, ib = inside(a, P), inside(b, P)
+    except Exception:
+        return None
+    box = float(np.prod(hi - lo))
+    for f, v in ((ia.mean(), va), (ib.mean(), vb)):   # a B-rep whose points classify wrongly (00009412's solid:
+        sd = box * np.sqrt(f * (1 - f) / n)       # 12 % of its volume read as outside) gives no IoU
+        if abs(box * f - v) > max(0.01 * v, 4 * sd):
+            LAST_FROM[0] = 'sampled, rejected: point classification disagrees with the volume'
+            return None
+    vi = box * float((ia & ib).sum()) / n
+    LAST_FROM[0] = 'sampled'
+    return float(min(1.0, max(0.0, vi / (va + vb - vi))))
+
+
+LAST_FROM = [None]
 
 
 def normalized(s):
@@ -316,48 +361,83 @@ def align(truth, model):
     return out, fit
 
 
-def score(truth, model):
+def score(truth, model, occ=True):
     bb = truth.BoundingBox()
     diag = float(np.sqrt(bb.xlen ** 2 + bb.ylen ** 2 + bb.zlen ** 2))
     tol = 1e-4 * diag
     d1, d2 = distances(truth, model, tol), distances(model, truth, tol)
     vt, vm = _volume(truth), _volume(model)
     ext = max(bb.xlen, bb.ylen, bb.zlen)
-    return dict(iou=iou(truth, model),
+    LAST_FROM[0] = None
+    v = iou(truth, model, occ)
+    extra = {'iou_from': LAST_FROM[0]} if LAST_FROM[0] else {}
+    return dict(extra, iou=v,
                 cd=float((d1.mean() + d2.mean()) / 2 / diag), hd=float(max(d1.max(), d2.max()) / diag),
                 cd_cf=float((d1.mean() + d2.mean()) / 2 * 2 / ext),   # CADFit's CD: truth scaled into [-1, 1]^3
                 volume=abs(vm - vt) / vt)
 
 
-def scored(truth, fn):
+def scored(truth, fn, occ=True):
     """Score of the solid in fn, unaligned and (CADFit's convention) aligned."""
     model = load(fn)
-    out = score(truth, model)
+    out = score(truth, model, occ)
     if out['hd'] <= ALIGN_HD:
         out['aligned'] = dict(out, fit='not needed (hd <= %g)' % ALIGN_HD)
         return out
     moved, fit = align(truth, model)
-    out['aligned'] = dict(score(truth, moved) if moved is not None else out, fit=fit, moved=moved is not None)
+    out['aligned'] = dict(score(truth, moved, occ) if moved is not None else out, fit=fit, moved=moved is not None)
     return out
 
 
-def one(root, mid, m, runs, od):
+def scored_limited(step, fn, timeout):
+    """scored() in a child process with a time limit: OCC's booleans can run for an hour on one model (00006992,
+    00002543). On a timeout the model is scored again with IoU from manifold3d alone (iou_from: 'manifold'); a
+    second timeout gives error 'timeout'. timeout 0: in this process, no limit."""
+    if not timeout:
+        return scored(load(step), fn)
+    for occ in (True, False):
+        with tempfile.TemporaryDirectory() as d:
+            res = os.path.join(d, 'score.json')
+            cmd = [sys.executable, '-m', 'to2cad.testbed.cadfit_compare', '--score-one', step, fn, res]
+            if not occ:
+                cmd.append('--no-occ')
+            try:
+                subprocess.run(cmd, timeout=timeout, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            except subprocess.TimeoutExpired:
+                continue
+            if not os.path.exists(res):
+                return dict(error='scoring process failed')
+            out = json.load(open(res))
+            if not occ:
+                out.setdefault('iou_from', 'manifold')
+                if 'aligned' in out:
+                    out['aligned'].setdefault('iou_from', 'manifold')
+            return out
+    return dict(error='timeout (%d s, twice)' % timeout)
+
+
+def one(root, mid, m, runs, od, timeout=0):
     from to2cad.testbed.run_to2cad import verdict
     out = dict(id=mid, faces=int(m['faces']))
     truth = load(m['step'])
     r = runs.get(mid, {})
     out['to2cad_status'] = verdict(r) if r else 'not run'
+    if out['to2cad_status'] == 'failed' and r.get('approx'):
+        out['to2cad_status'] = 'approximate'
     t2c = os.path.join(od, mid, mid + '.step')
     rej = os.path.join(od, mid, mid + '_rejected.step')
+    apx = os.path.join(od, mid, mid + '_approx.step')
     t2c = (t2c if out['to2cad_status'] == 'built' and os.path.exists(t2c) else
-           rej if out['to2cad_status'] == 'rejected' and os.path.exists(rej) else None)
-    out['to2cad_solid'] = None if t2c is None else 'built' if t2c.endswith(mid + '.step') else 'rejected'
+           rej if out['to2cad_status'] == 'rejected' and os.path.exists(rej) else
+           apx if out['to2cad_status'] == 'approximate' and os.path.exists(apx) else None)
+    out['to2cad_solid'] = (None if t2c is None else 'built' if t2c.endswith(mid + '.step') else
+                           'rejected' if t2c.endswith('_rejected.step') else 'approximate')
     for name, fn in (('to2cad', t2c), ('cadfit', cadfit_step(root, mid, m['stl']))):
         if fn is None:
             out[name] = None
             continue
         try:
-            out[name] = scored(truth, fn)
+            out[name] = scored_limited(m['step'], fn, timeout)
         except Exception as e:                   # noqa: BLE001: a model that cannot be scored counts as missing
             out[name] = dict(error=str(e)[:200])
     jf = os.path.join(root, 'cadfit', 'runs', mid, 'final_iou.json')
@@ -379,6 +459,15 @@ def _to2cad_accepted(r):
 
 
 def _to2cad_cadfit(r):
+    """Accepted and rejected solids (as before the approximate results)."""
+    if r.get('to2cad_solid') == 'approximate':
+        return None
+    x = r['to2cad']
+    return x.get('aligned', x) if x else None
+
+
+def _to2cad_approx(r):
+    """Every solid: accepted, rejected, and the approximate results of models that gave neither."""
     x = r['to2cad']
     return x.get('aligned', x) if x else None
 
@@ -416,6 +505,8 @@ def report(rows, runs_all):
         sec = f'{np.mean(t):7.0f}' if t else '      -'
         L.append(f'{name:14s} to2cad, accepted      {line(R, _to2cad_accepted)}   {sec}')
         L.append(f'{name:14s} to2cad, CADFit conv.  {line(R, _to2cad_cadfit)}   {sec}')
+        if any(r.get('to2cad_solid') == 'approximate' for r in R):
+            L.append(f'{name:14s} to2cad, + approx.     {line(R, _to2cad_approx)}   {sec}')
         if any(r.get('cadfit') for r in R):
             L.append(f'{name:14s} CADFit (run)          {line(R, _cadfit_run)}')
         if name in PUBLISHED:
@@ -448,12 +539,24 @@ def report(rows, runs_all):
           'in the CADFit rows). CADFit\'s paper samples 300 models per split uniformly over face count from all of ABC; '
           'to2cad\'s sample',
           'is drawn from its in-scope models (single closed body, no freeform surfaces, no near-duplicates).',
+          '+ approx.: the CADFit row with the approximate results added: for a model stopped by the time or memory '
+          'limit, the best',
+          'solid a detector built and rejected (NAME_approx.step), scored as the others.',
           's/model: to2cad\'s time per model in run_abc (comparison included, jobs in parallel); no CADFit time is '
           'compared (other hardware).']
     return '\n'.join(L)
 
 
+def _score_one():
+    """--score-one TRUTH_STEP MODEL OUT_JSON [--no-occ]: the child process of scored_limited."""
+    step, fn, res = sys.argv[2:5]
+    out = scored(load(step), fn, occ='--no-occ' not in sys.argv)
+    json.dump(out, open(res, 'w'), default=float)
+
+
 def main():
+    if len(sys.argv) > 1 and sys.argv[1] == '--score-one':
+        return _score_one()
     ap = argparse.ArgumentParser(description='to2cad and CADFit on the same ABC models')
     ap.add_argument('root')
     ap.add_argument('--prepare', action='store_true')
@@ -463,6 +566,9 @@ def main():
     ap.add_argument('--cadfit', type=int, metavar='N', help="score only run_abc's --cadfit N sample")
     ap.add_argument('--seed', type=int, default=0, help="run_abc's --seed (with --cadfit)")
     ap.add_argument('--max-triangles', type=int, default=500000, help="run_abc's --max-triangles (with --cadfit)")
+    ap.add_argument('--timeout', type=int, default=600, help='seconds per solid scored; then IoU from manifold3d '
+                    'alone, then error (0: no limit)')
+    ap.add_argument('--resume', action='store_true', help='keep the models already in the compare file')
     a = ap.parse_args()
     out = a.out or os.path.join(a.root, 'out')
     ids = a.ids or sample_ids(a.root, out, a.cadfit, a.seed, a.max_triangles)
@@ -477,9 +583,18 @@ def main():
     os.makedirs(od, exist_ok=True)
     tag = '' if not a.out else '_' + os.path.basename(os.path.normpath(out))
     rows = {}
+    cf = os.path.join(od, 'compare%s.jsonl' % tag)
+    if a.resume and os.path.exists(cf):
+        for l in open(cf):
+            r = json.loads(l)
+            if r['id'] in ids:
+                rows[r['id']] = r
     from concurrent.futures import ProcessPoolExecutor, as_completed
-    with ProcessPoolExecutor(max(1, a.jobs)) as p, open(os.path.join(od, 'compare%s.jsonl' % tag), 'w') as fh:
-        futs = {p.submit(one, a.root, i, m[i], runs_all, out): i for i in ids}
+    with ProcessPoolExecutor(max(1, a.jobs)) as p, open(cf, 'w') as fh:
+        for r in rows.values():
+            fh.write(json.dumps(r) + '\n')
+        fh.flush()
+        futs = {p.submit(one, a.root, i, m[i], runs_all, out, a.timeout): i for i in ids if i not in rows}
         for fut in as_completed(futs):
             i = futs[fut]
             r = rows[i] = fut.result()

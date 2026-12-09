@@ -46,6 +46,8 @@ def main(argv=None):
     ap.add_argument("--keep-rejected", action="store_true", help="exact: write a rejected result anyway")
     ap.add_argument("--rejected-step", action="store_true",
                     help="exact: write a rejected solid as NAME_rejected.step only (for benchmark scoring)")
+    ap.add_argument("--no-approx", action="store_true",
+                    help="exact: when no model is accepted, do not write the best solid as NAME_approx.step")
     ap.add_argument("--time-limit", type=float, default=0.0,
                     help="seconds for the whole run; script checks stop at the limit (0 = none)")
     a = ap.parse_args(argv)
@@ -57,7 +59,7 @@ def main(argv=None):
                 snap_angle_step_deg=a.angle_step, tangency=not a.no_tangency, fillets=not a.no_fillets, prism25=not a.no_prism, export_script=not a.no_script, export_solidworks=not a.no_solidworks, grid=a.grid,
                 pitch=a.pitch, blur=a.blur, prune=a.prune, min_copy_frac=a.min_copy_frac, holes=not a.no_holes,
                 keep_free_ends=not a.drop_free_ends, clip=a.clip, out_dir=a.out_dir, name=a.name, export_stl=not a.no_stl,
-                accept_distance=a.accept_distance, accept_volume=a.accept_volume, keep_rejected=a.keep_rejected, rejected_step=a.rejected_step,
+                accept_distance=a.accept_distance, accept_volume=a.accept_volume, keep_rejected=a.keep_rejected, rejected_step=a.rejected_step, approximate=not a.no_approx,
                 time_limit=a.time_limit)
     if (a.mirror or a.cyclic > 1) and a.symmetry == "auto":
         o.symmetry = "manual"

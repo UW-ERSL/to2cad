@@ -47,6 +47,7 @@ class Options:
     accept_volume: float = 0.01        # relative volume difference
     keep_rejected: bool = False        # write a rejected result anyway
     rejected_step: bool = False        # rejected: write the solid as NAME_rejected.step (benchmark scoring only)
+    approximate: bool = True           # exact, no accepted model: write the best solid as NAME_approx.step
     time_limit: float = 0.0            # s for the whole run, bounding the script checks; 0 = none
     grid: float = 0.0                  # mm; 0 = off
     # smooth mode
@@ -103,6 +104,9 @@ def run(path, o: Options, log=None, mesh=None):
     t0 = time.time()
     from to2cad.scriptrun import set_limit
     set_limit(t0, o.time_limit)
+    from to2cad.exact import candidates
+    candidates.begin(os.path.join(o.out_dir, o.name or os.path.splitext(os.path.basename(path))[0])
+                     if (o.out_dir and o.approximate) else None)
     if mesh is None:
         with stage("load"):
             mesh = load_mesh(path, o.units)
@@ -213,9 +217,12 @@ def run(path, o: Options, log=None, mesh=None):
                         mode = "smooth"
             except Exception as e:
                 log(f"exact mode failed: {e}")
-                if o.mode != "auto" or cf_ >= 0.6:
-                    raise
-                mode = "smooth"
+                from to2cad.exact.exact import approx_result
+                res = approx_result(log, why=f"the search failed: {str(e)[:80]}") if o.approximate else None
+                if res is None:
+                    if o.mode != "auto" or cf_ >= 0.6:
+                        raise
+                    mode = "smooth"
     if res is None and mode == "smooth":
         from to2cad.mesh import smooth
         if spec is not None and o.symmetry == "auto" and spec.cyclic > 1 and (spec.dihedral or spec.mirrors):
@@ -336,6 +343,14 @@ def run(path, o: Options, log=None, mesh=None):
              + (f" (detected: {spec.describe()})" if spec is not None and used is None else ""),
              f"solid valid: {res.valid}, faces: {len(res.shape.Faces())}",
              "deviation:", format_deviation(res.deviation), f"time: {time.time() - t0:.1f} s"]
+    if res.extras["rejected"] and o.approximate and res.shape is not None:
+        from to2cad.exact import candidates
+        b = candidates.best()
+        s_, src = approx_score(res)[0], (res.extras["approximate"]["source"] if res.extras.get("approximate")
+                                         else "the rejected result")
+        if b is not None and b["score"] < s_ and not res.extras.get("approximate"):
+            s_, src = b["score"], b["source"]
+        lines.append(f"APPROXIMATE: {src}, {s_:.2f} x the acceptance limits (NAME_approx.step)")
     if res.extras["rejected"]:
         lines.append("REJECTED: " + res.extras["rejected"] + ("" if o.keep_rejected else
                                                                "; no model or script is written"
@@ -353,6 +368,9 @@ def rejection(res, tol, o):
     either way above accept_distance tolerances, or a volume differing by more than accept_volume."""
     d = res.deviation
     why = []
+    if res.extras.get("approximate"):            # the best solid that failed a detector's own checks
+        a = res.extras["approximate"]
+        why.append(f"approximate result ({a['why']}): {a['source']}")
     if not res.valid:
         why.append("invalid solid")
     back = d["model_to_ref_beyond_chord"] if "model_to_ref_beyond_chord" in d else \
@@ -368,6 +386,38 @@ def rejection(res, tol, o):
     return "; ".join(why)
 
 
+def approx_score(res):
+    """The acceptance score of a checked result (candidates.score), from the pipeline's deviation."""
+    from to2cad.exact import candidates
+    d, tol = res.deviation, res.extras.get("tolerance", 0.1)
+    back = d.get("model_to_ref_beyond_chord", d.get("model_to_ref", {}).get("max", float("inf")))
+    far = max(d.get("ref_to_model_outer_max", d.get("ref_to_model", {}).get("max", float("inf"))),
+              d.get("ref_to_model_beyond_chord", 0.0))
+    dv = abs(d["volume_model"] - d["volume_ref"]) / d["volume_ref"] if "volume_model" in d else float("inf")
+    return candidates.score(tol, dv, far, back), dv, far, back
+
+
+def _write_approx(res, stem, log):
+    """NAME_approx.step: the rejected result, or the best solid a detector rejected when that scores lower."""
+    import json
+    from to2cad.exact import candidates
+    s, dv, far, back = approx_score(res)
+    b = candidates.best()
+    if b is not None and b["score"] < s and not res.extras.get("approximate"):
+        log(f"approximate model: {b['source']} ({b['score']:.2f} x the acceptance limits; the rejected result "
+            f"{s:.2f} x): {stem}_approx.step")
+        return                                   # already written by candidates.offer
+    try:
+        res.shape.exportStep(stem + "_approx.step")
+        src = res.extras["approximate"]["source"] if res.extras.get("approximate") else "the rejected result"
+        with open(stem + "_approx.json", "w") as fh:
+            json.dump(dict(source=src, score=s, volume_error=dv, dmax=far, dback=back,
+                           tol=res.extras.get("tolerance")), fh)
+        log(f"approximate model: {src} ({s:.2f} x the acceptance limits): {stem}_approx.step")
+    except Exception as e:                       # noqa: BLE001: the report is still written
+        log(f"approximate model not written: {e}")
+
+
 def save(res, path, o, log=print, out_dir=None):
     out_dir = out_dir or o.out_dir
     os.makedirs(out_dir, exist_ok=True)
@@ -375,11 +425,17 @@ def save(res, path, o, log=print, out_dir=None):
     # exact: NAME.step, NAME.stl, NAME_cadquery.py, NAME_solidworks.py, NAME_report.txt; smooth: NAME_smooth.*
     stem = base if res.mode == "exact" else base + f"_{res.mode}"
     files = []
+    if not (res.extras.get("rejected") and not o.keep_rejected):
+        for g in (base + "_approx.step", base + "_approx.json"):   # a rejected solid offered during the search
+            if os.path.exists(os.path.join(out_dir, g)):
+                os.remove(os.path.join(out_dir, g))
     if res.extras.get("rejected") and not o.keep_rejected:
         for g in (stem + ".step", stem + ".stl", stem + "_cadquery.py", base + "_solidworks.py", stem + "_rejected.step"):
             if os.path.exists(os.path.join(out_dir, g)):   # a model written by an earlier run would read as this one's
                 os.remove(os.path.join(out_dir, g))
         files = []
+        if o.approximate and res.mode == "exact" and res.shape is not None:
+            _write_approx(res, os.path.join(out_dir, stem), log)
         if o.rejected_step and res.shape is not None:   # for scoring a rejected solid (CADFit's convention)
             try:
                 g = os.path.join(out_dir, stem + "_rejected.step")
@@ -458,6 +514,8 @@ def save(res, path, o, log=print, out_dir=None):
         swname = base + "_solidworks"
         tol_ = res.extras.get("tolerance", 0.1)
         try:
+            if time_left() is not None and time_left() <= 0:
+                raise ValueError("time limit reached")
             if res.extras.get("split") is not None:
                 from to2cad.solidworks.swhybrid import split_script
                 code = split_script(res.extras["split"], swname)

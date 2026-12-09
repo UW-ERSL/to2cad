@@ -96,8 +96,11 @@ def plan_outline(edges, tag="", linear=None, rotational=None, pitch=None, copies
     rank = 0
     ops = []
 
+    from to2cad.scriptrun import check_time
+
     def try_add(fs, op):
         nonlocal rows, rank
+        check_time()                             # each call ranks the whole matrix: 574 faces ran for minutes
         R = np.vstack([rows, jac(fs)])
         r = np.linalg.matrix_rank(R, tol=RANK_TOL * max(1.0, np.abs(R).max()))
         if r > rank:

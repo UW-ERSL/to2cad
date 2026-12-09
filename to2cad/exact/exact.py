@@ -482,6 +482,35 @@ def mark_holes(prims, mesh):
         p.is_hole = bool(concave and coverage > 0.9)
 
 
+APPROX_AT = 0.5        # fraction of the run's time limit after which the general path (segmentation and cell
+                       # arrangement, minutes on these parts) is not started when a rejected solid is in hand: that
+                       # solid is returned (approximate) and checked, with time left for its report. The one-feature
+                       # forms and the hybrids are always tried; a run stopped from outside keeps NAME_approx.step
+
+
+def _approx_due():
+    """A rejected solid is in hand and the time budget for the search is spent."""
+    from to2cad.exact import candidates
+    from to2cad.scriptrun import _LIMIT
+    if candidates.best() is None or _LIMIT[1] is None:
+        return False
+    return time.time() - _LIMIT[0] >= APPROX_AT * (_LIMIT[1] - _LIMIT[0])
+
+
+def approx_result(log=print, why="the time budget for the search is spent"):
+    """The best rejected solid as the result, marked approximate (the pipeline checks it as any other)."""
+    from to2cad.exact import candidates
+    b = candidates.best()
+    if b is None:
+        return None
+    log(f"  approximate result ({why}): {b['source']}, {b['score']:.2f} x the acceptance limits")
+    res = Result(shape=b["shape"], mode="exact")
+    res.extras = dict(prims=[], analytic_fraction=1.0, summary="approximate: " + b["source"],
+                      volume_error=b["volume_error"], brep=None, valid=True, passed=False,
+                      approximate=dict({k: v for k, v in b.items() if k != "shape"}, why=why))
+    return res
+
+
 def reconstruct(mesh, opts, spec=None, log=print):
     with stage("general"):                       # its own time: the general path (the forms tried first, and
         return _reconstruct(mesh, opts, spec, log)   # a hybrid, time themselves)
@@ -528,10 +557,13 @@ def _reconstruct(mesh, opts, spec=None, log=print):
             if res is not None:
                 return res
     if opts.get("before_general") is not None:   # the hybrids: after the one-feature forms, before the general path
-        with stage("hybrid"):
+        from to2cad.exact import candidates
+        with stage("hybrid"), candidates.paused():
             res = opts["before_general"]()
         if res is not None:
             return res
+    if _approx_due():
+        return approx_result(log)
     t = time.time()
     seg = Segmenter(mesh, tol, kinds=opts["kinds"], allow_extrusion=opts.get("allow_extrusion", False),
                     allow_facets=opts.get("allow_facets", True), log=log)

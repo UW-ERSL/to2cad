@@ -315,6 +315,57 @@ def _robust_blends(mesh, sharp, bl, tol, log):
         return None, None
 
 
+PARTIAL_MAX = 0        # blend patches above which the patch-by-patch attempt is not made (each measures all edges).
+                       # 0: off. At 60 it ran on every failing axis, inside the hybrid's pieces too, and pushed
+                       # ABC 00002793 and 00005134 (built by the hybrid in 155 and 211 s) past 300 s, for one small
+                       # gain (00003851: approximate IoU 0.842 -> 0.878)
+
+
+def _partial_blends(mesh, sharp, bl, tol, log):
+    """The blends that can be measured and made, each patch on its own, when the set as a whole cannot: (solid,
+    blends) or (None, None). A patch that cannot be measured (a blend network) or a group OCC cannot make (two
+    0.127 mm chamfers that stopped every fillet of ABC 00004867) is left out; the result is checked as any other,
+    so it is accepted only when the blends left out lie within the tolerance."""
+    from to2cad.exact import blends as blends_
+    if not bl or len(bl) > PARTIAL_MAX:
+        return None, None
+    quiet = lambda *a: None
+    groups, dropped = [], 0
+    for comp in bl:
+        g = None
+        for robust in (False, True):
+            try:
+                g = blends_.find_blends(mesh, sharp, [comp], tol, log=quiet, robust=robust)
+            except Exception:                    # noqa: BLE001: a patch that cannot be measured is left out
+                g = None
+            if g:
+                for b in g:
+                    b["robust"] = True           # not measured again as a whole (blist_robust)
+                break
+        if g:
+            groups += g
+        else:
+            dropped += 1
+    solid, kept = sharp, []
+    for b in sorted(groups, key=lambda b: -b["size"]):         # the larger first, as a CAD user would
+        try:
+            s = blends_.apply_blends(solid, [b])
+            if s.isValid():
+                solid, kept = s, kept + [b]
+                continue
+        except Exception:                        # noqa: BLE001: a group OCC cannot make is left out
+            pass
+        dropped += 1
+    if not kept:
+        return None, None
+    log(f"  blends: {len(kept)} of {len(kept) + dropped} blend group(s) made, patch by patch: "
+        + ", ".join(f"{b['kind']} {b['size']:g} mm on {len(b['points'])} edge(s)" for b in kept))
+    try:
+        return solid.clean(), kept
+    except Exception:                            # noqa: BLE001
+        return None, None
+
+
 def _blend_wall_end(mesh, comp, k):
     """The end ('lo' or 'hi' along k) where an edge blend meets a wall (a face along k): its facets nearly parallel to
     k lie there, those nearly normal to k at the cap end; None when the patch has no clear wall and cap ends."""
@@ -1542,6 +1593,20 @@ def _wire(loop, k, z):
     return cq.Wire.assembleEdges(es)
 
 
+def _offer(solid, source, mesh, tol, log):
+    """Offer a solid that has not been checked (a sharp prism whose blends failed) as an approximate result."""
+    from to2cad.exact import candidates
+    from to2cad.core import mass_props
+    try:
+        if not solid.isValid() or len(solid.Solids()) != 1:
+            return
+        vol_err = abs(mass_props(solid)[0] / mesh.volume - 1)
+        dmax, dback = _distance_check(solid, mesh)
+    except Exception:                            # noqa: BLE001: an approximate result is optional
+        return
+    candidates.offer(solid, source, tol, vol_err, dmax, dback, log)
+
+
 def _distance_check(shape, mesh, n=4000, seed=0):
     """Max distances mesh -> model (a sample of mesh vertices, which lie on the true surfaces) and
     model -> mesh (a sample of points on the model surface; includes the chord sag of the mesh)."""
@@ -1569,8 +1634,10 @@ def reconstruct(mesh, tol, log=print):
     bodies = mesh.split(only_watertight=False)
     log(f"  2.5D: {len(bodies)} closed shells; each is rebuilt and checked on its own")
     res = []
+    from to2cad.exact import candidates
     for b in bodies:
-        r = _reconstruct_body(b, tol, log)
+        with candidates.paused():                # each body is checked against its own shell, not the mesh
+            r = _reconstruct_body(b, tol, log)
         if r is None:
             return None
         res.append(r)
@@ -2015,7 +2082,10 @@ def _reconstruct_body_(mesh, tol, log=print, snap=True, axis=None):
             solid = None
         if solid is None:                        # each edge measured again from its cross-section
             solid, blist = _robust_blends(mesh, sharp, bl, tol, log)
+            if solid is None:                    # the blends that can be made, patch by patch
+                solid, blist = _partial_blends(mesh, sharp, bl, tol, log)
             if solid is None:
+                _offer(sharp, f"2.5D along {AX[k]} without its blends", mesh, tol, log)
                 return None
     n_edges = sum(len(f["loop"].edges) for f in feats)
     from to2cad.core import mass_props
@@ -2042,6 +2112,11 @@ def _reconstruct_body_(mesh, tol, log=print, snap=True, axis=None):
     # differs by the sag of the facets (1.2 % on a thin gear ring), so it is only a gross check.
     if not (valid and vol_err < 0.03 and dmax < 1.5 * tol and dback < 4 * tol):
         log("  2.5D: checks failed; using the surface arrangement")
+        if valid:
+            from to2cad.exact import candidates
+            candidates.offer(solid, f"2.5D along {AX[k]}", tol, vol_err, dmax, dback, log)
+        if bl and solid is not sharp:            # the sharp prism can be the closer one (blends made wrong)
+            _offer(sharp, f"2.5D along {AX[k]} without its blends", mesh, tol, log)
         return None
     res = Result(shape=solid, mode="exact")
     res.extras = dict(prims=[], analytic_fraction=1.0, summary=f"2.5D: {len(feats)} features",

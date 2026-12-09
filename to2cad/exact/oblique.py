@@ -126,7 +126,9 @@ def reconstruct(mesh, tol, log=print):
     meshes = [trimesh.creation.extrude_polygon(g, b - a) for g in pieces]
     pm = trimesh.util.concatenate(meshes) if len(meshes) > 1 else meshes[0]
     pm.apply_translation([0, 0, a])
-    p = prism25._try_axis(pm, tol, log if _DEBUG else (lambda *x: None), 2)
+    from to2cad.exact import candidates
+    with candidates.paused():                    # the profile prism of a projected mesh, not the part
+        p = prism25._try_axis(pm, tol, log if _DEBUG else (lambda *x: None), 2)
     if p is None:
         log("  oblique prism: the profile could not be fitted with lines and arcs")
         return None
@@ -161,6 +163,8 @@ def reconstruct(mesh, tol, log=print):
     log(f"  oblique prism: {len(faces)} profile face(s), volume error {100 * dv:.3f} %, max distance "
         f"mesh->model {d1:.4f} mm, model->mesh {d2:.4f} mm")
     if dv > 3e-3 or d1 > 1.5 * tol or d2 > 4 * tol:      # the stacked-prism acceptance, volume tighter
+        from to2cad.exact import candidates
+        candidates.offer(body, "oblique prism", tol, dv, d1, d2, log)
         return None
     out = Result(shape=body, mode="exact")
     dec = dict(plates=[dict(normal=n, c0=float(a), c1=float(b), faces=faces, dir=d)], trim=(tuple(lo), tuple(hi)))

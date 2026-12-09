@@ -58,8 +58,12 @@ def abc_check(m):
 
 
 def status(r):
-    """verdict of run_to2cad, or `mismatch` when the ABC STL and STEP are not the same part."""
-    return 'mismatch' if r.get('abc_mismatch', 0) > MISMATCH else verdict(r)
+    """verdict of run_to2cad, or `mismatch` when the ABC STL and STEP are not the same part; `approximate` for a
+    failed model that left a best rejected solid (NAME_approx.step: stopped by the time or memory limit)."""
+    if r.get('abc_mismatch', 0) > MISMATCH:
+        return 'mismatch'
+    v = verdict(r)
+    return 'approximate' if v == 'failed' and r.get('approx') else v
 
 
 def face_bin(faces):
@@ -128,6 +132,12 @@ def one(job):
     if os.path.exists(rep):
         out.update(parse_report(open(rep).read()))
     step = os.path.join(res, mid + '.step')
+    apx = os.path.join(res, mid + '_approx.json')
+    if not os.path.exists(step) and os.path.exists(apx):      # the best rejected solid (to2cad.exact.candidates)
+        try:
+            out['approx'] = json.load(open(apx))
+        except Exception as e:
+            out['approx'] = dict(error=repr(e)[:200])
     if os.path.exists(step):
         try:
             r = subprocess.run([sys.executable, '-m', 'to2cad.testbed.run_to2cad', '--compare', m['step'], step],
@@ -148,11 +158,12 @@ def report(rows, path):
         r['error'] = error(r) if r['result'] == 'built' else None
     mism = sorted(r['id'] for r in rows if r['result'] == 'mismatch')
     rows = [r for r in rows if r['result'] != 'mismatch']
-    head = '%-20s %4s %5s %4s %4s %6s %8s %8s  %-9s %6s %4s %6s'
-    row = '%-20s %4d %5d %4d %4d %6d %8s %8s  %-9s %6d %4d %6.0f'
+    head = '%-20s %4s %5s %4s %4s %4s %6s %8s %8s  %-9s %6s %4s %6s'
+    row = '%-20s %4d %5d %4d %4d %4d %6d %8s %8s  %-9s %6d %4d %6.0f'
     L = ['%d models; %d left out: their ABC STL and STEP differ in volume by more than %g %% (%s)' % (
              len(rows) + len(mism), len(mism), 100 * MISMATCH, ', '.join(mism) or 'none'),
-         head % ('group', 'n', 'built', 'rej', 'fail', '<1e-4', 'median', 'max', 'max id', 'script', 'SW', 'mean s')]
+         head % ('group', 'n', 'built', 'rej', 'apx', 'fail', '<1e-4', 'median', 'max', 'max id', 'script', 'SW',
+                 'mean s')]
 
     def line(name, rs):
         c = Counter(r['result'] for r in rs)
@@ -161,7 +172,8 @@ def report(rows, path):
                           if e else ('-', '-', ''))
         script = sum(1 for r in rs if r.get('script', 'none') != 'none')
         sw = sum(1 for r in rs if r.get('solidworks') or r.get('solidworks_cq_failed') or r.get('solidworks_no_check'))
-        return row % (name, len(rs), c['built'], c['rejected'], c['failed'], sum(x < 1e-4 for x, _ in e),
+        return row % (name, len(rs), c['built'], c['rejected'], c['approximate'], c['failed'],
+                      sum(x < 1e-4 for x, _ in e),
                       med, mx, worst, script, sw, sum(r['seconds'] for r in rs) / len(rs))
     for key, names in (('bin', [b[2] for b in BINS]), ('mix', MIXES)):
         L.append('by %s' % ('STEP face count' if key == 'bin' else 'surface mix'))
@@ -181,7 +193,8 @@ def report(rows, path):
         for why, ids in sorted(fails.items(), key=lambda kv: -len(kv[1])):
             L.append('%4d  %s\n      %s' % (len(ids), why, ' '.join(sorted(ids))))
     L.append('\nerror: largest difference from the ABC STEP in volume and area (relative), bounding box and centre of '
-             'mass\n(relative to the diagonal), over the built models; <1e-4: built models with an error below 1e-4; '
+             'mass\n(relative to the diagonal), over the built models; apx: stopped, with an approximate solid '
+             '(NAME_approx.step); <1e-4: built models with an error below 1e-4; '
              'script:\nmodels with a CadQuery script; SW: models with a SolidWorks script; mean s: seconds per model, '
              'comparison included')
     text = '\n'.join(L) + '\n'

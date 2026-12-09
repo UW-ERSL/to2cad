@@ -35,6 +35,16 @@ def time_left():
     return None if _LIMIT[1] is None else _LIMIT[1] - time.time()
 
 
+class TimeLimitReached(ValueError):
+    """Raised by check_time; a ValueError, so a script generator's caller reports it as not written."""
+
+
+def check_time():
+    """Stop a long step (a script generator) at the run's time limit."""
+    if _LIMIT[1] is not None and time.time() > _LIMIT[1]:
+        raise TimeLimitReached("time limit reached")
+
+
 def _forget_mock():
     for m in MOCK_MODULES:
         sys.modules.pop(m, None)
@@ -79,7 +89,10 @@ def run(py, out, env=None, paths=(), timeout=900):
         if left <= 0:
             return False, "", "time limit reached"
         timeout = min(timeout, left)
-    fresh = os.environ.get("TO2CAD_SCRIPT_SUBPROCESS") == "1" or (left is not None and left < 2 * (time.time() - _LIMIT[0]))
+    # with a time limit the script always runs in a child process with a timeout: in this process nothing stops
+    # it (ABC-style limit: mix3_067 and mix4_168 built in 47 s, then their SolidWorks stand-in runs went on in
+    # process until the case was killed at 300 s, losing the report and the CadQuery script)
+    fresh = os.environ.get("TO2CAD_SCRIPT_SUBPROCESS") == "1" or left is not None
     if not fresh:
         ok, text = _in_process(py, out, env, paths)
         if ok:
