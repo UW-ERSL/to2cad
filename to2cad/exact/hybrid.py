@@ -439,7 +439,9 @@ def split(mesh, opts, log=print):
     return None
 
 
-def reconstruct(mesh, opts, log=print):
+def reconstruct(mesh, opts, log=print, rods_only=False):
+    """rods_only: only rods on a base (seconds), not the split into pieces (a whole-part segmentation, minutes on
+    some parts): tried after an accepted composition, whose model it replaces when it passes."""
     # planes only (plates): the general path builds it, as one part. A curved surface's facets meet their
     # neighbours at small angles; between planes the edges are sharp
     a = np.degrees(mesh.face_adjacency_angles)
@@ -458,7 +460,7 @@ def reconstruct(mesh, opts, log=print):
             if b.area_faces[np.unique(b.face_adjacency[(ab > 0.5) & (ab < 20)])].sum() < 0.005 * b.area:
                 return None
     res = _rods_on_base(mesh, opts, log)
-    return res if res is not None else split(mesh, opts, log)
+    return res if res is not None or rods_only else split(mesh, opts, log)
 
 
 def _rods_on_base(mesh, opts, log=print):

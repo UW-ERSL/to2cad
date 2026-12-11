@@ -514,6 +514,29 @@ def approx_result(log=print, why="the time budget for the search is spent"):
     return res
 
 
+def _prefer_rods(mesh, opts, res, tol, log=print):
+    """An accepted composition, or the hybrid's rods on a base when they also pass the distance check: the
+    hybrid's model is the part's own features (plate_wall_truss: 15 faces within 1e-7 of the true CAD, with a
+    SolidWorks script, where the composition took 32 faces within 7e-4 and wrote none). Only the rods (seconds);
+    the hybrid's split into pieces can take minutes."""
+    if opts.get("before_general") is None:
+        return res
+    from to2cad.exact import candidates
+    from to2cad.exact.prism25 import _distance_check
+    with stage("hybrid"), candidates.paused():
+        h = opts["before_general"](rods_only=True)
+    if h is None or h.shape is None or not h.extras.get("passed", False):
+        return res
+    try:
+        d1, d2 = _distance_check(h.shape, mesh)
+    except Exception:                            # noqa: BLE001
+        return res
+    if d1 <= 1.5 * tol and d2 <= 4 * tol:
+        log(f"  compose: the hybrid's rods on a base also pass ({d1:.4f} / {d2:.4f} mm); its model is kept")
+        return h
+    return res
+
+
 def reconstruct(mesh, opts, spec=None, log=print):
     with stage("general"):                       # its own time: the general path (the forms tried first, and
         return _reconstruct(mesh, opts, spec, log)   # a hybrid, time themselves)
@@ -575,7 +598,7 @@ def _reconstruct(mesh, opts, spec=None, log=print):
                 log(f"  compose: failed ({type(e).__name__}: {str(e)[:80]})")
                 res = None
         if res is not None:
-            return res
+            return _prefer_rods(mesh, opts, res, tol, log)
     if opts.get("before_general") is not None:   # the hybrids: after the one-feature forms, before the general path
         from to2cad.exact import candidates
         with stage("hybrid"), candidates.paused():

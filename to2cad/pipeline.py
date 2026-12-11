@@ -200,9 +200,10 @@ def run(path, o: Options, log=None, mesh=None):
         if o.hybrid:                              # a base body with rods on it, or pieces split at a plane: tried
             from to2cad.exact import hybrid       # after the one-feature forms (a prism, a revolved part ...)
 
-            def hybrid_try():
+            def hybrid_try(rods_only=False):
                 try:
-                    return hybrid.reconstruct(mesh, dict(opts, before_general=None, compose=False), log=log)
+                    return hybrid.reconstruct(mesh, dict(opts, before_general=None, compose=False), log=log,
+                                              rods_only=rods_only)
                 except Exception as e:
                     log(f"  hybrid: failed ({type(e).__name__}: {str(e)[:80]})")
                     return None
