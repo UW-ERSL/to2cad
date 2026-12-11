@@ -299,11 +299,11 @@ def blist_robust(blist):
     return any(b.get("robust") for b in blist or [])
 
 
-def _robust_blends(mesh, sharp, bl, tol, log):
+def _robust_blends(mesh, sharp, bl, tol, log, sizes=None):
     """Blends measured edge by edge from their cross-sections and made on the sharp solid: (solid, blends), or
     (None, None) when they cannot be measured or made."""
     from to2cad.exact import blends as blends_
-    blist = blends_.find_blends(mesh, sharp, bl, tol, log=log, robust=True)
+    blist = blends_.find_blends(mesh, sharp, bl, tol, log=log, robust=True, collect=sizes)
     if blist is None:
         return None, None
     for b in blist:
@@ -313,6 +313,56 @@ def _robust_blends(mesh, sharp, bl, tol, log):
     except Exception as e:
         log(f"  blends: OCC could not make the re-measured blends ({type(e).__name__}: {str(e)[:60]})")
         return None, None
+
+
+def _uniform_blends(mesh, sharp, bl, tol, log, sizes):
+    """One radius on every edge under a blend patch, when the measured blends are fillets of about one size: (solid,
+    blends) or (None, None). A CAD model's fillets often share one radius (ABC 00008252: every fillet 2.032 mm,
+    measured 1.85 on coarse patches and 2.03 on others; 00009412: 5.08, measured 4.83 and 5.08, one patch read as a
+    chamfer 2.9 and one network fitting nothing; 00003851: 3.175; 00008975: 2.0). The measurements of a coarse
+    fillet fall short (the facets next to its faces belong to them), but not always (00008975: 2.0 measured up to
+    2.25), so up to three radii are tried, rounded (nice_any): the largest measurement within 20 % of the median,
+    the most frequent, and the median; the first that OCC makes and that passes the checks is kept, else the
+    closest. Used only when the measured blends fail."""
+    from to2cad.exact import blends as blends_
+    from to2cad.mesh.snap2d import nice_any
+    from to2cad.core import mass_props
+    fil = [s for k, s in sizes or [] if k == "fillet" and s > 0]
+    if len(fil) < 2 or len(fil) < 0.75 * len(sizes):
+        return None, None
+    med = float(np.median(fil))
+    rounded = [nice_any(s, tol / 4) for s in fil]
+    mode = max(set(rounded), key=rounded.count)
+    radii = []
+    for R in (nice_any(max(s for s in fil if abs(s - med) <= 0.2 * med), tol / 4), mode, nice_any(med, tol / 4)):
+        if all(abs(R - r) > 1e-9 for r in radii):
+            radii.append(R)
+    found = blends_.find_blends(mesh, sharp, bl, tol, log=lambda *a: None, assume=radii[0])
+    if not found:
+        return None, None
+    pts = [p for b in found for p in b["points"]]
+    best = None
+    for R in radii:
+        # one fillet operation on every edge: made patch after patch, the later patches' edges are no longer
+        # found on the filleted solid (00008252: "no suitable edges"; the 18 edges at once build)
+        blist = [dict(kind="fillet", size=R, points=pts, assumed=True, robust=True)]   # robust: not measured again
+        try:
+            solid = blends_.apply_blends(sharp, blist).clean()
+        except Exception as e:                   # noqa: BLE001
+            log(f"  blends: one radius {R:g} mm on {len(pts)} edge(s): OCC could not make it ({type(e).__name__})")
+            continue
+        ok = solid.isValid() and len(solid.Solids()) == 1
+        # (the volume of a broken solid is not computed: integrating it took 228 s, stepped_fillet_037)
+        ve = abs(mass_props(solid)[0] / mesh.volume - 1) if ok else np.inf
+        d = _distance_check(solid, mesh) if ok else (np.inf, np.inf)
+        log(f"  blends: one radius for every blend, fillet {R:g} mm on {len(pts)} edge(s) (measured fillets "
+            f"{min(fil):.4f} to {max(fil):.4f}): mesh->model {d[0]:.4f} mm, model->mesh {d[1]:.4f} mm")
+        if ok and ve < 0.03 and d[0] < 1.5 * tol and d[1] < 4 * tol:
+            return solid, blist
+        sc = max(d[0] / (1.5 * tol), d[1] / (4 * tol), ve / 0.03)
+        if ok and (best is None or sc < best[0]):
+            best = (sc, solid, blist)
+    return (best[1], best[2]) if best is not None else (None, None)
 
 
 PARTIAL_MAX = 0        # blend patches above which the patch-by-patch attempt is not made (each measures all edges).
@@ -589,6 +639,9 @@ def _line_fit(Q):
     nrm = np.array([-d[1], d[0]])
     return c, d, float(np.abs((Q - c) @ nrm).max())
 
+
+# a line absorbed into an arc may move its circle by at most this fraction of R
+_ABS_REL = 0.03
 
 def _circle_fit(Q):
     A = np.c_[2 * Q, np.ones(len(Q))]
@@ -1505,6 +1558,27 @@ def absorb_chords(L, tol):
                     del E[pv]
                     changed = True
                     break
+            # the arc's circle, fitted on its three points, can miss a chord's end by a little more than
+            # tol / 4 (ABC 00008252: a hole r 10.38 at a filleted foot, read as an arc and chords of 2.1
+            # and 2.05 mm; OCC cannot fillet those): refitted on the arc's points and the chord's ends,
+            # the chord joins when all five lie within tol / 4 of the new circle
+            for j, after in ((nx, True), (pv, False)):
+                if E[j][0] != "line":
+                    continue
+                X = np.array([E[m][1], E[m][2], E[m][3], E[j][1], E[j][-1]])
+                cc, rr, ee = _circle_fit(X)
+                # the refit only corrects the arc's own circle: it may not move it (ABC 00008148, 00002543: polygon
+                # sides absorbed into arcs moved by more, the models within tolerance but farther off)
+                if ee > tol / 4 or abs(rr - R) > _ABS_REL * R or np.linalg.norm(cc - c) > _ABS_REL * R or not fits(E[j], cc, rr, s):
+                    continue
+                new = arc(E[m][1], E[j][-1], cc, rr, s) if after else arc(E[j][1], E[m][-1], cc, rr, s)
+                if new is not None:
+                    E[m] = new
+                    del E[j]
+                    changed = True
+                    break
+            if changed:
+                break
     if len(E) == len(L.edges):
         return L
     return Loop(E, L.area)
@@ -1607,20 +1681,37 @@ def _offer(solid, source, mesh, tol, log):
     candidates.offer(solid, source, tol, vol_err, dmax, dback, log)
 
 
+COARSE_SAG = 0.05        # the coarse check meshes the model with chords within this many tol of its surface
+
+
 def _distance_check(shape, mesh, n=4000, seed=0):
     """Max distances mesh -> model (a sample of mesh vertices, which lie on the true surfaces) and
-    model -> mesh (a sample of points on the model surface; includes the chord sag of the mesh)."""
+    model -> mesh (a sample of points on the model surface; includes the chord sag of the mesh).
+    First on a coarse mesh of the model, its chords within s = COARSE_SAG tol of the surface: every point of that
+    mesh lies within s of the model, so a distance measured on it, plus s, is at least the true one (a face the
+    mesher leaves out only makes it larger). When those bounds pass the limits (1.5 and 4 tol) they are returned;
+    otherwise, and always with core.HIGH_MEMORY, the fine check decides: a plate with 240 small holes took 244k
+    triangles, 20 s and 2.7 GB per fine check (gen_abclike patterns_000)."""
     import trimesh
-    from to2cad.core import shape_to_mesh
-    tm = shape_to_mesh(shape, tolerance=2e-5 * float(np.linalg.norm(mesh.extents)), angular=0.05)
+    from to2cad.core import shape_to_mesh, closest_distance, default_tolerance, HIGH_MEMORY
     rng = np.random.default_rng(seed)
     V = mesh.vertices
     idx = rng.choice(len(V), min(n, len(V)), replace=False)
-    from to2cad.core import closest_distance
-    d1 = closest_distance(tm, V[idx])
-    S, _ = trimesh.sample.sample_surface(tm, n, seed=seed)
-    d2 = closest_distance(mesh, S)
-    return float(d1.max()), float(d2.max())
+
+    def measure(tm):
+        d1 = closest_distance(tm, V[idx])
+        S, _ = trimesh.sample.sample_surface(tm, n, seed=seed)
+        return float(d1.max()), float(closest_distance(mesh, S).max())
+    if not HIGH_MEMORY:
+        tol = default_tolerance(mesh)
+        s = COARSE_SAG * tol
+        try:
+            d1, d2 = measure(shape_to_mesh(shape, tolerance=s, angular=0.5, relative=False))
+            if d1 + s <= 1.5 * tol and d2 + s <= 4 * tol:
+                return d1 + s, d2 + s
+        except Exception:                        # noqa: BLE001: the fine check decides
+            pass
+    return measure(shape_to_mesh(shape, tolerance=2e-5 * float(np.linalg.norm(mesh.extents)), angular=0.05))
 
 
 def reconstruct(mesh, tol, log=print):
@@ -1665,7 +1756,30 @@ def reconstruct(mesh, tol, log=print):
     return out
 
 
+PRISM_SHARE = 0.5       # with a time limit, 2.5D tries no further axis, second profile fit or blend refit once
+                        # this share of the limit is spent, so that the later forms get their turn (ABC 00005134
+                        # spent 204 of 300 s here, and 00009412 all of it)
+
+
+def _over_budget(log=None, what=""):
+    import time
+    from to2cad.scriptrun import _LIMIT
+    if _LIMIT[1] is None or time.time() - _LIMIT[0] < PRISM_SHARE * (_LIMIT[1] - _LIMIT[0]):
+        return False
+    if log is not None:
+        log(f"  2.5D: {what} not tried ({100 * PRISM_SHARE:.0f} % of the time limit spent)")
+    return True
+
+
+ALT_MAX_CYLS = 30       # another axis tried for a model that passes with blends (it may hold the rounds in its
+                        # profiles) is skipped when it needs more off-axis cylinders: ABC 00007629 passes along y in
+                        # 13 s; x and z, with 121 and 122 cross holes each, took 245 s and left no time for the script
+_ALT = [False]          # set while such an alternative axis is tried
+_FIRST_AXIS = [None]    # the axis of the first attempt, once it got as far as a model
+
+
 def _reconstruct_body(mesh, tol, log=print):
+    _FIRST_AXIS[0] = None
     r = _try_axis(mesh, tol, log, None)
     if r is not None and not r.extras["prism25"].get("blends"):
         return r
@@ -1676,10 +1790,16 @@ def _reconstruct_body(mesh, tol, log=print):
     # with fillets or chamfers, another axis may hold the same rounds in its profiles (a
     # U-clevis's rounded corners): that one is kept, as it needs no edge features
     for k in sorted(range(3), key=lambda k: -fr[k]):
-        if fr[k] < 0.5 or (first is not None and k == first.extras["prism25"]["axis"]):
-            continue
+        if fr[k] < 0.5 or (first is not None and k == first.extras["prism25"]["axis"]) or k == _FIRST_AXIS[0]:
+            continue                             # the axis already tried (00009412: z twice, 60 s)
+        if _over_budget(log, f"the {AX[k]} axis"):
+            break
         log(f"  2.5D: trying the {AX[k]} axis ({100 * fr[k]:.1f} % of the area)")
-        r = _try_axis(mesh, tol, log, k)
+        _ALT[0] = first is not None
+        try:
+            r = _try_axis(mesh, tol, log, k)
+        finally:
+            _ALT[0] = False
         if r is not None and (first is None or not r.extras["prism25"].get("blends")):
             return r
     return first
@@ -1702,6 +1822,8 @@ def _try_axis(mesh, tol, log, axis):
     saved = dict(_RULES)
     try:
         for rules in (dict(refine=True, shallow=True, arc3=True), dict(refine=False, shallow=False, arc3=False)):
+            if not rules["refine"] and _over_budget(log, "the greedy profile fit"):
+                return None
             _RULES.update(rules)
             r = _try_axis_fit(mesh, tol, log if rules["refine"] else (lambda *a: None), axis,
                               unsnapped=not rules["refine"])
@@ -1893,6 +2015,11 @@ def _reconstruct_body_(mesh, tol, log=print, snap=True, axis=None):
     if cyls is None:
         log(f"  2.5D: no prism axis (best face fraction {frac:.3f})")
         return None
+    if axis is None:
+        _FIRST_AXIS[0] = k                       # tried: the alternatives below skip it
+    if _ALT[0] and len(cyls) > ALT_MAX_CYLS:
+        log(f"  2.5D along {AX[k]}: {len(cyls)} off-axis cylinders; not tried (a model along another axis passes)")
+        return None
     if cones:                                    # drill points of blind holes; others are blends
         bl = bl + [c_["faces"] for c_ in blends_.attach_tips(cones, cyls, tol, log=log)]
     if cyls:
@@ -2073,15 +2200,20 @@ def _reconstruct_body_(mesh, tol, log=print, snap=True, axis=None):
         solid, xcuts = r_
     blist = []
     sharp = solid
+    sizes = []                                   # every edge measurement, for the one-radius attempt
     if bl:
-        blist = blends_.find_blends(mesh, solid, bl, tol, log=log)
+        blist = blends_.find_blends(mesh, solid, bl, tol, log=log, collect=sizes)
         try:
             solid = None if blist is None else blends_.apply_blends(sharp, blist).clean()
         except Exception as e:
             log(f"  blends: OCC could not make them ({type(e).__name__}: {str(e)[:60]})")
             solid = None
-        if solid is None:                        # each edge measured again from its cross-section
-            solid, blist = _robust_blends(mesh, sharp, bl, tol, log)
+        if solid is None and not _over_budget(log, "measuring the blends again"):
+            # each edge measured again from its cross-section
+            solid, blist = _robust_blends(mesh, sharp, bl, tol, log, sizes)
+            if solid is None:                    # one radius on every blended edge
+                solid, blist = _uniform_blends(mesh, sharp, bl, tol, log, sizes)
+        if solid is None:
             if solid is None:                    # the blends that can be made, patch by patch
                 solid, blist = _partial_blends(mesh, sharp, bl, tol, log)
             if solid is None:
@@ -2089,19 +2221,34 @@ def _reconstruct_body_(mesh, tol, log=print, snap=True, axis=None):
                 return None
     n_edges = sum(len(f["loop"].edges) for f in feats)
     from to2cad.core import mass_props
-    vol_err = abs(mass_props(solid)[0] / mesh.volume - 1)
     valid = solid.isValid() and len(solid.Solids()) == 1
+    vol_err = abs(mass_props(solid)[0] / mesh.volume - 1) if valid else np.inf   # (a broken solid's volume: minutes)
     dmax, dback = _distance_check(solid, mesh) if valid else (np.inf, np.inf)
-    if bl and not blist_robust(blist) and not (valid and vol_err < 0.03 and dmax < 1.5 * tol and dback < 4 * tol):
+    if bl and not blist_robust(blist) and not (valid and vol_err < 0.03 and dmax < 1.5 * tol and dback < 4 * tol) \
+            and not _over_budget(log, "measuring the blends again"):
         # the blends as first measured fail the checks (a coarse fillet read at 4.83 for 5.08, ABC 00009412):
         # measured again from their cross-sections, kept when the checks then pass
-        s2, b2 = _robust_blends(mesh, sharp, bl, tol, log)
+        s2, b2 = _robust_blends(mesh, sharp, bl, tol, log, sizes)
         if s2 is not None:
-            v2 = abs(mass_props(s2)[0] / mesh.volume - 1)
             ok2 = s2.isValid() and len(s2.Solids()) == 1
+            v2 = abs(mass_props(s2)[0] / mesh.volume - 1) if ok2 else np.inf
             d2 = _distance_check(s2, mesh) if ok2 else (np.inf, np.inf)
             if ok2 and v2 < 0.03 and d2[0] < 1.5 * tol and d2[1] < 4 * tol:
                 solid, blist, vol_err, valid, (dmax, dback) = s2, b2, v2, ok2, d2
+    if bl and not any(b.get("assumed") for b in blist or []) and not (
+            valid and vol_err < 0.03 and dmax < 1.5 * tol and dback < 4 * tol) \
+            and not _over_budget(log, "one radius for every blend"):
+        # still failing: one radius on every blended edge, kept when the checks then pass
+        s3, b3 = _uniform_blends(mesh, sharp, bl, tol, log, sizes)
+        if s3 is not None:
+            ok3 = s3.isValid() and len(s3.Solids()) == 1
+            v3 = abs(mass_props(s3)[0] / mesh.volume - 1) if ok3 else np.inf
+            d3 = _distance_check(s3, mesh) if ok3 else (np.inf, np.inf)
+            if ok3 and v3 < 0.03 and d3[0] < 1.5 * tol and d3[1] < 4 * tol:
+                solid, blist, vol_err, valid, (dmax, dback) = s3, b3, v3, ok3, d3
+            elif ok3:
+                from to2cad.exact import candidates
+                candidates.offer(s3, f"2.5D along {AX[k]} with one blend radius", tol, v3, d3[0], d3[1], log)
     n_add = sum(f["op"] == "add" for f in feats)
     log(f"  2.5D along {AX[k]}: {len(lv)} levels, {n_add} extrusion(s) and {len(feats) - n_add} cut(s), "
         f"{len(revs)} revolved feature(s), "

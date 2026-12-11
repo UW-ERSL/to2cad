@@ -102,6 +102,8 @@ def _largest_flat(mesh):
 def run(path, o: Options, log=None, mesh=None):
     log = Log(log)
     t0 = time.time()
+    from to2cad.timing import mark
+    mark(log)
     from to2cad.scriptrun import set_limit
     set_limit(t0, o.time_limit)
     from to2cad.exact import candidates
@@ -200,7 +202,7 @@ def run(path, o: Options, log=None, mesh=None):
 
             def hybrid_try():
                 try:
-                    return hybrid.reconstruct(mesh, dict(opts, before_general=None), log=log)
+                    return hybrid.reconstruct(mesh, dict(opts, before_general=None, compose=False), log=log)
                 except Exception as e:
                     log(f"  hybrid: failed ({type(e).__name__}: {str(e)[:80]})")
                     return None
@@ -489,7 +491,10 @@ def save(res, path, o, log=print, out_dir=None):
         from to2cad.codegen.exact import generate
         t0 = time.time()
         with stage("CQ script"):
-            code, kind, msg = generate(res, stem, res.extras.get("tolerance", 0.1), log=log)
+            try:
+                code, kind, msg = generate(res, stem, res.extras.get("tolerance", 0.1), log=log)
+            except Exception as e:               # noqa: BLE001: the model is kept without its script
+                code, kind, msg = None, None, f"{type(e).__name__}: {str(e)[:80]}"
         if code is not None:
             f = os.path.join(out_dir, stem + "_cadquery.py")
             with open(f, "w") as fh:

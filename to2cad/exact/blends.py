@@ -204,12 +204,15 @@ def _on_face(f, X, eps):
     return sel
 
 
-def find_blends(mesh, solid, patches, tol, log=print, robust=False):
+def find_blends(mesh, solid, patches, tol, log=print, robust=False, collect=None, assume=None):
     """For each blend patch, the edges of the sharp solid it rounds or cuts and its kind and size.
     Returns a list of dict(kind, size, points) (points: edge midpoints, to select the edges), or
     None when a patch has no edge or no consistent size.
     robust: each edge is measured from the blend's cross-section (_measure_section), and the edges of
-    one patch may differ in kind and size (a second attempt, when the first measurement fails)."""
+    one patch may differ in kind and size (a second attempt, when the first measurement fails).
+    collect: a list that receives (kind, size) of every edge measured, also when the result is None.
+    assume: a radius: every edge under a patch gets a fillet of that radius, without measuring (the one-radius
+    attempt, prism25._uniform_blends)."""
     import os
     from trimesh.proximity import closest_point
     from to2cad.mesh.snap2d import nice, nice_any
@@ -237,6 +240,10 @@ def find_blends(mesh, solid, patches, tol, log=print, robust=False):
                 continue
             log(f"  blends: no sharp edge under a blend of {len(comp)} faces")
             return None
+        if assume is not None:
+            pts = [tuple(np.array(edges[m].positionAt(0.5).toTuple())) for m in sel]
+            out.append(dict(kind="fillet", size=assume, points=pts, assumed=True))
+            continue
         # a blend whose surface lies within tol of the sharp edges under it is below what the distance check
         # resolves: when it cannot be measured, the model is made without it and the check judges it (before
         # revfeat kept the lower halves of fine fillets, such blends went unseen: extrude_fillet_001, r 0.5 at
@@ -302,6 +309,8 @@ def find_blends(mesh, solid, patches, tol, log=print, robust=False):
                     print("   robust", e.geomType(), np.round(mid.toTuple(), 2), "dmid", round(dmid, 4), "->", ms)
                 if ms is not None:
                     found.append((ms[0], ms[1], tuple(np.array(mid.toTuple()))))
+                    if collect is not None:
+                        collect.append((ms[0], float(ms[1])))
                 elif below:
                     log(f"  blends: the cross-section of a blend of {len(comp)} faces fits no fillet or chamfer; it "
                         f"lies within tol of its edges, left to the distance check")
@@ -323,6 +332,8 @@ def find_blends(mesh, solid, patches, tol, log=print, robust=False):
                 if r_fit is not None and abs(r_fit - size) < 0.1 * size:
                     size = r_fit
             found.append((kind, size, tuple(np.array(mid.toTuple()))))
+            if collect is not None:
+                collect.append((kind, float(size)))
         if not found:
             if small:
                 log(f"  blends: no edge fits under {len(comp)} small faces; left to the distance check")

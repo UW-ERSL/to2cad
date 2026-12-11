@@ -48,9 +48,17 @@ def main(argv=None):
                     help="exact: write a rejected solid as NAME_rejected.step only (for benchmark scoring)")
     ap.add_argument("--no-approx", action="store_true",
                     help="exact: when no model is accepted, do not write the best solid as NAME_approx.step")
+    ap.add_argument("--high-memory", action="store_true",
+                    help="run the checks that need much memory on every model (fine distance check, integrated "
+                         "volume); by default only where they decide the result")
     ap.add_argument("--time-limit", type=float, default=0.0,
                     help="seconds for the whole run; script checks stop at the limit (0 = none)")
     a = ap.parse_args(argv)
+    if a.high_memory:                            # before any module reads it; children inherit it
+        import os
+        from to2cad import core
+        os.environ["TO2CAD_HIGH_MEMORY"] = "1"
+        core.HIGH_MEMORY = True
     o = Options(units=a.units, mode=a.mode, tolerance=a.tol, symmetry=a.symmetry,
                 mirror_x="x" in a.mirror, mirror_y="y" in a.mirror, mirror_z="z" in a.mirror,
                 cyclic=a.cyclic, cyclic_axis=a.axis, dihedral=a.dihedral,

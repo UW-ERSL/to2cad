@@ -14,12 +14,12 @@ import math
 import os
 import time
 
-_S = dict(best=None, stem=None, t0=None, paused=0)
+_S = dict(best=None, stem=None, t0=None, paused=0, budget=False)
 
 
 def begin(stem=None):
     """A new run; stem: <out_dir>/<name> when files are written, else None. Removes an earlier run's files."""
-    _S.update(best=None, stem=stem, t0=time.time(), paused=0)
+    _S.update(best=None, stem=stem, t0=time.time(), paused=0, budget=False)
     if stem:
         for ext in ("_approx.step", "_approx.json"):
             if os.path.exists(stem + ext):
@@ -39,8 +39,10 @@ def score(tol, vol_err, dmax, dback):
     return max(dmax / (1.5 * tol), dback / (4 * tol), vol_err / 0.03)
 
 
-def offer(shape, source, tol, vol_err, dmax, dback, log=None):
-    """Keep shape when it is one valid solid and scores lower than the best so far."""
+def offer(shape, source, tol, vol_err, dmax, dback, log=None, budget=True):
+    """Keep shape when it is one valid solid and scores lower than the best so far.
+    budget: the offer counts for exact.APPROX_AT (the general path is not started late when a solid is in hand);
+    the composed features (exact/compose.py) do not count, so the general path starts as it did without them."""
     if _S["paused"] or shape is None or not all(map(math.isfinite, (vol_err, dmax, dback))):
         return
     try:
@@ -48,6 +50,8 @@ def offer(shape, source, tol, vol_err, dmax, dback, log=None):
             return
     except Exception:                            # noqa: BLE001: a shape OCC cannot check is not kept
         return
+    if budget:
+        _S["budget"] = True
     s = score(tol, vol_err, dmax, dback)
     b = _S["best"]
     if b is not None and b["score"] <= s:
@@ -70,3 +74,8 @@ def offer(shape, source, tol, vol_err, dmax, dback, log=None):
 
 def best():
     return _S["best"]
+
+
+def budget_due():
+    """A solid that counts for the time budget has been offered (see offer)."""
+    return _S["budget"] and _S["best"] is not None

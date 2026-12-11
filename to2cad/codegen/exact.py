@@ -759,18 +759,19 @@ def _cut_code(rv, f, vec):
          '    direction: through the body (both sides) or from the axis outward."""',
          "    Q = lambda w, v: AXIS_POINT + Vector(*across) * w + AXIS_DIR * v",
          "    face = Face.makeFromWires(Wire.assembleEdges([",
-         "        Edge.makeLine(Q(*a), Q(*b)) for a, b in outline]), [])",
+         "        Edge.makeLine(Q(*e[0]), Q(*e[1])) if len(e) == 2 else Edge.makeThreePointArc(Q(*e[0]), Q(*e[1]), Q(*e[2]))",
+         "        for e in outline]), [])",
          "    D = Vector(*direction)",
          "    if through:",
          "        face = face.translate(D * -REACH)",
          "    return Solid.extrudeLinear(face, D * (2 * REACH if through else REACH))", ""]
     for n, g in enumerate(groups, 1):
         cu = g[0]
-        if any(e[0] != "line" for L_ in cu["loops"] for e in L_.edges):
-            raise ValueError("a cut outline with arcs")
+        if any(e[0] not in ("line", "arc") for L_ in cu["loops"] for e in L_.edges):
+            raise ValueError("a cut outline with a full circle or an ellipse")
         L.append(f"# cut {n}" + (f" ({len(g)} directions)" if len(g) > 1 else ""))
-        L.append("outline = [")
-        L += [f"    (({f(e[1][0])}, {f(e[1][1])}), ({f(e[2][0])}, {f(e[2][1])}))," for L_ in cu["loops"] for e in L_.edges]
+        L.append("outline = [                      # lines (start, end) and arcs (start, middle, end)")
+        L += ["    (" + ", ".join(f"({f(q[0])}, {f(q[1])})" for q in e[1:]) + ")," for L_ in cu["loops"] for e in L_.edges]
         L.append("]")
         L.append("for direction, across in [")
         L += [f"    ({vec(x['D'])}, {vec(x['w'])})," for x in g]
@@ -1146,7 +1147,11 @@ def generate(res, name, tol, log=print):
     rv = res.extras.get("revolve")
     if rv is not None:
         for nd in (4, 10):
-            code = revolve_script(rv, name, nd)
+            try:
+                code = revolve_script(rv, name, nd)
+            except ValueError as e:              # a form the script cannot write yet (a cut outline with arcs:
+                msg = f"not written: {e}"        # radial slots in a turned part, gen_abclike turned_000); the
+                break                            # other forms are still tried
             ok, msg = verify(code, res.shape, tol)
             if ok:
                 return code, "feature", msg
@@ -1160,6 +1165,21 @@ def generate(res, name, tol, log=print):
             if ok:
                 return code, "feature", msg
         msgs.append("stacked-prism script " + msg)
+        code = None
+    cm = res.extras.get("compose")
+    if cm is not None:                           # composed features: one sketch and extrusion each
+        from to2cad.exact import compose
+        for nd in (4, 10):
+            try:
+                code = compose.cadquery_code(cm, name, nd)
+            except ValueError as e:
+                msgs.append(f"composed-feature script: {e}")
+                break
+            ok, msg = verify(code, res.shape, tol)
+            if ok:
+                return code, "feature", msg
+        else:
+            msgs.append("composed-feature script " + msg)
         code = None
     from to2cad.exact import plates as plates_
     obl = res.extras.get("oblique")              # an oblique prism: its profile and direction are known

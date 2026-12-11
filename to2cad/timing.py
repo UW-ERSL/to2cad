@@ -8,11 +8,20 @@ import time
 
 _T = {}
 _STACK = []                     # the child time of each open block
+_MARK = [None, None]            # (log, start): each stage's start is logged with the elapsed time, so a run stopped
+                                # by a time limit shows where its time went (its stage times are never written)
+
+
+def mark(log):
+    """Log the start of every stage, with the seconds since this call."""
+    _MARK[0], _MARK[1] = log, time.time()
 
 
 @contextlib.contextmanager
 def stage(name):
     t = time.time()
+    if _MARK[0] is not None and len(_STACK) <= 1:   # the exact path's stages, not those of the hybrid's pieces
+        _MARK[0](f"  [{t - _MARK[1]:.1f} s] {name}")
     _STACK.append(0.0)
     try:
         yield

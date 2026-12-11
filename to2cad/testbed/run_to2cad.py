@@ -229,7 +229,8 @@ COMPARE_TIMEOUT = 300
 # hybrid templates the reconstruction does not handle yet (rods landing on a dome): run only when named with --only,
 # or with --all
 DEFERRED = ['dome_struts', 'dome_arches', 'plate_struts_dome', 'plate_arches_dome', 'truss_arches',
-            'fillet']                         # gen_fillets: edge blends on extrude, stepped and axisymmetric parts
+            'fillet',                         # gen_fillets: edge blends on extrude, stepped and axisymmetric parts
+            'abclike']                        # gen_abclike: small repeated features, turned parts with grooves and slots
 
 
 def times(rows):
@@ -281,6 +282,7 @@ def main():
     ap.add_argument('--skip-failed', action='store_true', help='with --redo: keep the cases that failed last time '
                     '(mostly at the time limit) as they are, not run again')
     ap.add_argument('--no-sw', action='store_true', help='no SolidWorks script (nor its stand-in check)')
+    ap.add_argument('--high-memory', action='store_true', help="to2cad's checks that need much memory on every model")
     ap.add_argument('--no-scripts', action='store_true', help='no CadQuery or SolidWorks script: the model only '
                     '(a quick run while tuning a detector)')
     ap.add_argument('--times', action='store_true', help='print the mean time per stage of each generator, '
@@ -322,7 +324,8 @@ def main():
         rows = keep
         with open(res, 'w') as f:
             f.writelines(json.dumps(r) + '\n' for r in rows)
-    flags = (['--no-solidworks'] if a.no_sw or a.no_scripts else []) + (['--no-script'] if a.no_scripts else [])
+    flags = (['--no-solidworks'] if a.no_sw or a.no_scripts else []) + (['--no-script'] if a.no_scripts else []) \
+        + (['--high-memory'] if a.high_memory else [])
     import psutil
     mem = a.mem_gb * 1e9 if a.mem_gb else 0.7 * psutil.virtual_memory().total / a.jobs
     done = {r['case'] for r in rows}

@@ -488,11 +488,14 @@ APPROX_AT = 0.5        # fraction of the run's time limit after which the genera
                        # forms and the hybrids are always tried; a run stopped from outside keeps NAME_approx.step
 
 
+COMPOSE_MIN_LEFT = 60  # seconds: the composition is not started with less time left
+
+
 def _approx_due():
     """A rejected solid is in hand and the time budget for the search is spent."""
     from to2cad.exact import candidates
     from to2cad.scriptrun import _LIMIT
-    if candidates.best() is None or _LIMIT[1] is None:
+    if not candidates.budget_due() or _LIMIT[1] is None:
         return False
     return time.time() - _LIMIT[0] >= APPROX_AT * (_LIMIT[1] - _LIMIT[0])
 
@@ -556,6 +559,23 @@ def _reconstruct(mesh, opts, spec=None, log=print):
                 res = None
             if res is not None:
                 return res
+    if opts.get("compose", True) and opts.get("prism25", True):
+        # extrusions along several directions composed by union and cut (exact/compose.py): accepted when it
+        # passes the checks, otherwise its solid is offered as an approximate candidate; not inside the hybrid's
+        # pieces (pipeline: compose=False), and not with less than COMPOSE_MIN_LEFT seconds left
+        from to2cad.scriptrun import time_left
+        left = time_left()
+        res = None
+        if left is None or left > COMPOSE_MIN_LEFT:
+            from to2cad.exact import compose
+            try:
+                with stage("compose"):
+                    res = compose.reconstruct(mesh, tol, log=log)
+            except Exception as e:               # noqa: BLE001: the next forms are tried
+                log(f"  compose: failed ({type(e).__name__}: {str(e)[:80]})")
+                res = None
+        if res is not None:
+            return res
     if opts.get("before_general") is not None:   # the hybrids: after the one-feature forms, before the general path
         from to2cad.exact import candidates
         with stage("hybrid"), candidates.paused():

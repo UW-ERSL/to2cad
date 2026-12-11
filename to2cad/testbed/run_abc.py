@@ -217,6 +217,7 @@ def main():
     ap.add_argument('--redo', action='store_true')
     ap.add_argument('--report', action='store_true')
     ap.add_argument('--no-sw', action='store_true', help='no SolidWorks script (nor its stand-in check)')
+    ap.add_argument('--high-memory', action='store_true', help="to2cad's checks that need much memory on every model")
     ap.add_argument('--out')
     a = ap.parse_args()
     od = a.out or os.path.join(a.root, 'out')
@@ -250,7 +251,7 @@ def main():
         report(rows, os.path.join(od, 'abc_report.txt'))
         return
     done = {r['id'] for r in rows}
-    flags = ['--no-solidworks'] if a.no_sw else []
+    flags = (['--no-solidworks'] if a.no_sw else []) + (['--high-memory'] if a.high_memory else [])
     import psutil
     mem = a.mem_gb * 1e9 if a.mem_gb else 0.7 * psutil.virtual_memory().total / a.jobs
     jobs = [(m, os.path.join(od, m['id']), a.timeout, mem, flags) for m in todo if m['id'] not in done]

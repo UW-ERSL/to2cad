@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass, field
 
+import os
 import numpy as np
 import trimesh
 
@@ -217,8 +218,14 @@ def step_readback(shape):
     return ""
 
 
-def shape_to_mesh(shape, tolerance=0.05, angular=0.2):
-    """CadQuery shape -> watertight trimesh (OCC incremental mesher, as used for STL export)."""
+HIGH_MEMORY = os.environ.get("TO2CAD_HIGH_MEMORY") == "1"   # --high-memory: the checks that need much memory
+                         # always run (the fine distance check of every model, the integrated volume of every
+                         # model); by default they run only where they decide the result
+
+
+def shape_to_mesh(shape, tolerance=0.05, angular=0.2, relative=True):
+    """CadQuery shape -> watertight trimesh (OCC incremental mesher, as used for STL export). relative: the
+    linear tolerance as a fraction of each edge's size (OCC's default for STL export), else in mm."""
     import os
     import tempfile
     from OCP.BRepTools import BRepTools
@@ -226,7 +233,7 @@ def shape_to_mesh(shape, tolerance=0.05, angular=0.2):
     fd, path = tempfile.mkstemp(suffix=".stl")
     os.close(fd)
     try:
-        shape.exportStl(path, tolerance=tolerance, angularTolerance=angular)
+        shape.exportStl(path, tolerance=tolerance, angularTolerance=angular, relative=relative)
         mesh = trimesh.load(path, force="mesh")
     finally:
         os.remove(path)
@@ -303,6 +310,10 @@ def mass_props(shape, eps=1e-9):
     return hit[1]
 
 
+MASS_FAST_FACES = 1000    # shapes with more faces: fixed-order Gauss volume checked against a tessellation
+MASS_FAST_AGREE = 0.005   # relative agreement that accepts it (the ring that made Gauss-Kronrod necessary was 1.4 % off)
+
+
 def _mass_props(shape, eps=1e-9):
     """(volume, centre of mass) of a shape. CadQuery's Volume() and Center() (fixed-order Gauss
     integration) were 6.8 mm^3 off on a ring whose cross bore meets its outer cylinder
@@ -311,6 +322,14 @@ def _mass_props(shape, eps=1e-9):
     mass is taken from a fine tessellation (1e-5 of the part's size: within 1e-4 mm)."""
     from OCP.GProp import GProp_GProps
     from OCP.BRepGProp import BRepGProp
+    if len(shape.Faces()) > MASS_FAST_FACES and not HIGH_MEMORY:
+        # many faces: the fixed-order Gauss volume, checked against the volume of a tessellation; the adaptive
+        # integration below only when they disagree (it ran out of memory on a tray with 1191 studs, ABC 00003298)
+        v0 = float(shape.Volume())
+        bb = shape.BoundingBox()
+        tm = shape_to_mesh(shape.copy(), tolerance=5e-4 * max(bb.DiagonalLength, 1.0), angular=0.3)
+        if abs(float(tm.volume) - v0) <= MASS_FAST_AGREE * max(abs(v0), 1e-9):
+            return v0, tuple(shape.Center().toTuple())
     p = GProp_GProps()
     BRepGProp.VolumePropertiesGK_s(shape.wrapped, p, eps)
     v = float(p.Mass())
