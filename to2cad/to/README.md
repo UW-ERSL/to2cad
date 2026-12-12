@@ -36,6 +36,22 @@ joints). Nothing is retried: every route writes NAME_report.txt with e_est, T, t
 mesh (p95 and max, each judged against T: a spike or a lost fillet covers too little surface to move the p95), the
 volume error and the independent parameters of the SolidWorks script, and the user decides.
 
+**Height fields as pockets (`hfpockets.py`, 2026-12-12):** a height field as a casting designer would model it:
+the footprint plate (the mid-plane section, fitted as in the plate route) through the depth, one drafted pocket per
+thin region from each face down to a tilted plane floor, and a floor fillet. In SolidWorks: a plane through three
+points of a 3D sketch for each floor, a Cut-Extrude with draft up to it from the top face, the same from the bottom
+face up to the mirrored plane (a Mirror of a cut up to a surface keeps the upper plane as its end), and the floor
+fillet as re-entrant-edge fillets. Confirmed in SolidWorks 2025 on cantilever 2.
+
+    python -m to2cad.to.hfpockets CASE [--name NAME] [--tol 1] [--plot] [--no-sw]
+
+At --tol 1 (T 1.2 mm; p95 / max to the TO, volume): cantilever 2: 1 pocket, draft 25 deg, floor fillet R 2.4,
+0.98 / 3.58 mm, -3.0 %; cantilever 4: 3 pockets, draft 20 deg, R 1.2, 1.04 / 4.73 mm, +0.7 %; cantilever 6: 1
+pocket, draft 20 deg, R 3.6, 1.10 / 4.06 mm, -4.7 %. Footprint plates have 49 / 58 / 103 independent dimensions
+(stand-in); SolidWorks prints the total with the pocket sketches. Not covered: struts thicker than the web inside a
+pocket (cantilever 5 and 8: cut away), depth axes other than z. The route table still sends height fields to the
+step model (run_plates --mode heightfield).
+
 Every case study in one run (analyze, route, the route's reconstruction, a summary table in
 out/to-casestudies/summary.txt and summary.csv; one NAME_run.log per case):
 
