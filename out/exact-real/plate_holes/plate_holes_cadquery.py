@@ -71,56 +71,66 @@ def revolved(axis, rings):
     return Solid.revolve(face, 360.0, Vector(*axis), Vector(*axis) + Vector(*DIR))
 
 # revolved cut 1
-for a, b in [(39.9, 47.752)]:
+for a, b in [(39.8982, 47.7742)]:
     axis = P(a, b)
     Q = lambda u, v: Vector(*axis) + Vector(*RADIAL) * u + Vector(*DIR) * v
     rings = [
         [
-            Edge.makeLine(Q(3.3677, 9.1623), Q(3.0098, 12.7)),
-            Edge.makeLine(Q(3.0098, 12.7), Q(6.456, 12.7)),
-            Edge.makeLine(Q(6.456, 12.7), Q(3.3677, 9.1623)),
+            Edge.makeLine(Q(3.3782, 9.604), Q(3.0098, 9.1823)),
+            Edge.makeLine(Q(3.0098, 9.1823), Q(3.0098, 12.7)),
+            Edge.makeLine(Q(3.0098, 12.7), Q(6.4342, 12.7)),
+            Edge.makeLine(Q(6.4342, 12.7), Q(3.3782, 9.1823)),
+            Edge.makeLine(Q(3.3782, 9.1823), Q(3.3782, 9.604)),
         ],
     ]
     part = part - revolved(axis, rings)
 
 # revolved cut 2
-for a, b in [(163.3, 47.752)]:
+for a, b in [(163.3018, 47.7742)]:
     axis = P(a, b)
     Q = lambda u, v: Vector(*axis) + Vector(*RADIAL) * u + Vector(*DIR) * v
     rings = [
         [
-            Edge.makeLine(Q(3.3677, 9.1623), Q(3.0098, 12.7)),
-            Edge.makeLine(Q(3.0098, 12.7), Q(6.456, 12.7)),
-            Edge.makeLine(Q(6.456, 12.7), Q(3.3677, 9.1623)),
+            Edge.makeLine(Q(3.0098, 9.1823), Q(3.0098, 12.7)),
+            Edge.makeLine(Q(3.0098, 12.7), Q(6.4342, 12.7)),
+            Edge.makeLine(Q(6.4342, 12.7), Q(3.3782, 9.1823)),
+            Edge.makeLine(Q(3.3782, 9.1823), Q(3.3782, 9.604)),
+            Edge.makeLine(Q(3.3782, 9.604), Q(3.0098, 9.1823)),
         ],
     ]
     part = part - revolved(axis, rings)
 
 # revolved cut 3
-for a, b in [(39.9, 257.0)]:
+for a, b in [(39.8982, 257.0258)]:
     axis = P(a, b)
     Q = lambda u, v: Vector(*axis) + Vector(*RADIAL) * u + Vector(*DIR) * v
     rings = [
         [
-            Edge.makeLine(Q(3.3652, 9.1587), Q(3.0097, 12.7)),
-            Edge.makeLine(Q(3.0097, 12.7), Q(6.4636, 12.7)),
-            Edge.makeLine(Q(6.4636, 12.7), Q(3.3652, 9.1587)),
+            Edge.makeLine(Q(3.3782, 9.6045), Q(3.0098, 9.1829)),
+            Edge.makeLine(Q(3.0098, 9.1829), Q(3.0098, 12.7)),
+            Edge.makeLine(Q(3.0098, 12.7), Q(6.4337, 12.7)),
+            Edge.makeLine(Q(6.4337, 12.7), Q(3.3782, 9.1829)),
+            Edge.makeLine(Q(3.3782, 9.1829), Q(3.3782, 9.6045)),
         ],
     ]
     part = part - revolved(axis, rings)
 
 # revolved cut 4
-for a, b in [(163.3, 257.0)]:
+for a, b in [(163.3018, 257.0258)]:
     axis = P(a, b)
     Q = lambda u, v: Vector(*axis) + Vector(*RADIAL) * u + Vector(*DIR) * v
     rings = [
         [
-            Edge.makeLine(Q(3.3652, 9.1587), Q(3.0098, 12.7)),
-            Edge.makeLine(Q(3.0098, 12.7), Q(6.4636, 12.7)),
-            Edge.makeLine(Q(6.4636, 12.7), Q(3.3652, 9.1587)),
+            Edge.makeLine(Q(3.3782, 9.1829), Q(3.3782, 9.6045)),
+            Edge.makeLine(Q(3.3782, 9.6045), Q(3.0098, 9.1829)),
+            Edge.makeLine(Q(3.0098, 9.1829), Q(3.0098, 12.7)),
+            Edge.makeLine(Q(3.0098, 12.7), Q(6.4337, 12.7)),
+            Edge.makeLine(Q(6.4337, 12.7), Q(3.3782, 9.1829)),
         ],
     ]
     part = part - revolved(axis, rings)
+
+part = part.clean()
 
 # ---- fillets and chamfers on the edges through these points (edge midpoints) ----------
 def edges_at(points):

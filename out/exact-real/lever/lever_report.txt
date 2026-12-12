@@ -4,11 +4,11 @@ symmetry imposed: none (detected: mirror y)
 solid valid: True, faces: 10
 deviation:
   ref_to_model  mean 0.0000  median 0.0000  p95 0.0000  max 0.0000 mm
-  model_to_ref  mean 0.0114  median 0.0058  p95 0.0328  max 0.0360 mm
-  volume ref 16267.89  model 16267.92 mm^3  (+0.00 %)
-time: 43.0 s
+  model_to_ref  mean 0.0114  median 0.0057  p95 0.0327  max 0.0360 mm
+  volume ref 16267.88  model 16267.92 mm^3  (+0.00 %)
+time: 7.3 s
 script: feature script, verified: volume 0.0001 %, max distance 0.0040 mm
-SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0036 mm, 11 dimension(s), 10 relation(s)) (3.2s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0036 mm, 11 dimension(s), 10 relation(s)) (2.5s)
 
 options:
 {
@@ -47,6 +47,9 @@ options:
   "accept_distance": 10.0,
   "accept_volume": 0.01,
   "keep_rejected": false,
+  "rejected_step": false,
+  "approximate": true,
+  "time_limit": 0.0,
   "grid": 0.0,
   "pitch": 0.0,
   "blur": 0.0,
@@ -56,7 +59,7 @@ options:
   "keep_free_ends": true,
   "clip": "thin",
   "area_radius": true,
-  "out_dir": "D:\\Dropbox\\Personal\\suresh\\Software\\Github\\ERSL-Private\\to2cadProject\\to2cad\\testbed\\..\\..\\out\\exact-real\\lever",
+  "out_dir": "out/exact-real/lever",
   "name": "lever",
   "export_step": true,
   "export_stl": true

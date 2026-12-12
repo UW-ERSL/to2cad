@@ -268,7 +268,8 @@ def reconstruct(mesh, tol, log=print):
             log("  revolve: checks failed")
             if valid:
                 from to2cad.exact import candidates
-                candidates.offer(solid, f"revolve about {AX[k]}", tol, vol_err, dmax, dback, log)
+                candidates.offer(solid, f"revolve about {AX[k]}", tol, vol_err, dmax, dback, log,
+                                 extras=dict(revolve=dict(axis=k, c=c, d=d, e1=e1, loops=L)))
             continue
         res = Result(shape=solid, mode="exact")
         res.extras = dict(prims=[], analytic_fraction=1.0, summary=f"revolve about {AX[k]}",
@@ -460,7 +461,7 @@ def reconstruct_with_cuts(mesh, tol, log=print):
                 if valid:
                     from to2cad.exact import candidates
                     candidates.offer(solid, f"revolve about {AX[k]} with {len(out)} cut(s)", tol, vol_err, dmax,
-                                     dback, log)
+                                     dback, log, extras=dict(revolve=dict(axis=k, c=c, d=d, e1=e1, loops=L, cuts=out)))
                 continue
             r = Result(shape=solid, mode="exact")
             r.extras = dict(prims=[], analytic_fraction=1.0, summary=f"revolve about {AX[k]} with {len(out)} cut(s)",

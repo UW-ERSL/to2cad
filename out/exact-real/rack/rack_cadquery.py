@@ -60,9 +60,9 @@ part = prism(outline_1, z0, z1)
 # ---- off-axis bosses and holes: (start point, axis direction, diameter, length) ----
 for p, u, d, h, op in [
     ((-82.0, 16.0, 0.0), (0.0, -1.0, 0.0), 16.0, 20.0, "add"),
-    ((82.0, 16.0, 0.0), (0.0, -1.0, 0.0), 16.0, 20.0, "add"),
+    ((82.0, -4.0, 0.0), (0.0, 1.0, 0.0), 16.0, 20.0, "add"),
     ((82.0, 16.1875, 0.0), (0.0, -1.0, 0.0), 7.5, 20.375, "cut"),
-    ((-82.0, -4.1875, 0.0), (0.0, 1.0, 0.0), 7.5, 20.375, "cut"),
+    ((-82.0, 16.1875, 0.0), (0.0, -1.0, 0.0), 7.5, 20.375, "cut"),
 ]:
     c = Solid.makeCylinder(d / 2, h, Vector(*p), Vector(*u))
     part = part + c if op == "add" else part - c

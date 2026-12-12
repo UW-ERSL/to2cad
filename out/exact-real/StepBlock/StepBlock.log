@@ -5,11 +5,11 @@ symmetry (detected): detected: none  (group order 1, max element error 0.0000 mm
 auto mode: coplanar-area fraction 1.00 -> exact
 exact mode: tolerance 0.0500 mm, surfaces plane, cylinder, cone, sphere, torus, spline extrusions
   snapping: 3 of 3 loop(s) snapped to clean geometry
-  2.5D along z: 3 levels, 2 extrusion(s) and 1 cut(s), 0 revolved feature(s), 15 profile edges, volume error 0.022 %, max distance mesh->model 0.0000 mm, model->mesh 0.0224 mm, valid=True (0.3s)
+  2.5D along z: 3 levels, 2 extrusion(s) and 1 cut(s), 0 revolved feature(s), 15 profile edges, volume error 0.022 %, max distance mesh->model 0.0000 mm, model->mesh 0.0224 mm, valid=True (1.2s)
   STL vertices to the model's faces: max 0.0000 mm (exact distances)
   STL volume 72609.33, with the chord error over each triangle 72593.29 mm^3 (largest chord error 0.0203 mm)
   STL surface to the model's faces, beyond each triangle's chord error: max 0.0203 mm
-  model faces to the STL: max 0.0224 mm; beyond the STL triangles' chord error 0.0145 mm
+  model faces to the STL: max 0.0224 mm; beyond the STL triangles' chord error 0.0032 mm
 mode: exact
 tolerance: 0.0500 mm
 symmetry imposed: none
@@ -18,8 +18,8 @@ deviation:
   ref_to_model  mean 0.0000  median 0.0000  p95 0.0000  max 0.0000 mm
   model_to_ref  mean 0.0011  median 0.0000  p95 0.0117  max 0.0224 mm
   volume ref 72593.29  model 72593.27 mm^3  (-0.00 %)
-time: 27.4 s
-script: feature script, verified: volume 0.0000 %, max distance 0.0000 mm (0.2s)
-SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 11 dimension(s), 18 relation(s)) (2.1s)
-saved: D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\StepBlock\StepBlock.step, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\StepBlock\StepBlock.stl, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\StepBlock\StepBlock_cadquery.py, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\StepBlock\StepBlock_solidworks.py, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\StepBlock\StepBlock_report.txt
-stage times (s): load 0.1, bars 3.7, symmetry 10.8, prism 5.5, heal+mesh 0.1, check 3.4, volume 0.1, readback 0.9, CQ script 0.2, SW script 1.9
+time: 5.9 s
+script: feature script, verified: volume 0.0000 %, max distance 0.0000 mm (0.0s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 11 dimension(s), 18 relation(s)) (1.4s)
+saved: out/exact-real/StepBlock/StepBlock.step, out/exact-real/StepBlock/StepBlock.stl, out/exact-real/StepBlock/StepBlock_cadquery.py, out/exact-real/StepBlock/StepBlock_solidworks.py, out/exact-real/StepBlock/StepBlock_report.txt
+stage times (s): bars 0.8, symmetry 1.7, prism 2.1, check 0.6, SW script 1.4

@@ -23,7 +23,7 @@ FEATURES = [
     dict(
         name="Revolve 1 about y", op="revolve", lo=0.0, hi=0.0, volume=17720.5306, centroid=(-0.00000, 19.39971, -0.00000), holes=False,
         expect="fully defined",
-        plans=[[('centerline', 0, ((0.0, -60.8), (0.0, 60.8)), 'revolve axis a = 0'), ('rel', 'sgCOINCIDENT', [('SKETCHPOINT', (0.0, 0.0)), ('SKETCHSEGMENT', (0.0, 54.72))], 'corner (0.0, 0.0) on the revolve axis'), ('rel', 'sgCOINCIDENT', [('SKETCHPOINT', (0.0, 38.0)), ('SKETCHSEGMENT', (0.0, 54.72))], 'corner (0.0, 38.0) on the revolve axis'), ('rel', 'sgHORIZONTAL2D', [('SKETCHSEGMENT', (7.0, 0.0))], 'horizontal edge at (6.99999999999978, 3.707257408835929e-07)'), ('rel', 'sgHORIZONTAL2D', [('SKETCHSEGMENT', (12.251415, 3.0))], 'horizontal edge at (12.251414667399633, 3.0)'), ('rel', 'sgHORIZONTAL2D', [('SKETCHSEGMENT', (9.501514, 27.87469))], 'horizontal edge at (9.501513665129377, 27.87469)'), ('rel', 'sgHORIZONTAL2D', [('SKETCHSEGMENT', (9.559742, 30.87469))], 'horizontal edge at (9.559742480926975, 30.874689824551265)'), ('rel', 'sgVERTICAL2D', [('SKETCHSEGMENT', (11.0, 41.0))], 'vertical edge at (10.99999977381617, 41.00000000000012)'), ('rel', 'sgHORIZONTAL2D', [('SKETCHSEGMENT', (9.205309, 46.0))], 'horizontal edge at (9.205309050424535, 46.0)'), ('rel', 'sgHORIZONTAL2D', [('SKETCHSEGMENT', (3.0, 38.0))], 'horizontal edge at (2.9999998560533685, 38.0)'), ('rel', 'sgTANGENT', [('SKETCHSEGMENT', (7.0, 0.0)), ('SKETCHSEGMENT', (15.499999, 1.5))], 'tangency at (13.99999999999956, 7.414514817671858e-07)'), ('rel', 'sgTANGENT', [('SKETCHSEGMENT', (9.559742, 30.87469)), ('SKETCHSEGMENT', (12.499999, 29.37469))], 'tangency at (10.999999999999513, 30.874689649102528)'), ('rel', 'sgTANGENT', [('SKETCHSEGMENT', (11.0, 41.0)), ('SKETCHSEGMENT', (10.230529, 33.06035))], 'tangency at (10.999999547632338, 36.00000000000024)'), ('rel', 'sgSAMELENGTH', [('SKETCHSEGMENT', (15.499999, 1.5)), ('SKETCHSEGMENT', (12.499999, 29.37469))], 'equal radius, arcs at (15.49999873669879, 1.5000000000015135) and (12.499999101582066, 29.374689999998875)'), ('rel', 'sgCOINCIDENT', [('SKETCHPOINT', (0.0, 0.0)), ('ORIGIN', None)], 'corner on the origin'), ('dim', 'any', [('SKETCHSEGMENT', (15.499999, 1.5))], (17.0, 1.499998), 'radius of arc at (15.49999873669879, 1.5000000000015135)'), ('dim', 'any', [('SKETCHSEGMENT', (13.0, 11.29156))], (28.000002, 11.29155), 'radius of arc at (12.999999572117366, 11.291560000000278)'), ('dim', 'any', [('SKETCHSEGMENT', (8.832256, 22.947719))], (-5.335538, 18.020734), 'radius of arc at (8.832256340297263, 22.9477187273038)'), ('dim', 'any', [('SKETCHSEGMENT', (10.230529, 33.06035))], (15.461066, 30.120696), 'radius of arc at (10.230529486561835, 33.06035028856129)'), ('dim', 'any', [('SKETCHSEGMENT', (7.0, 0.0))], (7.0, -6.0), 'length of edge at (6.99999999999978, 3.707257408835929e-07)'), ('dim', 'any', [('SKETCHSEGMENT', (12.251415, 3.0))], (12.251415, 9.0), 'length of edge at (12.251414667399633, 3.0)'), ('dim', 'any', [('SKETCHSEGMENT', (9.501514, 27.87469))], (9.501514, 21.87469), 'length of edge at (9.501513665129377, 27.87469)'), ('dim', 'any', [('SKETCHSEGMENT', (9.559742, 30.87469))], (9.559743, 36.87469), 'length of edge at (9.559742480926975, 30.874689824551265)'), ('dim', 'any', [('SKETCHSEGMENT', (11.0, 41.0))], (17.0, 41.0), 'length of edge at (10.99999977381617, 41.00000000000012)'), ('dim', 'any', [('SKETCHSEGMENT', (9.205309, 46.0))], (9.205309, 52.0), 'length of edge at (9.205309050424535, 46.0)'), ('dim', 'any', [('SKETCHSEGMENT', (3.0, 38.0))], (3.0, 44.0), 'length of edge at (2.9999998560533685, 38.0)'), ('dim', 'any', [('SKETCHSEGMENT', (0.0, 19.0))], (-6.0, 19.0), 'length of edge at (0.0, 19.0)'), ('dim', 'H', [('SKETCHPOINT', (7.410618, 46.0)), ('SKETCHPOINT', (6.0, 38.0))], (6.705309, 32.0), 'horizontal extent of slanted edge at (6.705308906477905, 42.0)'), ('dim', 'V', [('SKETCHPOINT', (7.410618, 46.0)), ('SKETCHPOINT', (6.0, 38.0))], (-0.0, 42.0), 'vertical extent of slanted edge at (6.705308906477905, 42.0)'), ('dim', 'H', [('SKETCHPOINT', (14.002834, 3.0)), ('ORIGIN', None)], (7.001417, -5.0), 'x of corner (14.002834368256572, 3.0)'), ('dim', 'H', [('SKETCHPOINT', (10.504815, 19.575869)), ('ORIGIN', None)], (5.252407, 11.575869), 'x of corner (10.504814928179778, 19.575868507436635)'), ('dim', 'V', [('SKETCHPOINT', (10.504815, 19.575869)), ('ORIGIN', None)], (2.504815, 9.787934), 'y of corner (10.504814928179778, 19.575868507436635)'), ('dim', 'H', [('SKETCHPOINT', (7.999998, 27.87469)), ('ORIGIN', None)], (3.999999, 19.87469), 'x of corner (7.999998304665592, 27.87469)'), ('dim', 'V', [('SKETCHPOINT', (7.999998, 27.87469)), ('ORIGIN', None)], (-2e-06, 13.937345), 'y of corner (7.999998304665592, 27.87469)')]],
+        plans=[[('centerline', 0, ((0.0, -60.8), (0.0, 60.8)), 'revolve axis a = 0'), ('rel', 'sgCOINCIDENT', [('SKETCHPOINT', (0.0, 0.0)), ('SKETCHSEGMENT', (0.0, 54.72))], 'corner (0.0, 0.0) on the revolve axis'), ('rel', 'sgCOINCIDENT', [('SKETCHPOINT', (0.0, 38.0)), ('SKETCHSEGMENT', (0.0, 54.72))], 'corner (0.0, 38.0) on the revolve axis'), ('rel', 'sgHORIZONTAL2D', [('SKETCHSEGMENT', (7.0, 0.0))], 'horizontal edge at (6.99999999999978, 3.7072572645069357e-07)'), ('rel', 'sgHORIZONTAL2D', [('SKETCHSEGMENT', (12.251415, 3.0))], 'horizontal edge at (12.251414667409538, 3.0)'), ('rel', 'sgHORIZONTAL2D', [('SKETCHSEGMENT', (9.501514, 27.87469))], 'horizontal edge at (9.501513665175391, 27.87469)'), ('rel', 'sgHORIZONTAL2D', [('SKETCHSEGMENT', (9.559742, 30.87469))], 'horizontal edge at (9.55974248092695, 30.874689824551314)'), ('rel', 'sgVERTICAL2D', [('SKETCHSEGMENT', (11.0, 41.0))], 'vertical edge at (10.99999977381616, 41.00000000000012)'), ('rel', 'sgHORIZONTAL2D', [('SKETCHSEGMENT', (9.205309, 46.0))], 'horizontal edge at (9.205309050424535, 46.0)'), ('rel', 'sgHORIZONTAL2D', [('SKETCHSEGMENT', (3.0, 38.0))], 'horizontal edge at (2.9999998560533685, 38.0)'), ('rel', 'sgTANGENT', [('SKETCHSEGMENT', (7.0, 0.0)), ('SKETCHSEGMENT', (15.499999, 1.5))], 'tangency at (13.99999999999956, 7.414514529013871e-07)'), ('rel', 'sgTANGENT', [('SKETCHSEGMENT', (9.559742, 30.87469)), ('SKETCHSEGMENT', (12.499999, 29.37469))], 'tangency at (10.999999999999513, 30.874689649102628)'), ('rel', 'sgTANGENT', [('SKETCHSEGMENT', (11.0, 41.0)), ('SKETCHSEGMENT', (10.230529, 33.06035))], 'tangency at (10.999999547632319, 36.00000000000024)'), ('rel', 'sgSAMELENGTH', [('SKETCHSEGMENT', (15.499999, 1.5)), ('SKETCHSEGMENT', (12.499999, 29.37469))], 'equal radius, arcs at (15.499998736698792, 1.5000000000015135) and (12.499999101582254, 29.374689999998875)'), ('rel', 'sgCOINCIDENT', [('SKETCHPOINT', (0.0, 0.0)), ('ORIGIN', None)], 'corner on the origin'), ('dim', 'any', [('SKETCHSEGMENT', (15.499999, 1.5))], (17.0, 1.499998), 'radius of arc at (15.499998736698792, 1.5000000000015135)'), ('dim', 'any', [('SKETCHSEGMENT', (13.0, 11.29156))], (28.000002, 11.29155), 'radius of arc at (12.99999957211736, 11.291560000000278)'), ('dim', 'any', [('SKETCHSEGMENT', (8.832256, 22.947719))], (-5.335538, 18.020734), 'radius of arc at (8.832256340297242, 22.947718727303798)'), ('dim', 'any', [('SKETCHSEGMENT', (10.230529, 33.06035))], (15.461066, 30.120696), 'radius of arc at (10.230529486561828, 33.060350288561295)'), ('dim', 'any', [('SKETCHSEGMENT', (7.0, 0.0))], (7.0, -6.0), 'length of edge at (6.99999999999978, 3.7072572645069357e-07)'), ('dim', 'any', [('SKETCHSEGMENT', (12.251415, 3.0))], (12.251415, 9.0), 'length of edge at (12.251414667409538, 3.0)'), ('dim', 'any', [('SKETCHSEGMENT', (9.501514, 27.87469))], (9.501514, 21.87469), 'length of edge at (9.501513665175391, 27.87469)'), ('dim', 'any', [('SKETCHSEGMENT', (9.559742, 30.87469))], (9.559743, 36.87469), 'length of edge at (9.55974248092695, 30.874689824551314)'), ('dim', 'any', [('SKETCHSEGMENT', (11.0, 41.0))], (17.0, 41.0), 'length of edge at (10.99999977381616, 41.00000000000012)'), ('dim', 'any', [('SKETCHSEGMENT', (9.205309, 46.0))], (9.205309, 52.0), 'length of edge at (9.205309050424535, 46.0)'), ('dim', 'any', [('SKETCHSEGMENT', (3.0, 38.0))], (3.0, 44.0), 'length of edge at (2.9999998560533685, 38.0)'), ('dim', 'any', [('SKETCHSEGMENT', (0.0, 19.0))], (-6.0, 19.0), 'length of edge at (0.0, 19.0)'), ('dim', 'H', [('SKETCHPOINT', (7.410618, 46.0)), ('SKETCHPOINT', (6.0, 38.0))], (6.705309, 32.0), 'horizontal extent of slanted edge at (6.705308906477905, 42.0)'), ('dim', 'V', [('SKETCHPOINT', (7.410618, 46.0)), ('SKETCHPOINT', (6.0, 38.0))], (-0.0, 42.0), 'vertical extent of slanted edge at (6.705308906477905, 42.0)'), ('dim', 'H', [('SKETCHPOINT', (14.002834, 3.0)), ('ORIGIN', None)], (7.001417, -5.0), 'x of corner (14.002834368276378, 3.0)'), ('dim', 'H', [('SKETCHPOINT', (10.504815, 19.575869)), ('ORIGIN', None)], (5.252407, 11.575869), 'x of corner (10.50481492819786, 19.57586850740932)'), ('dim', 'V', [('SKETCHPOINT', (10.504815, 19.575869)), ('ORIGIN', None)], (2.504815, 9.787934), 'y of corner (10.50481492819786, 19.57586850740932)'), ('dim', 'H', [('SKETCHPOINT', (7.999998, 27.87469)), ('ORIGIN', None)], (3.999999, 19.87469), 'x of corner (7.999998304665585, 27.87469)'), ('dim', 'V', [('SKETCHPOINT', (7.999998, 27.87469)), ('ORIGIN', None)], (-2e-06, 13.937345), 'y of corner (7.999998304665585, 27.87469)')]],
         loops=[
         [
             ('line', (0.0, 0.0), (14.0, 7.41e-07)),
@@ -56,10 +56,10 @@ BLENDS = []
 CUTS = [
     dict(
         name="Cut 1 across the axis (-1, 0, 0)", op="cut", angle=1.570796326795, lo=-18.599998, hi=18.599998, volume=17589.1971,
-        turned=(-0.00000, 19.39971, 0.00000), centroid=(-0.00000, 19.21543, 0.00000), back=(-0.00000, 19.21543, -0.00000), holes=False,
+        turned=(-0.00000, 19.39971, 0.00000), centroid=(-0.00000, 19.21543, -0.00000), back=(0.00000, 19.21543, -0.00000), holes=False,
         helper=(-12.5, 32.0),
         expect="fully defined",
-        plans=[[('centerline', 0, ((-0.0, -60.8), (0.0, 60.8)), 'centerline a = 0'), ('rel', 'sgSYMMETRIC', [('SKETCHPOINT', (2.5, 46.0)), ('SKETCHPOINT', (-2.5, 46.0)), ('SKETCHSEGMENT', (0.0, 54.72))], 'corners (2.5, 46.0) and (-2.5, 46.0) symmetric'), ('rel', 'sgSYMMETRIC', [('SKETCHPOINT', (-1.649774, 42.0)), ('SKETCHPOINT', (1.649774, 42.0)), ('SKETCHSEGMENT', (0.0, 54.72))], 'corners (-1.6497737096716594, 42.0) and (1.6497737096716594, 42.0) symmetric'), ('dim', 'H', [('SKETCHPOINT', (-1.649774, 42.0)), ('ORIGIN', None)], (-0.824887, 34.0), 'x of corner (-1.6497737096716594, 42.0)'), ('dim', 'V', [('SKETCHPOINT', (-1.649774, 42.0)), ('ORIGIN', None)], (-9.649774, 21.0), 'y of corner (-1.6497737096716594, 42.0)'), ('dim', 'any', [('SKETCHSEGMENT', (0.0, 46.0))], (0.0, 52.0), 'length of edge at (0.0, 46.0)'), ('dim', 'V', [('SKETCHPOINT', (-2.5, 46.0)), ('SKETCHPOINT', (-1.649774, 42.0))], (-8.5, 44.0), 'vertical extent of slanted edge at (-2.07488685483583, 44.0)')]],
+        plans=[[('centerline', 0, ((-0.0, -60.8), (0.0, 60.8)), 'centerline a = 0'), ('rel', 'sgSYMMETRIC', [('SKETCHPOINT', (2.5, 46.0)), ('SKETCHPOINT', (-2.5, 46.0)), ('SKETCHSEGMENT', (0.0, 54.72))], 'corners (2.5, 46.0) and (-2.5, 46.0) symmetric'), ('rel', 'sgSYMMETRIC', [('SKETCHPOINT', (-1.649774, 42.0)), ('SKETCHPOINT', (1.649774, 42.0)), ('SKETCHSEGMENT', (0.0, 54.72))], 'corners (-1.6497737096716596, 42.0) and (1.6497737096716596, 42.0) symmetric'), ('dim', 'H', [('SKETCHPOINT', (-1.649774, 42.0)), ('ORIGIN', None)], (-0.824887, 34.0), 'x of corner (-1.6497737096716596, 42.0)'), ('dim', 'V', [('SKETCHPOINT', (-1.649774, 42.0)), ('ORIGIN', None)], (-9.649774, 21.0), 'y of corner (-1.6497737096716596, 42.0)'), ('dim', 'any', [('SKETCHSEGMENT', (0.0, 46.0))], (0.0, 52.0), 'length of edge at (0.0, 46.0)'), ('dim', 'V', [('SKETCHPOINT', (-2.5, 46.0)), ('SKETCHPOINT', (-1.649774, 42.0))], (-8.5, 44.0), 'vertical extent of slanted edge at (-2.07488685483583, 44.0)')]],
         loops=[
         [
             ('line', (2.5, 46.0), (-2.5, 46.0)),
@@ -86,7 +86,7 @@ CUTS = [
     ),
     dict(
         name="Cut 3 across the axis (0.5, 0, -0.866)", op="cut", angle=-2.617993877991, lo=-18.599998, hi=18.599998, volume=17326.5301,
-        turned=(0.00000, 19.02838, 0.00000), centroid=(0.00000, 18.83849, 0.00000), back=(-0.00000, 18.83849, -0.00000), holes=False,
+        turned=(0.00000, 19.02838, 0.00000), centroid=(0.00000, 18.83849, 0.00000), back=(0.00000, 18.83849, -0.00000), holes=False,
         helper=(-12.5, 32.0),
         expect="fully defined",
         plans=[[('centerline', 0, ((-0.0, -60.8), (0.0, 60.8)), 'centerline a = 0'), ('rel', 'sgSYMMETRIC', [('SKETCHPOINT', (2.5, 46.0)), ('SKETCHPOINT', (-2.5, 46.0)), ('SKETCHSEGMENT', (0.0, 54.72))], 'corners (2.5, 46.0) and (-2.5, 46.0) symmetric'), ('rel', 'sgSYMMETRIC', [('SKETCHPOINT', (-1.649774, 42.0)), ('SKETCHPOINT', (1.649774, 42.0)), ('SKETCHSEGMENT', (0.0, 54.72))], 'corners (-1.6497739499051658, 42.0) and (1.6497739499051658, 42.0) symmetric'), ('dim', 'H', [('SKETCHPOINT', (-1.649774, 42.0)), ('ORIGIN', None)], (-0.824887, 34.0), 'x of corner (-1.6497739499051658, 42.0)'), ('dim', 'V', [('SKETCHPOINT', (-1.649774, 42.0)), ('ORIGIN', None)], (-9.649774, 21.0), 'y of corner (-1.6497739499051658, 42.0)'), ('dim', 'any', [('SKETCHSEGMENT', (0.0, 46.0))], (0.0, 52.0), 'length of edge at (0.0, 46.0)'), ('dim', 'V', [('SKETCHPOINT', (-2.5, 46.0)), ('SKETCHPOINT', (-1.649774, 42.0))], (-8.5, 44.0), 'vertical extent of slanted edge at (-2.074886974952583, 44.0)')]],
@@ -113,6 +113,10 @@ from win32com.client import VARIANT
 MM = 0.001                        # SolidWorks API lengths are in metres
 NOTHING = VARIANT(pythoncom.VT_DISPATCH, None)
 ROUND_DIGITS = globals().get("ROUND_DIGITS", 3)   # significant digits of the final dimensions (0: as fitted)
+# a feature's check: volume within VOL_TOL of the expected, centre of mass within COM_TOL x SIZE (scripts with
+# scaled ellipsoids set them larger: SolidWorks' mass properties of a scaled sphere came 7e-5 and 4e-3 mm off)
+VOL_TOL = globals().get("VOL_TOL", 1e-4)
+COM_TOL = globals().get("COM_TOL", 1e-5)
 DIM_DECIMALS = globals().get("DIM_DECIMALS", 2)   # decimal places shown on length dimensions (mm)
 
 
@@ -219,10 +223,21 @@ class SW:
         self.linkable = []                       # (R or D, value mm, dimension name) for linking
         self.alldims = []                        # (dimension name, value in SI units, is angle) for rounding
         self.use_patterns = True
-        self.model = call0(self.app, "NewPart")
+        # pieces built before this script in the same part (SHARED_MODEL): their volume (mm^3) and centre of mass
+        # (mm), as SolidWorks measures them now. The checks are then on this script's own material: mass() takes
+        # the prior pieces away, moved as the body has been moved since (self.moved: rotation rows, translation)
+        self.moved = ([[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]], [0.0, 0.0, 0.0])
+        self.prior = None
+        # SHARED_MODEL: a part this script builds on (set by a composite script that runs several pieces' scripts
+        # in one part); otherwise a new part
+        self.model = globals().get("SHARED_MODEL") or call0(self.app, "NewPart")
         if self.model is None:                   # no default part template set: use it explicitly
             template = self.app.GetUserPreferenceStringValue(8)      # swDefaultTemplatePart
             self.model = self.app.NewDocument(template, 0, 0, 0)
+        if globals().get("SHARED_MODEL") is not None:
+            self.prior = self.mass()
+            print(f"prior pieces: volume {self.prior[0]:.3f} mm^3, centre of mass "
+                  f"({', '.join(f'{x:.3f}' for x in self.prior[1])}) mm")
 
     def selected(self):
         return self.model.SelectionManager.GetSelectedObjectCount2(-1)
@@ -1015,8 +1030,7 @@ class SW:
         except Exception as e:
             print(f"  turn about y failed: {type(e).__name__}: {e}")
         if f is not None:
-            v, c = self.mass()
-            if math.dist(c, target) <= 1e-4 * SIZE + 1e-4:
+            if self.moved_to(target, self.turns(1, angle)):
                 f.Name = name
                 return f"(Move/Copy Body, angle argument 2, {math.degrees(angle):+g} deg)"
             self.model.ClearSelection2(True)
@@ -1043,8 +1057,7 @@ class SW:
         except Exception as e:
             print(f"  turn about {'xyz'[m]} failed: {type(e).__name__}: {e}")
         if f is not None:
-            v, c = self.mass()
-            if math.dist(c, target) <= 1e-4 * SIZE + 1e-4:
+            if self.moved_to(target, self.turns(slot, angle)):
                 f.Name = name
                 return f"(Move/Copy Body, angle argument {slot + 1}, {math.degrees(angle):+g} deg)"
             self.model.ClearSelection2(True)
@@ -1073,8 +1086,7 @@ class SW:
                     print(f"  rotation attempt failed: {type(e).__name__}: {e}")
                 if f is None:
                     continue
-                v, c = self.mass()
-                if math.dist(c, target) <= 1e-4 * SIZE + 1e-4:
+                if self.moved_to(target, self.turns(slot, sign * angle)):
                     f.Name = name
                     return f"(Move/Copy Body, angle argument {slot + 1}, {sign * math.degrees(angle):+g} deg)"
                 self.model.ClearSelection2(True)
@@ -1102,10 +1114,11 @@ class SW:
                 print(f"  move attempt ({how}) failed: {type(e).__name__}: {e}")
             if f is None:
                 continue
-            v, c = self.mass()
-            if math.dist(c, target) <= 1e-4 * SIZE + 1e-4:
+            R_, t_ = self.moved
+            if self.moved_to(target, [(R_, [t_[i] + shift[i] for i in range(3)])]):
                 f.Name = name
                 return f"{name}: moved by ({', '.join(f'{x:g}' for x in shift)}) mm (Move/Copy Body, {how})"
+            v, c = self.mass()
             print(f"  move ({how}): centre of mass ({c[0]:.3f}, {c[1]:.3f}, {c[2]:.3f}), expected {tuple(round(x, 3) for x in target)}")
             self.model.ClearSelection2(True)
             f.Select2(False, 0)
@@ -1260,7 +1273,7 @@ class SW:
                 continue
             v, c = self.mass()
             print(f"  try reverse={rev} flip_start={flip}: volume {v:.3f} mm^3, centre of mass ({c[0]:.3f}, {c[1]:.3f}, {c[2]:.3f}) mm")
-            if abs(v - expected) <= 1e-4 * expected + 1e-3 and math.dist(c, centroid) <= 1e-5 * SIZE + 1e-4:
+            if abs(v - expected) <= VOL_TOL * expected + 1e-3 and math.dist(c, centroid) <= COM_TOL * SIZE + 1e-4:
                 f.Name = cy["name"]
                 return v
             self.model.ClearSelection2(True)
@@ -1304,8 +1317,8 @@ class SW:
                 if f is None:
                     print(f"  {b['name']}: {how} (mark {mark}) made no feature")
                     continue
-                ok_ = lambda v, c: (abs(v - b["volume"]) <= 1e-4 * b["volume"] + 1e-3
-                                    and math.dist(c, self.in_model_frame(b["centroid"])) <= 1e-5 * SIZE + 1e-4)
+                ok_ = lambda v, c: (abs(v - b["volume"]) <= VOL_TOL * b["volume"] + 1e-3
+                                    and math.dist(c, self.in_model_frame(b["centroid"])) <= COM_TOL * SIZE + 1e-4)
                 v, c = self.mass()
                 if ok_(v, c):
                     f.Name = b["name"]
@@ -1402,12 +1415,49 @@ class SW:
             return False
 
     def mass(self):
-        """Volume (mm^3) and centre of mass (mm) of the part."""
+        """Volume (mm^3) and centre of mass (mm) of the part, less the prior pieces (self.prior) if any."""
         self.model.ForceRebuild3(False)
         mp = call0(self.model.Extension, "CreateMassProperty")
         if mp is None:
             return 0.0, (0.0, 0.0, 0.0)
-        return mp.Volume / MM ** 3, tuple(c / MM for c in mp.CenterOfMass)
+        v, c = mp.Volume / MM ** 3, tuple(x / MM for x in mp.CenterOfMass)
+        P = getattr(self, "prior", None)
+        if not P:
+            return v, c
+        (v0, c0), (R, t) = P, self.moved
+        c0 = [sum(R[i][j] * c0[j] for j in range(3)) + t[i] for i in range(3)]
+        vp = v - v0
+        if vp <= 1e-9 * v0:
+            return vp, c
+        return vp, tuple((v * c[i] - v0 * c0[i]) / vp for i in range(3))
+
+    def turns(self, slot, angle):
+        """Candidates for the body's placement after a Move/Copy Body turn of angle (rad) in angle argument
+        slot: about z, y, x for arguments 1, 2, 3 (SolidWorks 2025) first, then about the other axes."""
+        axis0 = {0: 2, 1: 1, 2: 0}[slot]
+        out = []
+        for ax in [axis0] + [a for a in range(3) if a != axis0]:
+            c_, s_ = math.cos(angle), math.sin(angle)
+            Q = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]
+            i, j = [a for a in range(3) if a != ax]
+            sg = 1.0 if (i, j) in ((1, 2), (0, 1)) else -1.0      # right-handed about ax: (y, z), (z, x), (x, y)
+            Q[i][i], Q[i][j], Q[j][i], Q[j][j] = c_, -sg * s_, sg * s_, c_
+            R, t = self.moved
+            out.append(([[sum(Q[a][k] * R[k][b] for k in range(3)) for b in range(3)] for a in range(3)],
+                        [sum(Q[a][k] * t[k] for k in range(3)) for a in range(3)]))
+        return out
+
+    def moved_to(self, target, placements):
+        """After a move: True if the centre of mass is at target (mm). With prior pieces, each candidate placement
+        of the body is tried for taking them away, and the one that fits is kept."""
+        keep = self.moved
+        for pl in (placements if self.prior else [keep]):
+            self.moved = pl
+            v, c = self.mass()
+            if math.dist(c, target) <= max(1e-4, 2 * COM_TOL) * SIZE + 1e-4:   # 1e-4 x SIZE but after a Scale
+                return True
+        self.moved = keep
+        return False
 
     def direction_line(self, v, name):
         """A 3D sketch with one line from the origin along v (model frame): the direction reference of an
@@ -1473,7 +1523,7 @@ class SW:
             dc = math.dist(c, centroid)
             print(f"  try reverse={rev} flip_start={flip} depth={h / MM:g}: volume {v:.3f} mm^3, centre of mass "
                   f"({c[0]:.3f}, {c[1]:.3f}, {c[2]:.3f}) mm")
-            if abs(v - expected) <= 1e-4 * expected + 1e-3 and dc <= 1e-5 * SIZE + 1e-4:
+            if abs(v - expected) <= VOL_TOL * expected + 1e-3 and dc <= COM_TOL * SIZE + 1e-4:
                 f.Name = name
                 return v
             self.model.ClearSelection2(True)
@@ -1508,7 +1558,7 @@ class SW:
                 continue
             v, c = self.mass()
             print(f"  revolve: volume {v:.3f} mm^3, centre of mass ({c[0]:.3f}, {c[1]:.3f}, {c[2]:.3f}) mm")
-            if abs(v - expected) <= 1e-4 * expected + 1e-3 and math.dist(c, centroid) <= 1e-5 * SIZE + 1e-4:
+            if abs(v - expected) <= VOL_TOL * expected + 1e-3 and math.dist(c, centroid) <= COM_TOL * SIZE + 1e-4:
                 f.Name = name
                 return v
             self.model.ClearSelection2(True)
@@ -1690,10 +1740,25 @@ def pattern_step(sw, st):
         build_step(sw, c)
 
 
+def to_build_frame(sw):
+    """With prior pieces in the part: turn them into this script's build frame (ROT) first, as the script turns
+    the whole body back to the STL frame at its end."""
+    P = sw.prior
+    if not P or all(abs(ROT[r][c] - (r == c)) < 1e-12 for r in range(3) for c in range(3)):
+        return
+    tgt = [sum(ROT[i][j] * P[1][j] for j in range(3)) for i in range(3)]
+    r = sw.quarter_turn(tgt, "Turn the part to the build frame")
+    if r is None:
+        raise RuntimeError("no quarter turn brings the prior pieces to this piece's build frame")
+    sw.moved = ([list(map(float, row)) for row in ROT], [0.0, 0.0, 0.0])
+    print("turned the part to the build frame " + r)
+
+
 def build():
     sw = SW()
     print(f"connected to SolidWorks; new part created; building {len(FEATURES)} feature(s)")
     set_units(sw)
+    to_build_frame(sw)
     for n, st in enumerate(FEATURES, 1):
         if st.get("op") == "pattern":
             pattern_step(sw, st)

@@ -59,8 +59,9 @@ exact mode: tolerance 0.0909 mm, surfaces plane, cylinder, cone, sphere, torus, 
   2.5D: cut along z over [-8.0000, 8.0000] (through), 3 edges
   2.5D: cut along z over [-8.0000, 8.0000] (through), 3 edges
   2.5D: cut along z over [-8.0000, 8.0000] (through), 3 edges
-  2.5D along y: 5 levels, 29 extrusion(s) and 4 cut(s), 0 revolved feature(s), 109 profile edges, volume error 0.056 %, max distance mesh->model 0.0028 mm, model->mesh 2.0933 mm, valid=True (6.3s)
+  2.5D along y: 5 levels, 29 extrusion(s) and 4 cut(s), 0 revolved feature(s), 109 profile edges, volume error 0.056 %, max distance mesh->model 0.0028 mm, model->mesh 2.1100 mm, valid=True (3.7s)
   2.5D: checks failed; using the surface arrangement
+  approximate candidate: 2.5D along y (mesh->model 0.0028 mm, model->mesh 2.1100 mm, volume error 0.056 %; 5.80 x the acceptance limits)
   2.5D: trying the y axis (84.8 % of the area)
   2.5D along y with 48 slanted planar face(s)
   a circle track over 4 slabs is 2 circles (radii 3.7500, 3.7466)
@@ -114,13 +115,13 @@ exact mode: tolerance 0.0909 mm, surfaces plane, cylinder, cone, sphere, torus, 
   2.5D: cut along z over [-8.0000, 8.0000] (through), 3 edges
   2.5D: cut along z over [-8.0000, 8.0000] (through), 3 edges
   2.5D: cut along z over [-8.0000, 8.0000] (through), 3 edges
-  2.5D along y: 5 levels, 29 extrusion(s) and 4 cut(s), 0 revolved feature(s), 109 profile edges, volume error 0.056 %, max distance mesh->model 0.0028 mm, model->mesh 2.0933 mm, valid=True (5.4s)
+  2.5D along y: 5 levels, 29 extrusion(s) and 4 cut(s), 0 revolved feature(s), 109 profile edges, volume error 0.056 %, max distance mesh->model 0.0028 mm, model->mesh 2.1100 mm, valid=True (2.9s)
   2.5D: checks failed; using the surface arrangement
   2.5D: trying the z axis (82.5 % of the area)
   2.5D along z (82.5 % of the area) with 4 off-axis cylinder(s): boss d=16.000, boss d=16.000, hole d=7.500, hole d=7.500
   snapping: 0 of 1 loop(s) snapped to clean geometry
   linear pattern: 23 copies of 4 edge(s), step (-6.0000, 0.0000) mm
-  2.5D along z: 2 levels, 1 extrusion(s) and 0 cut(s), 0 revolved feature(s), 102 profile edges, volume error 0.051 %, max distance mesh->model 0.0000 mm, model->mesh 0.0299 mm, valid=True (0.4s)
+  2.5D along z: 2 levels, 1 extrusion(s) and 0 cut(s), 0 revolved feature(s), 102 profile edges, volume error 0.051 %, max distance mesh->model 0.0000 mm, model->mesh 0.0298 mm, valid=True (0.2s)
   STL vertices to the model's faces: max 0.0000 mm (exact distances)
   STL volume 38124.54, with the chord error over each triangle 38144.09 mm^3 (largest chord error 0.0270 mm)
   STL surface to the model's faces, beyond each triangle's chord error: max 0.0085 mm
@@ -131,10 +132,10 @@ symmetry imposed: none (detected: D2 about frame axis z)
 solid valid: True, faces: 120
 deviation:
   ref_to_model  mean 0.0000  median 0.0000  p95 0.0000  max 0.0000 mm
-  model_to_ref  mean 0.0028  median 0.0000  p95 0.0239  max 0.0298 mm
+  model_to_ref  mean 0.0028  median 0.0000  p95 0.0240  max 0.0298 mm
   volume ref 38144.09  model 38144.11 mm^3  (+0.00 %)
-time: 198.6 s
-script: feature script, verified: volume 0.0001 %, max distance 0.0000 mm (0.6s)
-SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 19 dimension(s), 19 relation(s)) (6.0s)
-saved: D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\rack\rack.step, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\rack\rack.stl, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\rack\rack_cadquery.py, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\rack\rack_solidworks.py, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\rack\rack_report.txt
-stage times (s): bars 5.6, heightfield 141.8, symmetry 2.5, prism 42.0, heal+mesh 0.3, check 5.3, volume 0.8, readback 0.3, CQ script 0.6, SW script 5.3
+time: 30.7 s
+script: feature script, verified: volume 0.0001 %, max distance 0.0000 mm (0.2s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 19 dimension(s), 19 relation(s)) (3.7s)
+saved: out/exact-real/rack/rack.step, out/exact-real/rack/rack.stl, out/exact-real/rack/rack_cadquery.py, out/exact-real/rack/rack_solidworks.py, out/exact-real/rack/rack_report.txt
+stage times (s): bars 1.1, heightfield 6.6, symmetry 1.2, prism 20.5, heal+mesh 0.1, check 1.0, volume 0.1, readback 0.1, CQ script 0.2, SW script 3.3

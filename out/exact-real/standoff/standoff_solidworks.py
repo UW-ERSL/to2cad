@@ -31,7 +31,7 @@ FEATURES = [
         ],
     ),
     dict(
-        name="Boss 2 y 0 to 12", op="add", lo=0.0, hi=12.0, volume=4825.4852, centroid=(-0.00000, -21.50000, 6.00000), holes=False,
+        name="Boss 2 y 0 to 12", op="add", lo=0.0, hi=12.0, volume=4825.4852, centroid=(0.00000, -21.50000, 6.00000), holes=False,
         expect="fully defined",
         plans=[],
         loops=[
@@ -41,7 +41,7 @@ FEATURES = [
         ],
     ),
     dict(
-        name="Boss 3 y 0 to 12", op="add", lo=0.0, hi=12.0, volume=7238.2283, centroid=(-0.00000, 0.00000, 6.00000), holes=False,
+        name="Boss 3 y 0 to 12", op="add", lo=0.0, hi=12.0, volume=7238.2283, centroid=(0.00000, 0.00000, 6.00000), holes=False,
         expect="fully defined",
         plans=[],
         loops=[
@@ -53,7 +53,7 @@ FEATURES = [
     dict(
         name="Boss 4 y 12 to 15", op="add", lo=12.0, hi=15.0, volume=25260.9026, centroid=(0.00000, 0.00000, 11.35096), holes=False,
         expect="fully defined",
-        plans=[[('centerline', 0, ((-0.0, -58.372861), (0.0, 58.372861)), 'centerline a = 0'), ('rel', 'sgSYMMETRIC', [('SKETCHPOINT', (-22.37098, 33.159299)), ('SKETCHPOINT', (22.37098, 33.159299)), ('SKETCHSEGMENT', (0.0, 52.535575))], 'corners (-22.370979588319308, 33.15929938978854) and (22.370979588319308, 33.15929938978854) symmetric'), ('rel', 'sgSYMMETRIC', [('SKETCHPOINT', (32.177658, 32.380345)), ('SKETCHPOINT', (-32.177658, 32.380345)), ('SKETCHSEGMENT', (0.0, 52.535575))], 'corners (32.17765776729705, 32.38034493112219) and (-32.17765776729705, 32.38034493112219) symmetric'), ('rel', 'sgSYMMETRIC', [('SKETCHPOINT', (44.13297, 11.67786)), ('SKETCHPOINT', (-44.13297, 11.67786)), ('SKETCHSEGMENT', (0.0, 52.535575))], 'corners (44.13297010446611, 11.677859851159797) and (-44.13297010446611, 11.677859851159797) symmetric'), ('rel', 'sgSYMMETRIC', [('SKETCHPOINT', (39.902289, 2.794188)), ('SKETCHPOINT', (-39.902289, 2.794188)), ('SKETCHSEGMENT', (0.0, 52.535575))], 'corners (39.90228870852309, 2.794187909563532) and (-39.90228870852309, 2.794187909563532) symmetric'), ('rel', 'sgSYMMETRIC', [('SKETCHPOINT', (17.533079, -35.952628)), ('SKETCHPOINT', (-17.533079, -35.952628)), ('SKETCHSEGMENT', (0.0, 52.535575))], 'corners (17.533079106779716, -35.95262760393838) and (-17.533079106779716, -35.95262760393838) symmetric'), ('rel', 'sgSYMMETRIC', [('SKETCHPOINT', (11.953639, -44.053811)), ('SKETCHPOINT', (-11.953639, -44.053811)), ('SKETCHSEGMENT', (0.0, 52.535575))], 'corners (11.953638620325783, -44.053810582988156) and (-11.953638620325783, -44.053810582988156) symmetric'), ('rel', 'sgSAMELENGTH', [('SKETCHSEGMENT', (0.0, 40.000001)), ('SKETCHSEGMENT', (35.669191, -18.10273))], 'equal radius, arcs at (0.0, 40.00000054035849) and (35.66919069015138, -18.10273035026372)'), ('rel', 'sgSAMELENGTH', [('SKETCHSEGMENT', (35.669191, -18.10273)), ('SKETCHSEGMENT', (-35.669191, -18.10273))], 'equal radius, arcs at (35.66919069015138, -18.10273035026372) and (-35.669190690151375, -18.102730350263716)'), ('rel', 'sgSAMELENGTH', [('SKETCHSEGMENT', (27.17309, 31.48043)), ('SKETCHSEGMENT', (40.849398, 7.79237))], 'equal radius, arcs at (27.17309003169301, 31.480430399599765) and (40.84939806949431, 7.792369919366688)'), ('rel', 'sgSAMELENGTH', [('SKETCHSEGMENT', (40.849398, 7.79237)), ('SKETCHSEGMENT', (13.676309, -39.272799))], 'equal radius, arcs at (40.84939806949431, 7.792369919366688) and (13.676308977396946, -39.27279929626948)'), ('rel', 'sgSAMELENGTH', [('SKETCHSEGMENT', (13.676309, -39.272799)), ('SKETCHSEGMENT', (-13.676309, -39.272799))], 'equal radius, arcs at (13.676308977396946, -39.27279929626948) and (-13.676308977396957, -39.27279929626949)'), ('rel', 'sgSAMELENGTH', [('SKETCHSEGMENT', (-13.676309, -39.272799)), ('SKETCHSEGMENT', (-40.849398, 7.79237))], 'equal radius, arcs at (-13.676308977396957, -39.27279929626949) and (-40.84939806949419, 7.792369919366745)'), ('rel', 'sgSAMELENGTH', [('SKETCHSEGMENT', (-40.849398, 7.79237)), ('SKETCHSEGMENT', (-27.17309, 31.48043))], 'equal radius, arcs at (-40.84939806949419, 7.792369919366745) and (-27.17309003169301, 31.48043039959977)'), ('rel', 'sgSAMELENGTH', [('SKETCHSEGMENT', (47.069369, 28.38227)), ('SKETCHSEGMENT', (0.0, -55.000002))], 'equal radius, arcs at (47.06936931818421, 28.38226952265441) and (0.0, -55.00000243502139)'), ('rel', 'sgSAMELENGTH', [('SKETCHSEGMENT', (0.0, -55.000002)), ('SKETCHSEGMENT', (-47.069369, 28.38227))], 'equal radius, arcs at (0.0, -55.00000243502139) and (-47.06936931818421, 28.38226952265441)'), ('dim', 'H', [('SKETCHPOINT', (-22.37098, 33.159299)), ('ORIGIN', None)], (-11.18549, 25.159299), 'x of corner (-22.370979588319308, 33.15929938978854)'), ('dim', 'V', [('SKETCHPOINT', (-22.37098, 33.159299)), ('ORIGIN', None)], (-30.37098, 16.57965), 'y of corner (-22.370979588319308, 33.15929938978854)'), ('dim', 'any', [('SKETCHSEGMENT', (0.0, 40.000001))], (0.0, 79.999988), 'radius of arc at (0.0, 40.00000054035849)'), ('dim', 'any', [('SKETCHSEGMENT', (27.17309, 31.48043))], (26.382455, 21.511724), 'radius of arc at (27.17309003169301, 31.480430399599765)'), ('dim', 'any', [('SKETCHSEGMENT', (47.069369, 28.38227))], (56.899648, 35.264539), 'radius of arc at (47.06936931818421, 28.38226952265441)'), ('dim', 'H', [('SKETCHPOINT', (32.177658, 32.380345)), ('ORIGIN', None)], (16.088829, 24.380345), 'x of corner (32.17765776729705, 32.38034493112219)'), ('dim', 'V', [('SKETCHPOINT', (32.177658, 32.380345)), ('ORIGIN', None)], (24.177658, 16.190172), 'y of corner (32.17765776729705, 32.38034493112219)'), ('dim', 'H', [('SKETCHPOINT', (44.13297, 11.67786)), ('ORIGIN', None)], (22.066485, 3.67786), 'x of corner (44.13297010446611, 11.677859851159797)'), ('dim', 'V', [('SKETCHPOINT', (44.13297, 11.67786)), ('ORIGIN', None)], (36.13297, 5.83893), 'y of corner (44.13297010446611, 11.677859851159797)'), ('dim', 'H', [('SKETCHPOINT', (39.902289, 2.794188)), ('ORIGIN', None)], (19.951144, -5.205812), 'x of corner (39.90228870852309, 2.794187909563532)'), ('dim', 'V', [('SKETCHPOINT', (39.902289, 2.794188)), ('ORIGIN', None)], (31.902289, 1.397094), 'y of corner (39.90228870852309, 2.794187909563532)'), ('dim', 'H', [('SKETCHPOINT', (17.533079, -35.952628)), ('ORIGIN', None)], (8.76654, -43.952628), 'x of corner (17.533079106779716, -35.95262760393838)'), ('dim', 'V', [('SKETCHPOINT', (17.533079, -35.952628)), ('ORIGIN', None)], (9.533079, -17.976314), 'y of corner (17.533079106779716, -35.95262760393838)'), ('dim', 'H', [('SKETCHPOINT', (11.953639, -44.053811)), ('ORIGIN', None)], (5.976819, -52.053811), 'x of corner (11.953638620325783, -44.053810582988156)'), ('dim', 'V', [('SKETCHPOINT', (11.953639, -44.053811)), ('ORIGIN', None)], (3.953639, -22.026905), 'y of corner (11.953638620325783, -44.053810582988156)')]],
+        plans=[[('centerline', 0, ((-0.0, -58.372861), (0.0, 58.372861)), 'centerline a = 0'), ('rel', 'sgSYMMETRIC', [('SKETCHPOINT', (-22.37098, 33.159299)), ('SKETCHPOINT', (22.37098, 33.159299)), ('SKETCHSEGMENT', (0.0, 52.535575))], 'corners (-22.3709795883193, 33.15929938978853) and (22.3709795883193, 33.15929938978853) symmetric'), ('rel', 'sgSYMMETRIC', [('SKETCHPOINT', (32.177658, 32.380345)), ('SKETCHPOINT', (-32.177658, 32.380345)), ('SKETCHSEGMENT', (0.0, 52.535575))], 'corners (32.177657767351555, 32.38034493114752) and (-32.177657767351555, 32.38034493114752) symmetric'), ('rel', 'sgSYMMETRIC', [('SKETCHPOINT', (44.13297, 11.67786)), ('SKETCHPOINT', (-44.13297, 11.67786)), ('SKETCHSEGMENT', (0.0, 52.535575))], 'corners (44.13297010446617, 11.677859851159713) and (-44.13297010446617, 11.677859851159713) symmetric'), ('rel', 'sgSYMMETRIC', [('SKETCHPOINT', (39.902289, 2.794188)), ('SKETCHPOINT', (-39.902289, 2.794188)), ('SKETCHSEGMENT', (0.0, 52.535575))], 'corners (39.90228870852315, 2.7941879095635365) and (-39.90228870852315, 2.7941879095635365) symmetric'), ('rel', 'sgSYMMETRIC', [('SKETCHPOINT', (17.533079, -35.952628)), ('SKETCHPOINT', (-17.533079, -35.952628)), ('SKETCHSEGMENT', (0.0, 52.535575))], 'corners (17.53307910693507, -35.95262760386262) and (-17.53307910693507, -35.95262760386262) symmetric'), ('rel', 'sgSYMMETRIC', [('SKETCHPOINT', (11.953639, -44.053811)), ('SKETCHPOINT', (-11.953639, -44.053811)), ('SKETCHSEGMENT', (0.0, 52.535575))], 'corners (11.953638620313058, -44.05381058313202) and (-11.953638620313058, -44.05381058313202) symmetric'), ('rel', 'sgSAMELENGTH', [('SKETCHSEGMENT', (0.0, 40.000001)), ('SKETCHSEGMENT', (35.669191, -18.10273))], 'equal radius, arcs at (0.0, 40.00000054035845) and (35.66919069015138, -18.10273035026372)'), ('rel', 'sgSAMELENGTH', [('SKETCHSEGMENT', (35.669191, -18.10273)), ('SKETCHSEGMENT', (-35.669191, -18.10273))], 'equal radius, arcs at (35.66919069015138, -18.10273035026372) and (-35.669190690151375, -18.102730350263716)'), ('rel', 'sgSAMELENGTH', [('SKETCHSEGMENT', (27.17309, 31.48043)), ('SKETCHSEGMENT', (40.849398, 7.79237))], 'equal radius, arcs at (27.17309003169301, 31.48043039959976) and (40.8493980694943, 7.792369919366697)'), ('rel', 'sgSAMELENGTH', [('SKETCHSEGMENT', (40.849398, 7.79237)), ('SKETCHSEGMENT', (13.676309, -39.272799))], 'equal radius, arcs at (40.8493980694943, 7.792369919366697) and (13.67630897739702, -39.27279929626953)'), ('rel', 'sgSAMELENGTH', [('SKETCHSEGMENT', (13.676309, -39.272799)), ('SKETCHSEGMENT', (-13.676309, -39.272799))], 'equal radius, arcs at (13.67630897739702, -39.27279929626953) and (-13.676308977397019, -39.27279929626953)'), ('rel', 'sgSAMELENGTH', [('SKETCHSEGMENT', (-13.676309, -39.272799)), ('SKETCHSEGMENT', (-40.849398, 7.79237))], 'equal radius, arcs at (-13.676308977397019, -39.27279929626953) and (-40.849398069494306, 7.792369919366692)'), ('rel', 'sgSAMELENGTH', [('SKETCHSEGMENT', (-40.849398, 7.79237)), ('SKETCHSEGMENT', (-27.17309, 31.48043))], 'equal radius, arcs at (-40.849398069494306, 7.792369919366692) and (-27.17309003169301, 31.480430399599747)'), ('rel', 'sgSAMELENGTH', [('SKETCHSEGMENT', (47.069369, 28.38227)), ('SKETCHSEGMENT', (0.0, -55.000002))], 'equal radius, arcs at (47.06936931818421, 28.38226952265441) and (0.0, -55.000002435021415)'), ('rel', 'sgSAMELENGTH', [('SKETCHSEGMENT', (0.0, -55.000002)), ('SKETCHSEGMENT', (-47.069369, 28.38227))], 'equal radius, arcs at (0.0, -55.000002435021415) and (-47.0693693181842, 28.382269522654408)'), ('dim', 'H', [('SKETCHPOINT', (-22.37098, 33.159299)), ('ORIGIN', None)], (-11.18549, 25.159299), 'x of corner (-22.3709795883193, 33.15929938978853)'), ('dim', 'V', [('SKETCHPOINT', (-22.37098, 33.159299)), ('ORIGIN', None)], (-30.37098, 16.57965), 'y of corner (-22.3709795883193, 33.15929938978853)'), ('dim', 'any', [('SKETCHSEGMENT', (0.0, 40.000001))], (0.0, 79.999988), 'radius of arc at (0.0, 40.00000054035845)'), ('dim', 'any', [('SKETCHSEGMENT', (27.17309, 31.48043))], (26.382455, 21.511724), 'radius of arc at (27.17309003169301, 31.48043039959976)'), ('dim', 'any', [('SKETCHSEGMENT', (47.069369, 28.38227))], (56.899648, 35.264539), 'radius of arc at (47.06936931818421, 28.38226952265441)'), ('dim', 'H', [('SKETCHPOINT', (32.177658, 32.380345)), ('ORIGIN', None)], (16.088829, 24.380345), 'x of corner (32.177657767351555, 32.38034493114752)'), ('dim', 'V', [('SKETCHPOINT', (32.177658, 32.380345)), ('ORIGIN', None)], (24.177658, 16.190172), 'y of corner (32.177657767351555, 32.38034493114752)'), ('dim', 'H', [('SKETCHPOINT', (44.13297, 11.67786)), ('ORIGIN', None)], (22.066485, 3.67786), 'x of corner (44.13297010446617, 11.677859851159713)'), ('dim', 'V', [('SKETCHPOINT', (44.13297, 11.67786)), ('ORIGIN', None)], (36.13297, 5.83893), 'y of corner (44.13297010446617, 11.677859851159713)'), ('dim', 'H', [('SKETCHPOINT', (39.902289, 2.794188)), ('ORIGIN', None)], (19.951144, -5.205812), 'x of corner (39.90228870852315, 2.7941879095635365)'), ('dim', 'V', [('SKETCHPOINT', (39.902289, 2.794188)), ('ORIGIN', None)], (31.902289, 1.397094), 'y of corner (39.90228870852315, 2.7941879095635365)'), ('dim', 'H', [('SKETCHPOINT', (17.533079, -35.952628)), ('ORIGIN', None)], (8.76654, -43.952628), 'x of corner (17.53307910693507, -35.95262760386262)'), ('dim', 'V', [('SKETCHPOINT', (17.533079, -35.952628)), ('ORIGIN', None)], (9.533079, -17.976314), 'y of corner (17.53307910693507, -35.95262760386262)'), ('dim', 'H', [('SKETCHPOINT', (11.953639, -44.053811)), ('ORIGIN', None)], (5.976819, -52.053811), 'x of corner (11.953638620313058, -44.05381058313202)'), ('dim', 'V', [('SKETCHPOINT', (11.953639, -44.053811)), ('ORIGIN', None)], (3.953639, -22.026905), 'y of corner (11.953638620313058, -44.05381058313202)')]],
         loops=[
         [
             ('arc', (-22.370979588, 33.15929939), (0.0, 40.00000054), (22.370979588, 33.15929939)),
@@ -74,18 +74,18 @@ FEATURES = [
     dict(
         name="Boss 5 y 15 to 18", op="add", lo=15.0, hi=18.0, volume=46166.4996, centroid=(0.00000, 0.00000, 13.68260), holes=False,
         expect="fully defined",
-        plans=[[('centerline', 0, ((-0.0, -60.613359), (0.0, 60.613359)), 'centerline a = 0'), ('rel', 'sgSYMMETRIC', [('SKETCHPOINT', (-14.941452, -44.324)), ('SKETCHPOINT', (14.941452, -44.324)), ('SKETCHSEGMENT', (0.0, 54.552023))], 'corners (-14.941451571133426, -44.324000139221894) and (14.941451571133426, -44.324000139221894) symmetric'), ('rel', 'sgSYMMETRIC', [('SKETCHPOINT', (18.84615, -38.650001)), ('SKETCHPOINT', (-18.84615, -38.650001)), ('SKETCHSEGMENT', (0.0, 54.552023))], 'corners (18.846150367458293, -38.65000075358806) and (-18.846150367458293, -38.65000075358806) symmetric'), ('rel', 'sgSYMMETRIC', [('SKETCHPOINT', (42.89496, 3.003752)), ('SKETCHPOINT', (-42.89496, 3.003752)), ('SKETCHSEGMENT', (0.0, 54.552023))], 'corners (42.894960445041704, 3.003752031165126) and (-42.894960445041704, 3.003752031165126) symmetric'), ('rel', 'sgSYMMETRIC', [('SKETCHPOINT', (45.85643, 9.222319)), ('SKETCHPOINT', (-45.85643, 9.222319)), ('SKETCHSEGMENT', (0.0, 54.552023))], 'corners (45.856429765326, 9.22231933435582) and (-45.856429765326, 9.22231933435582) symmetric'), ('rel', 'sgSYMMETRIC', [('SKETCHPOINT', (30.911052, 35.099846)), ('SKETCHPOINT', (-30.911052, 35.099846)), ('SKETCHSEGMENT', (0.0, 54.552023))], 'corners (30.911052215697453, 35.09984647206651) and (-30.911052215697453, 35.09984647206651) symmetric'), ('rel', 'sgSYMMETRIC', [('SKETCHPOINT', (24.053956, 35.642777)), ('SKETCHPOINT', (-24.053956, 35.642777)), ('SKETCHSEGMENT', (0.0, 54.552023))], 'corners (24.05395567228571, 35.642777488310394) and (-24.05395567228571, 35.642777488310394) symmetric'), ('rel', 'sgSAMELENGTH', [('SKETCHSEGMENT', (0.0, -58.000002)), ('SKETCHSEGMENT', (50.833292, 27.840171))], 'equal radius, arcs at (0.0, -58.000002427850696) and (50.833291747733995, 27.840170815122)'), ('rel', 'sgSAMELENGTH', [('SKETCHSEGMENT', (50.833292, 27.840171)), ('SKETCHSEGMENT', (-50.833292, 27.840171))], 'equal radius, arcs at (50.833291747733995, 27.840170815122) and (-50.83329174773401, 27.840170815122004)'), ('rel', 'sgSAMELENGTH', [('SKETCHSEGMENT', (16.147653, -40.973522)), ('SKETCHSEGMENT', (27.41028, 34.471038))], 'equal radius, arcs at (16.14765280073331, -40.97352192739128) and (27.410279877534766, 34.471038455924884)'), ('rel', 'sgSAMELENGTH', [('SKETCHSEGMENT', (27.41028, 34.471038)), ('SKETCHSEGMENT', (-27.41028, 34.471038))], 'equal radius, arcs at (27.410279877534766, 34.471038455924884) and (-27.410279877534762, 34.471038455924855)'), ('rel', 'sgSAMELENGTH', [('SKETCHSEGMENT', (-27.41028, 34.471038)), ('SKETCHSEGMENT', (-16.147653, -40.973522))], 'equal radius, arcs at (-27.410279877534762, 34.471038455924855) and (-16.147652800733326, -40.97352192739129)'), ('rel', 'sgSAMELENGTH', [('SKETCHSEGMENT', (36.02542, -23.47699)), ('SKETCHSEGMENT', (0.0, 42.999997))], 'equal radius, arcs at (36.025419911097906, -23.476989942064414) and (0.0, 42.999996559019834)'), ('rel', 'sgSAMELENGTH', [('SKETCHSEGMENT', (0.0, 42.999997)), ('SKETCHSEGMENT', (-36.02542, -23.47699))], 'equal radius, arcs at (0.0, 42.999996559019834) and (-36.025419911097906, -23.476989942064414)'), ('rel', 'sgSAMELENGTH', [('SKETCHSEGMENT', (43.557933, 6.502477)), ('SKETCHSEGMENT', (-43.557933, 6.502477))], 'equal radius, arcs at (43.557933239524395, 6.502477457240923) and (-43.55793323952439, 6.5024774572409285)'), ('dim', 'H', [('SKETCHPOINT', (18.84615, -38.650001)), ('ORIGIN', None)], (9.423075, -46.650001), 'x of corner (18.846150367458293, -38.65000075358806)'), ('dim', 'V', [('SKETCHPOINT', (18.84615, -38.650001)), ('ORIGIN', None)], (10.84615, -19.325), 'y of corner (18.846150367458293, -38.65000075358806)'), ('dim', 'any', [('SKETCHSEGMENT', (0.0, -58.000002))], (0.0, -73.0), 'radius of arc at (0.0, -58.000002427850696)'), ('dim', 'any', [('SKETCHSEGMENT', (16.147653, -40.973522))], (10.381163, -37.005175), 'radius of arc at (16.14765280073331, -40.97352192739128)'), ('dim', 'any', [('SKETCHSEGMENT', (36.02542, -23.47699))], (72.050845, -46.953985), 'radius of arc at (36.025419911097906, -23.476989942064414)'), ('dim', 'any', [('SKETCHSEGMENT', (43.557933, 6.502477))], (37.23801, 9.512215), 'radius of arc at (43.557933239524395, 6.502477457240923)'), ('dim', 'H', [('SKETCHPOINT', (-14.941452, -44.324)), ('ORIGIN', None)], (-7.470726, -52.324), 'x of corner (-14.941451571133426, -44.324000139221894)'), ('dim', 'V', [('SKETCHPOINT', (-14.941452, -44.324)), ('ORIGIN', None)], (-22.941452, -22.162), 'y of corner (-14.941451571133426, -44.324000139221894)'), ('dim', 'H', [('SKETCHPOINT', (42.89496, 3.003752)), ('ORIGIN', None)], (21.44748, -4.996248), 'x of corner (42.894960445041704, 3.003752031165126)'), ('dim', 'V', [('SKETCHPOINT', (42.89496, 3.003752)), ('ORIGIN', None)], (34.89496, 1.501876), 'y of corner (42.894960445041704, 3.003752031165126)'), ('dim', 'H', [('SKETCHPOINT', (45.85643, 9.222319)), ('ORIGIN', None)], (22.928215, 1.222319), 'x of corner (45.856429765326, 9.22231933435582)'), ('dim', 'V', [('SKETCHPOINT', (45.85643, 9.222319)), ('ORIGIN', None)], (37.85643, 4.61116), 'y of corner (45.856429765326, 9.22231933435582)'), ('dim', 'H', [('SKETCHPOINT', (30.911052, 35.099846)), ('ORIGIN', None)], (15.455526, 27.099846), 'x of corner (30.911052215697453, 35.09984647206651)'), ('dim', 'V', [('SKETCHPOINT', (30.911052, 35.099846)), ('ORIGIN', None)], (22.911052, 17.549923), 'y of corner (30.911052215697453, 35.09984647206651)'), ('dim', 'H', [('SKETCHPOINT', (24.053956, 35.642777)), ('ORIGIN', None)], (12.026978, 27.642777), 'x of corner (24.05395567228571, 35.642777488310394)'), ('dim', 'V', [('SKETCHPOINT', (24.053956, 35.642777)), ('ORIGIN', None)], (16.053956, 17.821389), 'y of corner (24.05395567228571, 35.642777488310394)')]],
+        plans=[[('centerline', 0, ((-0.0, -60.613359), (0.0, 60.613359)), 'centerline a = 0'), ('rel', 'sgSYMMETRIC', [('SKETCHPOINT', (-14.941452, -44.324)), ('SKETCHPOINT', (14.941452, -44.324)), ('SKETCHSEGMENT', (0.0, 54.552023))], 'corners (-14.941451571133435, -44.324000139221894) and (14.941451571133435, -44.324000139221894) symmetric'), ('rel', 'sgSYMMETRIC', [('SKETCHPOINT', (18.84615, -38.650001)), ('SKETCHPOINT', (-18.84615, -38.650001)), ('SKETCHSEGMENT', (0.0, 54.552023))], 'corners (18.846150367458293, -38.65000075358806) and (-18.846150367458293, -38.65000075358806) symmetric'), ('rel', 'sgSYMMETRIC', [('SKETCHPOINT', (42.89496, 3.003752)), ('SKETCHPOINT', (-42.89496, 3.003752)), ('SKETCHSEGMENT', (0.0, 54.552023))], 'corners (42.89496044504183, 3.0037520311651345) and (-42.89496044504183, 3.0037520311651345) symmetric'), ('rel', 'sgSYMMETRIC', [('SKETCHPOINT', (45.85643, 9.222319)), ('SKETCHPOINT', (-45.85643, 9.222319)), ('SKETCHSEGMENT', (0.0, 54.552023))], 'corners (45.85642976532607, 9.222319334355717) and (-45.85642976532607, 9.222319334355717) symmetric'), ('rel', 'sgSYMMETRIC', [('SKETCHPOINT', (30.911052, 35.099846)), ('SKETCHPOINT', (-30.911052, 35.099846)), ('SKETCHSEGMENT', (0.0, 54.552023))], 'corners (30.911052215486798, 35.09984647196854) and (-30.911052215486798, 35.09984647196854) symmetric'), ('rel', 'sgSYMMETRIC', [('SKETCHPOINT', (24.053956, 35.642777)), ('SKETCHPOINT', (-24.053956, 35.642777)), ('SKETCHSEGMENT', (0.0, 54.552023))], 'corners (24.05395567237869, 35.642777488247624) and (-24.05395567237869, 35.642777488247624) symmetric'), ('rel', 'sgSAMELENGTH', [('SKETCHSEGMENT', (0.0, -58.000002)), ('SKETCHSEGMENT', (50.833292, 27.840171))], 'equal radius, arcs at (0.0, -58.00000242785069) and (50.833291747734066, 27.840170815122033)'), ('rel', 'sgSAMELENGTH', [('SKETCHSEGMENT', (50.833292, 27.840171)), ('SKETCHSEGMENT', (-50.833292, 27.840171))], 'equal radius, arcs at (50.833291747734066, 27.840170815122033) and (-50.833291747734066, 27.840170815122033)'), ('rel', 'sgSAMELENGTH', [('SKETCHSEGMENT', (16.147653, -40.973522)), ('SKETCHSEGMENT', (27.41028, 34.471038))], 'equal radius, arcs at (16.147652800733304, -40.973521927391275) and (27.410279877534755, 34.471038455924706)'), ('rel', 'sgSAMELENGTH', [('SKETCHSEGMENT', (27.41028, 34.471038)), ('SKETCHSEGMENT', (-27.41028, 34.471038))], 'equal radius, arcs at (27.410279877534755, 34.471038455924706) and (-27.410279877534755, 34.47103845592471)'), ('rel', 'sgSAMELENGTH', [('SKETCHSEGMENT', (-27.41028, 34.471038)), ('SKETCHSEGMENT', (-16.147653, -40.973522))], 'equal radius, arcs at (-27.410279877534755, 34.47103845592471) and (-16.147652800733308, -40.973521927391275)'), ('rel', 'sgSAMELENGTH', [('SKETCHSEGMENT', (36.02542, -23.47699)), ('SKETCHSEGMENT', (0.0, 42.999997))], 'equal radius, arcs at (36.02541991109793, -23.476989942064428) and (0.0, 42.99999655901982)'), ('rel', 'sgSAMELENGTH', [('SKETCHSEGMENT', (0.0, 42.999997)), ('SKETCHSEGMENT', (-36.02542, -23.47699))], 'equal radius, arcs at (0.0, 42.99999655901982) and (-36.02541991109792, -23.476989942064424)'), ('rel', 'sgSAMELENGTH', [('SKETCHSEGMENT', (43.557933, 6.502477)), ('SKETCHSEGMENT', (-43.557933, 6.502477))], 'equal radius, arcs at (43.55793323952453, 6.502477457240859) and (-43.55793323952456, 6.502477457240845)'), ('dim', 'H', [('SKETCHPOINT', (18.84615, -38.650001)), ('ORIGIN', None)], (9.423075, -46.650001), 'x of corner (18.846150367458293, -38.65000075358806)'), ('dim', 'V', [('SKETCHPOINT', (18.84615, -38.650001)), ('ORIGIN', None)], (10.84615, -19.325), 'y of corner (18.846150367458293, -38.65000075358806)'), ('dim', 'any', [('SKETCHSEGMENT', (0.0, -58.000002))], (0.0, -73.0), 'radius of arc at (0.0, -58.00000242785069)'), ('dim', 'any', [('SKETCHSEGMENT', (16.147653, -40.973522))], (10.381163, -37.005175), 'radius of arc at (16.147652800733304, -40.973521927391275)'), ('dim', 'any', [('SKETCHSEGMENT', (36.02542, -23.47699))], (72.050845, -46.953985), 'radius of arc at (36.02541991109793, -23.476989942064428)'), ('dim', 'any', [('SKETCHSEGMENT', (43.557933, 6.502477))], (37.23801, 9.512215), 'radius of arc at (43.55793323952453, 6.502477457240859)'), ('dim', 'H', [('SKETCHPOINT', (-14.941452, -44.324)), ('ORIGIN', None)], (-7.470726, -52.324), 'x of corner (-14.941451571133435, -44.324000139221894)'), ('dim', 'V', [('SKETCHPOINT', (-14.941452, -44.324)), ('ORIGIN', None)], (-22.941452, -22.162), 'y of corner (-14.941451571133435, -44.324000139221894)'), ('dim', 'H', [('SKETCHPOINT', (42.89496, 3.003752)), ('ORIGIN', None)], (21.44748, -4.996248), 'x of corner (42.89496044504183, 3.0037520311651345)'), ('dim', 'V', [('SKETCHPOINT', (42.89496, 3.003752)), ('ORIGIN', None)], (34.89496, 1.501876), 'y of corner (42.89496044504183, 3.0037520311651345)'), ('dim', 'H', [('SKETCHPOINT', (45.85643, 9.222319)), ('ORIGIN', None)], (22.928215, 1.222319), 'x of corner (45.85642976532607, 9.222319334355717)'), ('dim', 'V', [('SKETCHPOINT', (45.85643, 9.222319)), ('ORIGIN', None)], (37.85643, 4.61116), 'y of corner (45.85642976532607, 9.222319334355717)'), ('dim', 'H', [('SKETCHPOINT', (30.911052, 35.099846)), ('ORIGIN', None)], (15.455526, 27.099846), 'x of corner (30.911052215486798, 35.09984647196854)'), ('dim', 'V', [('SKETCHPOINT', (30.911052, 35.099846)), ('ORIGIN', None)], (22.911052, 17.549923), 'y of corner (30.911052215486798, 35.09984647196854)'), ('dim', 'H', [('SKETCHPOINT', (24.053956, 35.642777)), ('ORIGIN', None)], (12.026978, 27.642777), 'x of corner (24.05395567237869, 35.642777488247624)'), ('dim', 'V', [('SKETCHPOINT', (24.053956, 35.642777)), ('ORIGIN', None)], (16.053956, 17.821389), 'y of corner (24.05395567237869, 35.642777488247624)')]],
         loops=[
         [
             ('arc', (-14.941451571, -44.324000139), (0.0, -58.000002428), (14.941451571, -44.324000139)),
             ('arc', (14.941451571, -44.324000139), (16.147652801, -40.973521927), (18.846150367, -38.650000754)),
             ('arc', (18.846150367, -38.650000754), (36.025419911, -23.476989942), (42.894960445, 3.003752031)),
             ('arc', (42.894960445, 3.003752031), (43.55793324, 6.502477457), (45.856429765, 9.222319334)),
-            ('arc', (45.856429765, 9.222319334), (50.833291748, 27.840170815), (30.911052216, 35.099846472)),
-            ('arc', (30.911052216, 35.099846472), (27.410279878, 34.471038456), (24.053955672, 35.642777488)),
+            ('arc', (45.856429765, 9.222319334), (50.833291748, 27.840170815), (30.911052215, 35.099846472)),
+            ('arc', (30.911052215, 35.099846472), (27.410279878, 34.471038456), (24.053955672, 35.642777488)),
             ('arc', (24.053955672, 35.642777488), (0.0, 42.999996559), (-24.053955672, 35.642777488)),
-            ('arc', (-24.053955672, 35.642777488), (-27.410279878, 34.471038456), (-30.911052216, 35.099846472)),
-            ('arc', (-30.911052216, 35.099846472), (-50.833291748, 27.840170815), (-45.856429765, 9.222319334)),
+            ('arc', (-24.053955672, 35.642777488), (-27.410279878, 34.471038456), (-30.911052215, 35.099846472)),
+            ('arc', (-30.911052215, 35.099846472), (-50.833291748, 27.840170815), (-45.856429765, 9.222319334)),
             ('arc', (-45.856429765, 9.222319334), (-43.55793324, 6.502477457), (-42.894960445, 3.003752031)),
             ('arc', (-42.894960445, 3.003752031), (-36.025419911, -23.476989942), (-18.846150367, -38.650000754)),
             ('arc', (-18.846150367, -38.650000754), (-16.147652801, -40.973521927), (-14.941451571, -44.324000139)),
@@ -154,6 +154,10 @@ from win32com.client import VARIANT
 MM = 0.001                        # SolidWorks API lengths are in metres
 NOTHING = VARIANT(pythoncom.VT_DISPATCH, None)
 ROUND_DIGITS = globals().get("ROUND_DIGITS", 3)   # significant digits of the final dimensions (0: as fitted)
+# a feature's check: volume within VOL_TOL of the expected, centre of mass within COM_TOL x SIZE (scripts with
+# scaled ellipsoids set them larger: SolidWorks' mass properties of a scaled sphere came 7e-5 and 4e-3 mm off)
+VOL_TOL = globals().get("VOL_TOL", 1e-4)
+COM_TOL = globals().get("COM_TOL", 1e-5)
 DIM_DECIMALS = globals().get("DIM_DECIMALS", 2)   # decimal places shown on length dimensions (mm)
 
 
@@ -260,10 +264,21 @@ class SW:
         self.linkable = []                       # (R or D, value mm, dimension name) for linking
         self.alldims = []                        # (dimension name, value in SI units, is angle) for rounding
         self.use_patterns = True
-        self.model = call0(self.app, "NewPart")
+        # pieces built before this script in the same part (SHARED_MODEL): their volume (mm^3) and centre of mass
+        # (mm), as SolidWorks measures them now. The checks are then on this script's own material: mass() takes
+        # the prior pieces away, moved as the body has been moved since (self.moved: rotation rows, translation)
+        self.moved = ([[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]], [0.0, 0.0, 0.0])
+        self.prior = None
+        # SHARED_MODEL: a part this script builds on (set by a composite script that runs several pieces' scripts
+        # in one part); otherwise a new part
+        self.model = globals().get("SHARED_MODEL") or call0(self.app, "NewPart")
         if self.model is None:                   # no default part template set: use it explicitly
             template = self.app.GetUserPreferenceStringValue(8)      # swDefaultTemplatePart
             self.model = self.app.NewDocument(template, 0, 0, 0)
+        if globals().get("SHARED_MODEL") is not None:
+            self.prior = self.mass()
+            print(f"prior pieces: volume {self.prior[0]:.3f} mm^3, centre of mass "
+                  f"({', '.join(f'{x:.3f}' for x in self.prior[1])}) mm")
 
     def selected(self):
         return self.model.SelectionManager.GetSelectedObjectCount2(-1)
@@ -1056,8 +1071,7 @@ class SW:
         except Exception as e:
             print(f"  turn about y failed: {type(e).__name__}: {e}")
         if f is not None:
-            v, c = self.mass()
-            if math.dist(c, target) <= 1e-4 * SIZE + 1e-4:
+            if self.moved_to(target, self.turns(1, angle)):
                 f.Name = name
                 return f"(Move/Copy Body, angle argument 2, {math.degrees(angle):+g} deg)"
             self.model.ClearSelection2(True)
@@ -1084,8 +1098,7 @@ class SW:
         except Exception as e:
             print(f"  turn about {'xyz'[m]} failed: {type(e).__name__}: {e}")
         if f is not None:
-            v, c = self.mass()
-            if math.dist(c, target) <= 1e-4 * SIZE + 1e-4:
+            if self.moved_to(target, self.turns(slot, angle)):
                 f.Name = name
                 return f"(Move/Copy Body, angle argument {slot + 1}, {math.degrees(angle):+g} deg)"
             self.model.ClearSelection2(True)
@@ -1114,8 +1127,7 @@ class SW:
                     print(f"  rotation attempt failed: {type(e).__name__}: {e}")
                 if f is None:
                     continue
-                v, c = self.mass()
-                if math.dist(c, target) <= 1e-4 * SIZE + 1e-4:
+                if self.moved_to(target, self.turns(slot, sign * angle)):
                     f.Name = name
                     return f"(Move/Copy Body, angle argument {slot + 1}, {sign * math.degrees(angle):+g} deg)"
                 self.model.ClearSelection2(True)
@@ -1143,10 +1155,11 @@ class SW:
                 print(f"  move attempt ({how}) failed: {type(e).__name__}: {e}")
             if f is None:
                 continue
-            v, c = self.mass()
-            if math.dist(c, target) <= 1e-4 * SIZE + 1e-4:
+            R_, t_ = self.moved
+            if self.moved_to(target, [(R_, [t_[i] + shift[i] for i in range(3)])]):
                 f.Name = name
                 return f"{name}: moved by ({', '.join(f'{x:g}' for x in shift)}) mm (Move/Copy Body, {how})"
+            v, c = self.mass()
             print(f"  move ({how}): centre of mass ({c[0]:.3f}, {c[1]:.3f}, {c[2]:.3f}), expected {tuple(round(x, 3) for x in target)}")
             self.model.ClearSelection2(True)
             f.Select2(False, 0)
@@ -1301,7 +1314,7 @@ class SW:
                 continue
             v, c = self.mass()
             print(f"  try reverse={rev} flip_start={flip}: volume {v:.3f} mm^3, centre of mass ({c[0]:.3f}, {c[1]:.3f}, {c[2]:.3f}) mm")
-            if abs(v - expected) <= 1e-4 * expected + 1e-3 and math.dist(c, centroid) <= 1e-5 * SIZE + 1e-4:
+            if abs(v - expected) <= VOL_TOL * expected + 1e-3 and math.dist(c, centroid) <= COM_TOL * SIZE + 1e-4:
                 f.Name = cy["name"]
                 return v
             self.model.ClearSelection2(True)
@@ -1345,8 +1358,8 @@ class SW:
                 if f is None:
                     print(f"  {b['name']}: {how} (mark {mark}) made no feature")
                     continue
-                ok_ = lambda v, c: (abs(v - b["volume"]) <= 1e-4 * b["volume"] + 1e-3
-                                    and math.dist(c, self.in_model_frame(b["centroid"])) <= 1e-5 * SIZE + 1e-4)
+                ok_ = lambda v, c: (abs(v - b["volume"]) <= VOL_TOL * b["volume"] + 1e-3
+                                    and math.dist(c, self.in_model_frame(b["centroid"])) <= COM_TOL * SIZE + 1e-4)
                 v, c = self.mass()
                 if ok_(v, c):
                     f.Name = b["name"]
@@ -1443,12 +1456,49 @@ class SW:
             return False
 
     def mass(self):
-        """Volume (mm^3) and centre of mass (mm) of the part."""
+        """Volume (mm^3) and centre of mass (mm) of the part, less the prior pieces (self.prior) if any."""
         self.model.ForceRebuild3(False)
         mp = call0(self.model.Extension, "CreateMassProperty")
         if mp is None:
             return 0.0, (0.0, 0.0, 0.0)
-        return mp.Volume / MM ** 3, tuple(c / MM for c in mp.CenterOfMass)
+        v, c = mp.Volume / MM ** 3, tuple(x / MM for x in mp.CenterOfMass)
+        P = getattr(self, "prior", None)
+        if not P:
+            return v, c
+        (v0, c0), (R, t) = P, self.moved
+        c0 = [sum(R[i][j] * c0[j] for j in range(3)) + t[i] for i in range(3)]
+        vp = v - v0
+        if vp <= 1e-9 * v0:
+            return vp, c
+        return vp, tuple((v * c[i] - v0 * c0[i]) / vp for i in range(3))
+
+    def turns(self, slot, angle):
+        """Candidates for the body's placement after a Move/Copy Body turn of angle (rad) in angle argument
+        slot: about z, y, x for arguments 1, 2, 3 (SolidWorks 2025) first, then about the other axes."""
+        axis0 = {0: 2, 1: 1, 2: 0}[slot]
+        out = []
+        for ax in [axis0] + [a for a in range(3) if a != axis0]:
+            c_, s_ = math.cos(angle), math.sin(angle)
+            Q = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]
+            i, j = [a for a in range(3) if a != ax]
+            sg = 1.0 if (i, j) in ((1, 2), (0, 1)) else -1.0      # right-handed about ax: (y, z), (z, x), (x, y)
+            Q[i][i], Q[i][j], Q[j][i], Q[j][j] = c_, -sg * s_, sg * s_, c_
+            R, t = self.moved
+            out.append(([[sum(Q[a][k] * R[k][b] for k in range(3)) for b in range(3)] for a in range(3)],
+                        [sum(Q[a][k] * t[k] for k in range(3)) for a in range(3)]))
+        return out
+
+    def moved_to(self, target, placements):
+        """After a move: True if the centre of mass is at target (mm). With prior pieces, each candidate placement
+        of the body is tried for taking them away, and the one that fits is kept."""
+        keep = self.moved
+        for pl in (placements if self.prior else [keep]):
+            self.moved = pl
+            v, c = self.mass()
+            if math.dist(c, target) <= max(1e-4, 2 * COM_TOL) * SIZE + 1e-4:   # 1e-4 x SIZE but after a Scale
+                return True
+        self.moved = keep
+        return False
 
     def direction_line(self, v, name):
         """A 3D sketch with one line from the origin along v (model frame): the direction reference of an
@@ -1514,7 +1564,7 @@ class SW:
             dc = math.dist(c, centroid)
             print(f"  try reverse={rev} flip_start={flip} depth={h / MM:g}: volume {v:.3f} mm^3, centre of mass "
                   f"({c[0]:.3f}, {c[1]:.3f}, {c[2]:.3f}) mm")
-            if abs(v - expected) <= 1e-4 * expected + 1e-3 and dc <= 1e-5 * SIZE + 1e-4:
+            if abs(v - expected) <= VOL_TOL * expected + 1e-3 and dc <= COM_TOL * SIZE + 1e-4:
                 f.Name = name
                 return v
             self.model.ClearSelection2(True)
@@ -1549,7 +1599,7 @@ class SW:
                 continue
             v, c = self.mass()
             print(f"  revolve: volume {v:.3f} mm^3, centre of mass ({c[0]:.3f}, {c[1]:.3f}, {c[2]:.3f}) mm")
-            if abs(v - expected) <= 1e-4 * expected + 1e-3 and math.dist(c, centroid) <= 1e-5 * SIZE + 1e-4:
+            if abs(v - expected) <= VOL_TOL * expected + 1e-3 and math.dist(c, centroid) <= COM_TOL * SIZE + 1e-4:
                 f.Name = name
                 return v
             self.model.ClearSelection2(True)
@@ -1731,10 +1781,25 @@ def pattern_step(sw, st):
         build_step(sw, c)
 
 
+def to_build_frame(sw):
+    """With prior pieces in the part: turn them into this script's build frame (ROT) first, as the script turns
+    the whole body back to the STL frame at its end."""
+    P = sw.prior
+    if not P or all(abs(ROT[r][c] - (r == c)) < 1e-12 for r in range(3) for c in range(3)):
+        return
+    tgt = [sum(ROT[i][j] * P[1][j] for j in range(3)) for i in range(3)]
+    r = sw.quarter_turn(tgt, "Turn the part to the build frame")
+    if r is None:
+        raise RuntimeError("no quarter turn brings the prior pieces to this piece's build frame")
+    sw.moved = ([list(map(float, row)) for row in ROT], [0.0, 0.0, 0.0])
+    print("turned the part to the build frame " + r)
+
+
 def build():
     sw = SW()
     print(f"connected to SolidWorks; new part created; building {len(FEATURES)} feature(s)")
     set_units(sw)
+    to_build_frame(sw)
     for n, st in enumerate(FEATURES, 1):
         if st.get("op") == "pattern":
             pattern_step(sw, st)

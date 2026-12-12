@@ -7,7 +7,7 @@ exact mode: detected symmetry is reported, not imposed (choose 'Impose' to enfor
 exact mode: tolerance 0.0533 mm, surfaces plane, cylinder, cone, sphere, torus, spline extrusions
   snapping: 1 of 1 loop(s) snapped to clean geometry
   linear pattern: 11 copies of 4 edge(s), step (-5.1445, 0.0000) mm
-  2.5D along z: 2 levels, 1 extrusion(s) and 0 cut(s), 0 revolved feature(s), 48 profile edges, volume error 0.000 %, max distance mesh->model 0.0000 mm, model->mesh 0.0000 mm, valid=True (0.4s)
+  2.5D along z: 2 levels, 1 extrusion(s) and 0 cut(s), 0 revolved feature(s), 48 profile edges, volume error 0.000 %, max distance mesh->model 0.0000 mm, model->mesh 0.0000 mm, valid=True (1.1s)
   STL vertices to the model's faces: max 0.0000 mm (exact distances)
   STL volume 98478.59, with the chord error over each triangle 98478.58 mm^3 (largest chord error 0.0000 mm)
   STL surface to the model's faces, beyond each triangle's chord error: max 0.0000 mm
@@ -20,8 +20,8 @@ deviation:
   ref_to_model  mean 0.0000  median 0.0000  p95 0.0000  max 0.0000 mm
   model_to_ref  mean 0.0000  median 0.0000  p95 0.0000  max 0.0000 mm
   volume ref 98478.58  model 98478.58 mm^3  (-0.00 %)
-time: 32.2 s
-script: feature script, verified: volume 0.0000 %, max distance 0.0000 mm (6.0s)
-SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 5 dimension(s), 10 relation(s)) (1.7s)
-saved: D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\heatfin\heatfin.step, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\heatfin\heatfin.stl, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\heatfin\heatfin_cadquery.py, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\heatfin\heatfin_solidworks.py, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\heatfin\heatfin_report.txt
-stage times (s): bars 11.0, heightfield 11.8, symmetry 2.9, prism 0.4, heal+mesh 0.3, check 5.1, volume 0.4, readback 0.3, CQ script 6.0, SW script 1.4
+time: 5.6 s
+script: feature script, verified: volume 0.0000 %, max distance 0.0000 mm (0.8s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 5 dimension(s), 10 relation(s)) (0.6s)
+saved: out/exact-real/heatfin/heatfin.step, out/exact-real/heatfin/heatfin.stl, out/exact-real/heatfin/heatfin_cadquery.py, out/exact-real/heatfin/heatfin_solidworks.py, out/exact-real/heatfin/heatfin_report.txt
+stage times (s): bars 2.1, heightfield 1.0, symmetry 0.5, prism 1.1, check 0.8, volume 0.1, CQ script 0.8, SW script 0.6

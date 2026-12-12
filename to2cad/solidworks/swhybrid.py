@@ -44,7 +44,7 @@ def split_script(sp, name):
     from to2cad.exact import quadshell, struts
     from to2cad.solidworks.swellipsoid import solidworks_ellipsoids_script, _steps
     pieces = list(sp["pieces"])
-    order = sorted(range(len(pieces)), key=lambda i: {"ellipsoids": 0, "exact": 1, "frame": 2}.get(pieces[i][0], 3))
+    order = sorted(range(len(pieces)), key=lambda i: {"ellipsoids": 0, "exact": 1, "rods": 2, "frame": 3}.get(pieces[i][0], 4))
     scaled = [i for i in order if pieces[i][0] == "ellipsoids"
               and any(st["kind"] == "scale" for st in _steps(pieces[i][1])[0])]
     if len(scaled) > 1:
@@ -60,13 +60,19 @@ def split_script(sp, name):
             code, shape = solidworks_ellipsoids_script(pl, label), quadshell.build(pl)
         elif kind == "exact":
             code, shape = piece_script(pl, label), pl.shape
-        elif kind == "frame":
+        elif kind in ("frame", "rods"):
+            # rods standing on the cut: their ends near the cut are carried on past it (hybrid._rods_on_cut), into
+            # the pieces on its other side, which are built first; the part is not cut back (the final check on the
+            # API stand-in compares the whole part with the model)
+            if not shapes:
+                raise ValueError(f"a piece of kind {kind} with no piece built before it")
             base = shapes[0]
             for s_ in shapes[1:]:
                 base = base.fuse(s_).clean()
-            code, shape = struts.solidworks_code(pl, label, base=base), None
+            code = struts.solidworks_code(pl, label, base=base)
+            shape = struts.build(pl, log=lambda *a: None) if kind == "rods" else None
         else:
-            raise ValueError(f"a piece of kind {kind} (rods standing on the cut) has no SolidWorks form yet")
+            raise ValueError(f"a piece of kind {kind} has no SolidWorks form yet")
         if scaled and n > 1:                     # the part holds a scaled ellipsoid: SolidWorks' mass properties
             code = "VOL_TOL, COM_TOL = 2e-3, 5e-4\n" + code     # of it are less exact (see swellipsoid)
         out.append((f"piece {n} ({kind})", code))

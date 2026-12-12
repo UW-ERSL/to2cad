@@ -9,11 +9,11 @@ exact mode: tolerance 0.2515 mm, surfaces plane, cylinder, cone, sphere, torus, 
   loop 1: refitted at tol/4 (15 -> 17 edges)
   loop 5: refitted at tol/4 (9 -> 10 edges)
   snapping: 0 of 24 loop(s) snapped to clean geometry
-  2.5D along y: 2 levels, 1 extrusion(s) and 23 cut(s), 0 revolved feature(s), 48 profile edges, volume error 0.008 %, max distance mesh->model 0.0408 mm, model->mesh 0.0381 mm, valid=True (2.1s)
+  2.5D along y: 2 levels, 1 extrusion(s) and 23 cut(s), 0 revolved feature(s), 48 profile edges, volume error 0.008 %, max distance mesh->model 0.0408 mm, model->mesh 0.0381 mm, valid=True (1.6s)
   STL vertices to the model's faces: max 0.0408 mm (exact distances)
   STL volume 347865.90, with the chord error over each triangle 347844.27 mm^3 (largest chord error 0.0399 mm)
   STL surface to the model's faces, beyond each triangle's chord error: max 0.0023 mm
-  model faces to the STL: max 0.0519 mm; beyond the STL triangles' chord error 0.0391 mm
+  model faces to the STL: max 0.0519 mm; beyond the STL triangles' chord error 0.0393 mm
 mode: exact
 tolerance: 0.2515 mm
 symmetry imposed: none (detected: D4 about frame axis z + mirror z)
@@ -22,8 +22,8 @@ deviation:
   ref_to_model  mean 0.0008  median 0.0000  p95 0.0033  max 0.0408 mm
   model_to_ref  mean 0.0002  median 0.0000  p95 0.0000  max 0.0519 mm
   volume ref 347844.27  model 347839.80 mm^3  (-0.00 %)
-time: 31.7 s
-script: feature script, verified: volume 0.0000 %, max distance 0.0001 mm (1.0s)
-SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 98 dimension(s), 28 relation(s)) (4.4s)
-saved: D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\tray\tray.step, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\tray\tray.stl, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\tray\tray_cadquery.py, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\tray\tray_solidworks.py, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\tray\tray_report.txt
-stage times (s): load 0.1, ellipsoids 0.1, bars 5.9, symmetry 1.2, prism 8.7, heal+mesh 0.3, check 9.7, volume 1.7, readback 0.2, CQ script 1.0, SW script 3.8
+time: 6.6 s
+script: feature script, verified: volume 0.0000 %, max distance 0.0001 mm (0.3s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 98 dimension(s), 28 relation(s)) (2.7s)
+saved: out/exact-real/tray/tray.step, out/exact-real/tray/tray.stl, out/exact-real/tray/tray_cadquery.py, out/exact-real/tray/tray_solidworks.py, out/exact-real/tray/tray_report.txt
+stage times (s): bars 1.2, symmetry 0.2, prism 2.9, heal+mesh 0.1, check 1.4, volume 0.1, CQ script 0.3, SW script 2.5

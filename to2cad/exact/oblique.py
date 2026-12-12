@@ -162,12 +162,12 @@ def reconstruct(mesh, tol, log=print):
     d1, d2 = prism25._distance_check(body, mesh)
     log(f"  oblique prism: {len(faces)} profile face(s), volume error {100 * dv:.3f} %, max distance "
         f"mesh->model {d1:.4f} mm, model->mesh {d2:.4f} mm")
+    dec = dict(plates=[dict(normal=n, c0=float(a), c1=float(b), faces=faces, dir=d)], trim=(tuple(lo), tuple(hi)))
     if dv > 3e-3 or d1 > 1.5 * tol or d2 > 4 * tol:      # the stacked-prism acceptance, volume tighter
         from to2cad.exact import candidates
-        candidates.offer(body, "oblique prism", tol, dv, d1, d2, log)
+        candidates.offer(body, "oblique prism", tol, dv, d1, d2, log, extras=dict(oblique=dec))
         return None
     out = Result(shape=body, mode="exact")
-    dec = dict(plates=[dict(normal=n, c0=float(a), c1=float(b), faces=faces, dir=d)], trim=(tuple(lo), tuple(hi)))
     out.extras = dict(prims=[], analytic_fraction=1.0, summary="oblique prism", volume_error=dv, brep=None,
                       valid=True, passed=True, oblique=dec)
     return out

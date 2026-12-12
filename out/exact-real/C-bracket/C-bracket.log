@@ -8,11 +8,11 @@ auto mode: coplanar-area fraction 1.00 -> exact
 exact mode: detected symmetry is reported, not imposed (choose 'Impose' to enforce it)
 exact mode: tolerance 0.0541 mm, surfaces plane, cylinder, cone, sphere, torus, spline extrusions
   snapping: 1 of 1 loop(s) snapped to clean geometry
-  2.5D along z: 2 levels, 1 extrusion(s) and 0 cut(s), 0 revolved feature(s), 6 profile edges, volume error 0.011 %, max distance mesh->model 0.0000 mm, model->mesh 0.0373 mm, valid=True (0.2s)
+  2.5D along z: 2 levels, 1 extrusion(s) and 0 cut(s), 0 revolved feature(s), 6 profile edges, volume error 0.011 %, max distance mesh->model 0.0000 mm, model->mesh 0.0373 mm, valid=True (62.1s)
   STL vertices to the model's faces: max 0.0000 mm (exact distances)
-  STL volume 35218.58, with the chord error over each triangle 35214.61 mm^3 (largest chord error 0.0338 mm)
+  STL volume 35218.58, with the chord error over each triangle 35214.65 mm^3 (largest chord error 0.0338 mm)
   STL surface to the model's faces, beyond each triangle's chord error: max 0.0312 mm
-  model faces to the STL: max 0.0378 mm; beyond the STL triangles' chord error 0.0296 mm
+  model faces to the STL: max 0.0378 mm; beyond the STL triangles' chord error 0.0245 mm
 mode: exact
 tolerance: 0.0541 mm
 symmetry imposed: none (detected: mirror z)
@@ -20,9 +20,9 @@ solid valid: True, faces: 8
 deviation:
   ref_to_model  mean 0.0000  median 0.0000  p95 0.0000  max 0.0000 mm
   model_to_ref  mean 0.0004  median 0.0000  p95 0.0000  max 0.0378 mm
-  volume ref 35214.61  model 35214.60 mm^3  (-0.00 %)
-time: 18.5 s
-script: feature script, verified: volume 0.0000 %, max distance 0.0000 mm (0.1s)
-SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 4 dimension(s), 8 relation(s)) (0.8s)
-saved: D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\C-bracket\C-bracket.step, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\C-bracket\C-bracket.stl, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\C-bracket\C-bracket_cadquery.py, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\C-bracket\C-bracket_solidworks.py, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\C-bracket\C-bracket_report.txt
-stage times (s): bars 3.6, symmetry 2.7, prism 5.3, heal+mesh 0.1, check 3.1, volume 0.1, readback 0.1, CQ script 0.1, SW script 0.8
+  volume ref 35214.65  model 35214.60 mm^3  (-0.00 %)
+time: 97.3 s
+script: feature script, verified: volume 0.0000 %, max distance 0.0000 mm (0.0s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 4 dimension(s), 8 relation(s)) (0.5s)
+saved: out/exact-real/C-bracket/C-bracket.step, out/exact-real/C-bracket/C-bracket.stl, out/exact-real/C-bracket/C-bracket_cadquery.py, out/exact-real/C-bracket/C-bracket_solidworks.py, out/exact-real/C-bracket/C-bracket_report.txt
+stage times (s): bars 0.8, symmetry 0.5, prism 63.1, check 0.5, SW script 0.5

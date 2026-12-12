@@ -1,14 +1,14 @@
 loaded SwingArm_design.stl: 396 triangles, extents [160.0, 68.094, 20.0] mm, watertight=True
   bars: straight bars do not fit (2 sides grouped, not four)
-  bars: a pair of flat faces (3462 mm^2) is not an annular sector (fit 0.0019 mm, radii 82.69, 82.85)
-  bars: a pair of flat faces (3462 mm^2) is not an annular sector (fit 0.0019 mm, radii 82.69, 82.85)
+  bars: a pair of flat faces (3462 mm^2) is not an annular sector (fit 0.0005 mm, radii 90.69, 91.52)
+  bars: a pair of flat faces (3462 mm^2) is not an annular sector (fit 0.0005 mm, radii 90.69, 91.52)
   ellipses: a member has too few vertices
 symmetry (detected): detected: mirror z  (group order 2, max element error 0.0546 mm, threshold 0.3501)
 auto mode: coplanar-area fraction 1.00 -> exact
 exact mode: detected symmetry is reported, not imposed (choose 'Impose' to enforce it)
 exact mode: tolerance 0.0875 mm, surfaces plane, cylinder, cone, sphere, torus, spline extrusions
   snapping: 1 of 3 loop(s) snapped to clean geometry
-  2.5D along z: 2 levels, 1 extrusion(s) and 2 cut(s), 0 revolved feature(s), 14 profile edges, volume error 0.018 %, max distance mesh->model 0.0000 mm, model->mesh 0.0474 mm, valid=True (0.3s)
+  2.5D along z: 2 levels, 1 extrusion(s) and 2 cut(s), 0 revolved feature(s), 14 profile edges, volume error 0.018 %, max distance mesh->model 0.0000 mm, model->mesh 0.0474 mm, valid=True (1.2s)
   STL vertices to the model's faces: max 0.0000 mm (exact distances)
   STL volume 69248.67, with the chord error over each triangle 69236.24 mm^3 (largest chord error 0.0429 mm)
   STL surface to the model's faces, beyond each triangle's chord error: max 0.0132 mm
@@ -19,10 +19,10 @@ symmetry imposed: none (detected: mirror z)
 solid valid: True, faces: 16
 deviation:
   ref_to_model  mean 0.0000  median 0.0000  p95 0.0000  max 0.0000 mm
-  model_to_ref  mean 0.0022  median 0.0000  p95 0.0162  max 0.0480 mm
+  model_to_ref  mean 0.0021  median 0.0000  p95 0.0160  max 0.0480 mm
   volume ref 69236.24  model 69236.23 mm^3  (-0.00 %)
-time: 37.5 s
-script: feature script, verified: volume 0.0000 %, max distance 0.0000 mm (0.2s)
-SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 17 dimension(s), 16 relation(s)) (1.6s)
-saved: D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\SwingArm\SwingArm.step, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\SwingArm\SwingArm.stl, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\SwingArm\SwingArm_cadquery.py, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\SwingArm\SwingArm_solidworks.py, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\SwingArm\SwingArm_report.txt
-stage times (s): load 0.1, bars 4.1, symmetry 21.2, prism 4.9, heal+mesh 0.1, check 3.9, volume 0.2, readback 0.1, CQ script 0.2, SW script 1.6
+time: 7.5 s
+script: feature script, verified: volume 0.0000 %, max distance 0.0000 mm (0.1s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 17 dimension(s), 16 relation(s)) (1.0s)
+saved: out/exact-real/SwingArm/SwingArm.step, out/exact-real/SwingArm/SwingArm.stl, out/exact-real/SwingArm/SwingArm_cadquery.py, out/exact-real/SwingArm/SwingArm_solidworks.py, out/exact-real/SwingArm/SwingArm_report.txt
+stage times (s): bars 0.9, symmetry 3.1, prism 2.1, check 0.7, CQ script 0.1, SW script 1.0

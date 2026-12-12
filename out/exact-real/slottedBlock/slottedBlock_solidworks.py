@@ -44,7 +44,7 @@ FEATURES = [
     dict(
         name="Boss 2 x 18 to 28", op="add", lo=18.0, hi=28.0, volume=69699.9080, centroid=(48.34855, 20.61778, 13.41844), holes=False,
         expect="fully defined",
-        plans=[[('rel', 'sgVERTICAL2D', [('SKETCHSEGMENT', (8.0, -13.938))], 'vertical edge at (8.0, -13.938000383795297)'), ('rel', 'sgHORIZONTAL2D', [('SKETCHSEGMENT', (4.0, 0.0))], 'horizontal edge at (4.0, 0.0)'), ('rel', 'sgVERTICAL2D', [('SKETCHSEGMENT', (0.0, -39.0))], 'vertical edge at (0.0, -39.0)'), ('rel', 'sgHORIZONTAL2D', [('SKETCHSEGMENT', (22.74947, -78.0))], 'horizontal edge at (22.749470000000006, -78.0)'), ('rel', 'sgSAMELENGTH', [('SKETCHSEGMENT', (35.347189, -57.17887)), ('SKETCHSEGMENT', (33.234095, -61.71041))], 'equal length, edges at (35.347189315504885, -57.17886968081463) and (33.234094999999996, -61.710409999999996)'), ('rel', 'sgPARALLEL', [('SKETCHSEGMENT', (35.347189, -57.17887)), ('SKETCHSEGMENT', (32.999999, -39.53369))], 'parallel, edges at (35.347189315504885, -57.17886968081463) and (32.999999156253025, -39.53369040612794)'), ('rel', 'sgPARALLEL', [('SKETCHSEGMENT', (32.999999, -39.53369)), ('SKETCHSEGMENT', (33.234095, -61.71041))], 'parallel, edges at (32.999999156253025, -39.53369040612794) and (33.234094999999996, -61.710409999999996)'), ('rel', 'sgPARALLEL', [('SKETCHSEGMENT', (54.830363, -57.98869)), ('SKETCHSEGMENT', (47.52329, -73.65877))], 'parallel, edges at (54.83036347175791, -57.98868970314727) and (47.52329, -73.65877)'), ('rel', 'sgCOINCIDENT', [('SKETCHPOINT', (0.0, 0.0)), ('ORIGIN', None)], 'corner on the origin'), ('dim', 'any', [('SKETCHSEGMENT', (8.0, -13.938))], (14.0, -13.938), 'length of edge at (8.0, -13.938000383795297)'), ('dim', 'any', [('SKETCHSEGMENT', (4.0, 0.0))], (4.0, 6.0), 'length of edge at (4.0, 0.0)'), ('dim', 'any', [('SKETCHSEGMENT', (0.0, -39.0))], (-6.0, -39.0), 'length of edge at (0.0, -39.0)'), ('dim', 'any', [('SKETCHSEGMENT', (22.74947, -78.0))], (22.74947, -84.0), 'length of edge at (22.749470000000006, -78.0)'), ('dim', 'H', [('SKETCHPOINT', (16.92055, -54.10328)), ('SKETCHPOINT', (19.03365, -49.57174))], (17.9771, -60.10328), 'horizontal extent of slanted edge at (17.9771, -51.83751)'), ('dim', 'V', [('SKETCHPOINT', (16.92055, -54.10328)), ('SKETCHPOINT', (19.03365, -49.57174))], (10.92055, -51.83751), 'vertical extent of slanted edge at (17.9771, -51.83751)'), ('dim', 'H', [('SKETCHPOINT', (19.03365, -49.57174)), ('SKETCHPOINT', (51.660729, -64.785999))], (35.347189, -73.785999), 'horizontal extent of slanted edge at (35.347189315504885, -57.17886968081463)'), ('dim', 'V', [('SKETCHPOINT', (19.03365, -49.57174)), ('SKETCHPOINT', (51.660729, -64.785999))], (10.03365, -57.17887), 'vertical extent of slanted edge at (35.347189315504885, -57.17886968081463)'), ('dim', 'H', [('SKETCHPOINT', (51.660729, -64.785999)), ('SKETCHPOINT', (57.999998, -51.19138))], (54.830363, -76.785999), 'horizontal extent of slanted edge at (54.83036347175791, -57.98868970314727)'), ('dim', 'V', [('SKETCHPOINT', (51.660729, -64.785999)), ('SKETCHPOINT', (57.999998, -51.19138))], (39.660729, -57.98869), 'vertical extent of slanted edge at (54.83036347175791, -57.98868970314727)')]],
+        plans=[[('rel', 'sgVERTICAL2D', [('SKETCHSEGMENT', (8.0, -13.938))], 'vertical edge at (8.0, -13.938000383795298)'), ('rel', 'sgHORIZONTAL2D', [('SKETCHSEGMENT', (4.0, 0.0))], 'horizontal edge at (4.0, 0.0)'), ('rel', 'sgVERTICAL2D', [('SKETCHSEGMENT', (0.0, -39.0))], 'vertical edge at (0.0, -39.0)'), ('rel', 'sgHORIZONTAL2D', [('SKETCHSEGMENT', (22.74947, -78.0))], 'horizontal edge at (22.749470000000006, -78.0)'), ('rel', 'sgSAMELENGTH', [('SKETCHSEGMENT', (35.347189, -57.17887)), ('SKETCHSEGMENT', (33.234095, -61.71041))], 'equal length, edges at (35.347189315504885, -57.17886968081463) and (33.234094999999996, -61.710409999999996)'), ('rel', 'sgPARALLEL', [('SKETCHSEGMENT', (35.347189, -57.17887)), ('SKETCHSEGMENT', (32.999999, -39.53369))], 'parallel, edges at (35.347189315504885, -57.17886968081463) and (32.999999156253025, -39.533690406127945)'), ('rel', 'sgPARALLEL', [('SKETCHSEGMENT', (32.999999, -39.53369)), ('SKETCHSEGMENT', (33.234095, -61.71041))], 'parallel, edges at (32.999999156253025, -39.533690406127945) and (33.234094999999996, -61.710409999999996)'), ('rel', 'sgPARALLEL', [('SKETCHSEGMENT', (54.830363, -57.98869)), ('SKETCHSEGMENT', (47.52329, -73.65877))], 'parallel, edges at (54.83036347175791, -57.98868970314727) and (47.52329, -73.65877)'), ('rel', 'sgCOINCIDENT', [('SKETCHPOINT', (0.0, 0.0)), ('ORIGIN', None)], 'corner on the origin'), ('dim', 'any', [('SKETCHSEGMENT', (8.0, -13.938))], (14.0, -13.938), 'length of edge at (8.0, -13.938000383795298)'), ('dim', 'any', [('SKETCHSEGMENT', (4.0, 0.0))], (4.0, 6.0), 'length of edge at (4.0, 0.0)'), ('dim', 'any', [('SKETCHSEGMENT', (0.0, -39.0))], (-6.0, -39.0), 'length of edge at (0.0, -39.0)'), ('dim', 'any', [('SKETCHSEGMENT', (22.74947, -78.0))], (22.74947, -84.0), 'length of edge at (22.749470000000006, -78.0)'), ('dim', 'H', [('SKETCHPOINT', (16.92055, -54.10328)), ('SKETCHPOINT', (19.03365, -49.57174))], (17.9771, -60.10328), 'horizontal extent of slanted edge at (17.9771, -51.83751)'), ('dim', 'V', [('SKETCHPOINT', (16.92055, -54.10328)), ('SKETCHPOINT', (19.03365, -49.57174))], (10.92055, -51.83751), 'vertical extent of slanted edge at (17.9771, -51.83751)'), ('dim', 'H', [('SKETCHPOINT', (19.03365, -49.57174)), ('SKETCHPOINT', (51.660729, -64.785999))], (35.347189, -73.785999), 'horizontal extent of slanted edge at (35.347189315504885, -57.17886968081463)'), ('dim', 'V', [('SKETCHPOINT', (19.03365, -49.57174)), ('SKETCHPOINT', (51.660729, -64.785999))], (10.03365, -57.17887), 'vertical extent of slanted edge at (35.347189315504885, -57.17886968081463)'), ('dim', 'H', [('SKETCHPOINT', (51.660729, -64.785999)), ('SKETCHPOINT', (57.999998, -51.19138))], (54.830363, -76.785999), 'horizontal extent of slanted edge at (54.83036347175791, -57.98868970314727)'), ('dim', 'V', [('SKETCHPOINT', (51.660729, -64.785999)), ('SKETCHPOINT', (57.999998, -51.19138))], (39.660729, -57.98869), 'vertical extent of slanted edge at (54.83036347175791, -57.98868970314727)')]],
         loops=[
         [
             ('line', (16.92055, -54.10328), (19.03365, -49.57174)),
@@ -94,6 +94,10 @@ from win32com.client import VARIANT
 MM = 0.001                        # SolidWorks API lengths are in metres
 NOTHING = VARIANT(pythoncom.VT_DISPATCH, None)
 ROUND_DIGITS = globals().get("ROUND_DIGITS", 3)   # significant digits of the final dimensions (0: as fitted)
+# a feature's check: volume within VOL_TOL of the expected, centre of mass within COM_TOL x SIZE (scripts with
+# scaled ellipsoids set them larger: SolidWorks' mass properties of a scaled sphere came 7e-5 and 4e-3 mm off)
+VOL_TOL = globals().get("VOL_TOL", 1e-4)
+COM_TOL = globals().get("COM_TOL", 1e-5)
 DIM_DECIMALS = globals().get("DIM_DECIMALS", 2)   # decimal places shown on length dimensions (mm)
 
 
@@ -200,10 +204,21 @@ class SW:
         self.linkable = []                       # (R or D, value mm, dimension name) for linking
         self.alldims = []                        # (dimension name, value in SI units, is angle) for rounding
         self.use_patterns = True
-        self.model = call0(self.app, "NewPart")
+        # pieces built before this script in the same part (SHARED_MODEL): their volume (mm^3) and centre of mass
+        # (mm), as SolidWorks measures them now. The checks are then on this script's own material: mass() takes
+        # the prior pieces away, moved as the body has been moved since (self.moved: rotation rows, translation)
+        self.moved = ([[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]], [0.0, 0.0, 0.0])
+        self.prior = None
+        # SHARED_MODEL: a part this script builds on (set by a composite script that runs several pieces' scripts
+        # in one part); otherwise a new part
+        self.model = globals().get("SHARED_MODEL") or call0(self.app, "NewPart")
         if self.model is None:                   # no default part template set: use it explicitly
             template = self.app.GetUserPreferenceStringValue(8)      # swDefaultTemplatePart
             self.model = self.app.NewDocument(template, 0, 0, 0)
+        if globals().get("SHARED_MODEL") is not None:
+            self.prior = self.mass()
+            print(f"prior pieces: volume {self.prior[0]:.3f} mm^3, centre of mass "
+                  f"({', '.join(f'{x:.3f}' for x in self.prior[1])}) mm")
 
     def selected(self):
         return self.model.SelectionManager.GetSelectedObjectCount2(-1)
@@ -996,8 +1011,7 @@ class SW:
         except Exception as e:
             print(f"  turn about y failed: {type(e).__name__}: {e}")
         if f is not None:
-            v, c = self.mass()
-            if math.dist(c, target) <= 1e-4 * SIZE + 1e-4:
+            if self.moved_to(target, self.turns(1, angle)):
                 f.Name = name
                 return f"(Move/Copy Body, angle argument 2, {math.degrees(angle):+g} deg)"
             self.model.ClearSelection2(True)
@@ -1024,8 +1038,7 @@ class SW:
         except Exception as e:
             print(f"  turn about {'xyz'[m]} failed: {type(e).__name__}: {e}")
         if f is not None:
-            v, c = self.mass()
-            if math.dist(c, target) <= 1e-4 * SIZE + 1e-4:
+            if self.moved_to(target, self.turns(slot, angle)):
                 f.Name = name
                 return f"(Move/Copy Body, angle argument {slot + 1}, {math.degrees(angle):+g} deg)"
             self.model.ClearSelection2(True)
@@ -1054,8 +1067,7 @@ class SW:
                     print(f"  rotation attempt failed: {type(e).__name__}: {e}")
                 if f is None:
                     continue
-                v, c = self.mass()
-                if math.dist(c, target) <= 1e-4 * SIZE + 1e-4:
+                if self.moved_to(target, self.turns(slot, sign * angle)):
                     f.Name = name
                     return f"(Move/Copy Body, angle argument {slot + 1}, {sign * math.degrees(angle):+g} deg)"
                 self.model.ClearSelection2(True)
@@ -1083,10 +1095,11 @@ class SW:
                 print(f"  move attempt ({how}) failed: {type(e).__name__}: {e}")
             if f is None:
                 continue
-            v, c = self.mass()
-            if math.dist(c, target) <= 1e-4 * SIZE + 1e-4:
+            R_, t_ = self.moved
+            if self.moved_to(target, [(R_, [t_[i] + shift[i] for i in range(3)])]):
                 f.Name = name
                 return f"{name}: moved by ({', '.join(f'{x:g}' for x in shift)}) mm (Move/Copy Body, {how})"
+            v, c = self.mass()
             print(f"  move ({how}): centre of mass ({c[0]:.3f}, {c[1]:.3f}, {c[2]:.3f}), expected {tuple(round(x, 3) for x in target)}")
             self.model.ClearSelection2(True)
             f.Select2(False, 0)
@@ -1241,7 +1254,7 @@ class SW:
                 continue
             v, c = self.mass()
             print(f"  try reverse={rev} flip_start={flip}: volume {v:.3f} mm^3, centre of mass ({c[0]:.3f}, {c[1]:.3f}, {c[2]:.3f}) mm")
-            if abs(v - expected) <= 1e-4 * expected + 1e-3 and math.dist(c, centroid) <= 1e-5 * SIZE + 1e-4:
+            if abs(v - expected) <= VOL_TOL * expected + 1e-3 and math.dist(c, centroid) <= COM_TOL * SIZE + 1e-4:
                 f.Name = cy["name"]
                 return v
             self.model.ClearSelection2(True)
@@ -1285,8 +1298,8 @@ class SW:
                 if f is None:
                     print(f"  {b['name']}: {how} (mark {mark}) made no feature")
                     continue
-                ok_ = lambda v, c: (abs(v - b["volume"]) <= 1e-4 * b["volume"] + 1e-3
-                                    and math.dist(c, self.in_model_frame(b["centroid"])) <= 1e-5 * SIZE + 1e-4)
+                ok_ = lambda v, c: (abs(v - b["volume"]) <= VOL_TOL * b["volume"] + 1e-3
+                                    and math.dist(c, self.in_model_frame(b["centroid"])) <= COM_TOL * SIZE + 1e-4)
                 v, c = self.mass()
                 if ok_(v, c):
                     f.Name = b["name"]
@@ -1383,12 +1396,49 @@ class SW:
             return False
 
     def mass(self):
-        """Volume (mm^3) and centre of mass (mm) of the part."""
+        """Volume (mm^3) and centre of mass (mm) of the part, less the prior pieces (self.prior) if any."""
         self.model.ForceRebuild3(False)
         mp = call0(self.model.Extension, "CreateMassProperty")
         if mp is None:
             return 0.0, (0.0, 0.0, 0.0)
-        return mp.Volume / MM ** 3, tuple(c / MM for c in mp.CenterOfMass)
+        v, c = mp.Volume / MM ** 3, tuple(x / MM for x in mp.CenterOfMass)
+        P = getattr(self, "prior", None)
+        if not P:
+            return v, c
+        (v0, c0), (R, t) = P, self.moved
+        c0 = [sum(R[i][j] * c0[j] for j in range(3)) + t[i] for i in range(3)]
+        vp = v - v0
+        if vp <= 1e-9 * v0:
+            return vp, c
+        return vp, tuple((v * c[i] - v0 * c0[i]) / vp for i in range(3))
+
+    def turns(self, slot, angle):
+        """Candidates for the body's placement after a Move/Copy Body turn of angle (rad) in angle argument
+        slot: about z, y, x for arguments 1, 2, 3 (SolidWorks 2025) first, then about the other axes."""
+        axis0 = {0: 2, 1: 1, 2: 0}[slot]
+        out = []
+        for ax in [axis0] + [a for a in range(3) if a != axis0]:
+            c_, s_ = math.cos(angle), math.sin(angle)
+            Q = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]
+            i, j = [a for a in range(3) if a != ax]
+            sg = 1.0 if (i, j) in ((1, 2), (0, 1)) else -1.0      # right-handed about ax: (y, z), (z, x), (x, y)
+            Q[i][i], Q[i][j], Q[j][i], Q[j][j] = c_, -sg * s_, sg * s_, c_
+            R, t = self.moved
+            out.append(([[sum(Q[a][k] * R[k][b] for k in range(3)) for b in range(3)] for a in range(3)],
+                        [sum(Q[a][k] * t[k] for k in range(3)) for a in range(3)]))
+        return out
+
+    def moved_to(self, target, placements):
+        """After a move: True if the centre of mass is at target (mm). With prior pieces, each candidate placement
+        of the body is tried for taking them away, and the one that fits is kept."""
+        keep = self.moved
+        for pl in (placements if self.prior else [keep]):
+            self.moved = pl
+            v, c = self.mass()
+            if math.dist(c, target) <= max(1e-4, 2 * COM_TOL) * SIZE + 1e-4:   # 1e-4 x SIZE but after a Scale
+                return True
+        self.moved = keep
+        return False
 
     def direction_line(self, v, name):
         """A 3D sketch with one line from the origin along v (model frame): the direction reference of an
@@ -1454,7 +1504,7 @@ class SW:
             dc = math.dist(c, centroid)
             print(f"  try reverse={rev} flip_start={flip} depth={h / MM:g}: volume {v:.3f} mm^3, centre of mass "
                   f"({c[0]:.3f}, {c[1]:.3f}, {c[2]:.3f}) mm")
-            if abs(v - expected) <= 1e-4 * expected + 1e-3 and dc <= 1e-5 * SIZE + 1e-4:
+            if abs(v - expected) <= VOL_TOL * expected + 1e-3 and dc <= COM_TOL * SIZE + 1e-4:
                 f.Name = name
                 return v
             self.model.ClearSelection2(True)
@@ -1489,7 +1539,7 @@ class SW:
                 continue
             v, c = self.mass()
             print(f"  revolve: volume {v:.3f} mm^3, centre of mass ({c[0]:.3f}, {c[1]:.3f}, {c[2]:.3f}) mm")
-            if abs(v - expected) <= 1e-4 * expected + 1e-3 and math.dist(c, centroid) <= 1e-5 * SIZE + 1e-4:
+            if abs(v - expected) <= VOL_TOL * expected + 1e-3 and math.dist(c, centroid) <= COM_TOL * SIZE + 1e-4:
                 f.Name = name
                 return v
             self.model.ClearSelection2(True)
@@ -1671,10 +1721,25 @@ def pattern_step(sw, st):
         build_step(sw, c)
 
 
+def to_build_frame(sw):
+    """With prior pieces in the part: turn them into this script's build frame (ROT) first, as the script turns
+    the whole body back to the STL frame at its end."""
+    P = sw.prior
+    if not P or all(abs(ROT[r][c] - (r == c)) < 1e-12 for r in range(3) for c in range(3)):
+        return
+    tgt = [sum(ROT[i][j] * P[1][j] for j in range(3)) for i in range(3)]
+    r = sw.quarter_turn(tgt, "Turn the part to the build frame")
+    if r is None:
+        raise RuntimeError("no quarter turn brings the prior pieces to this piece's build frame")
+    sw.moved = ([list(map(float, row)) for row in ROT], [0.0, 0.0, 0.0])
+    print("turned the part to the build frame " + r)
+
+
 def build():
     sw = SW()
     print(f"connected to SolidWorks; new part created; building {len(FEATURES)} feature(s)")
     set_units(sw)
+    to_build_frame(sw)
     for n, st in enumerate(FEATURES, 1):
         if st.get("op") == "pattern":
             pattern_step(sw, st)

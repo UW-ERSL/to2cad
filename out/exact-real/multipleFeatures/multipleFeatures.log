@@ -1,7 +1,7 @@
 loaded multipleFeatures_design.stl: 14954 triangles, extents [127.0, 63.5, 34.925] mm, watertight=True
   bars: straight bars do not fit (6 sides grouped, not four)
-  bars: a pair of flat faces (3068 mm^2) has no bent bar's cylinders (22, 0 vertices; span 128.9 mm; sector 792 mm^2)
-  bars: a pair of flat faces (3068 mm^2) has no bent bar's cylinders (22, 0 vertices; span 128.9 mm; sector 792 mm^2)
+  bars: a pair of flat faces (3068 mm^2) has no bent bar's cylinders (8, 12 vertices; span 92.1 mm; sector 797 mm^2)
+  bars: a pair of flat faces (3068 mm^2) has no bent bar's cylinders (8, 12 vertices; span 92.1 mm; sector 797 mm^2)
   ellipses: a member has too few vertices
 symmetry (detected): detected: mirror y  (group order 2, max element error 0.0143 mm, threshold 0.2924)
 auto mode: coplanar-area fraction 1.00 -> exact
@@ -12,21 +12,21 @@ exact mode: tolerance 0.0731 mm, surfaces plane, cylinder, cone, sphere, torus, 
   loop 3: refitted at tol/4 (25 -> 34 edges)
   snapping: 3 of 25 loop(s) snapped to clean geometry
   2.5D: cut along y over [-31.7500, 31.7500] (through), 3 edges
-  2.5D along z: 9 levels, 6 extrusion(s) and 19 cut(s), 0 revolved feature(s), 116 profile edges, volume error 0.008 %, max distance mesh->model 0.0606 mm, model->mesh 0.0504 mm, valid=True (6.8s)
-  STL vertices to the model's faces: max 0.0606 mm (exact distances)
-  STL volume 190454.61, with the chord error over each triangle 190439.40 mm^3 (largest chord error 0.0470 mm)
-  STL surface to the model's faces, beyond each triangle's chord error: max 0.0529 mm
-  model faces to the STL: max 0.0605 mm; beyond the STL triangles' chord error 0.0492 mm
+  2.5D along z: 9 levels, 6 extrusion(s) and 19 cut(s), 0 revolved feature(s), 108 profile edges, volume error 0.010 %, max distance mesh->model 0.0203 mm, model->mesh 0.0507 mm, valid=True (2.3s)
+  STL vertices to the model's faces: max 0.0229 mm (exact distances)
+  STL volume 190454.61, with the chord error over each triangle 190439.41 mm^3 (largest chord error 0.0470 mm)
+  STL surface to the model's faces, beyond each triangle's chord error: max 0.0445 mm
+  model faces to the STL: max 0.0519 mm; beyond the STL triangles' chord error 0.0479 mm
 mode: exact
 tolerance: 0.0731 mm
 symmetry imposed: none (detected: mirror y)
-solid valid: True, faces: 129
+solid valid: True, faces: 110
 deviation:
-  ref_to_model  mean 0.0016  median 0.0000  p95 0.0094  max 0.0606 mm
-  model_to_ref  mean 0.0008  median 0.0000  p95 0.0050  max 0.0605 mm
-  volume ref 190439.40  model 190438.50 mm^3  (-0.00 %)
-time: 45.8 s
-script: feature script, verified: volume 0.0000 %, max distance 0.0001 mm (1.4s)
-SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 172 dimension(s), 111 relation(s)) (12.8s)
-saved: D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\multipleFeatures\multipleFeatures.step, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\multipleFeatures\multipleFeatures.stl, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\multipleFeatures\multipleFeatures_cadquery.py, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\multipleFeatures\multipleFeatures_solidworks.py, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\multipleFeatures\multipleFeatures_report.txt
-stage times (s): load 0.1, ellipsoids 0.5, bars 5.1, symmetry 4.3, prism 17.9, heal+mesh 0.5, check 9.0, volume 4.2, readback 0.4, CQ script 1.4, SW script 10.5
+  ref_to_model  mean 0.0016  median 0.0000  p95 0.0090  max 0.0229 mm
+  model_to_ref  mean 0.0008  median 0.0000  p95 0.0050  max 0.0519 mm
+  volume ref 190439.41  model 190435.41 mm^3  (-0.00 %)
+time: 8.8 s
+script: feature script, verified: volume 0.0000 %, max distance 0.0001 mm (0.4s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 164 dimension(s), 107 relation(s)) (8.2s)
+saved: out/exact-real/multipleFeatures/multipleFeatures.step, out/exact-real/multipleFeatures/multipleFeatures.stl, out/exact-real/multipleFeatures/multipleFeatures_cadquery.py, out/exact-real/multipleFeatures/multipleFeatures_solidworks.py, out/exact-real/multipleFeatures/multipleFeatures_report.txt
+stage times (s): ellipsoids 0.1, bars 0.9, symmetry 0.7, prism 4.5, heal+mesh 0.1, check 1.4, volume 0.4, readback 0.1, CQ script 0.4, SW script 7.5

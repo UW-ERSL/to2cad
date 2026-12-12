@@ -1,13 +1,14 @@
 mode: exact
 tolerance: 0.0780 mm
 symmetry imposed: none (detected: mirror z)
-solid valid: True, faces: 52
+solid valid: True, faces: 217
 deviation:
-  ref_to_model  mean 0.0007  median 0.0000  p95 0.0023  max 0.0292 mm
-  model_to_ref  mean 0.0035  median 0.0008  p95 0.0147  max 0.0637 mm
-  volume ref 109679.00  model 109680.67 mm^3  (+0.00 %)
-time: 504.1 s
-script: not written (construction script script solid is invalid)
+  ref_to_model  mean 0.1140  median 0.0000  p95 0.5566  max 5.4109 mm
+  model_to_ref  mean 0.5656  median 0.0001  p95 4.0270  max 10.0015 mm
+  volume ref 110305.05  model 111845.94 mm^3  (+1.40 %)
+time: 331.8 s
+APPROXIMATE: 23 composed features, 46.25 x the acceptance limits (NAME_approx.step)
+REJECTED: approximate result (the search failed: exact reconstruction failed): 23 composed features; max distance 9.9096 mm > 10 x tolerance (0.7799 mm); volume differs by 1.397 % > 1 %; the STEP file reads back as an invalid solid; no model or script is written
 
 options:
 {
@@ -46,6 +47,9 @@ options:
   "accept_distance": 10.0,
   "accept_volume": 0.01,
   "keep_rejected": false,
+  "rejected_step": false,
+  "approximate": true,
+  "time_limit": 0.0,
   "grid": 0.0,
   "pitch": 0.0,
   "blur": 0.0,
@@ -55,23 +59,8 @@ options:
   "keep_free_ends": true,
   "clip": "thin",
   "area_radius": true,
-  "out_dir": "D:\\Dropbox\\Personal\\suresh\\Software\\Github\\ERSL-Private\\to2cadProject\\to2cad\\testbed\\..\\..\\out\\exact-real\\AlcoaGrabCAD",
+  "out_dir": "out/exact-real/AlcoaGrabCAD",
   "name": "AlcoaGrabCAD",
   "export_step": true,
   "export_stl": true
 }
-
-symmetry analysis:
-frame center [52.7178, 23.6418, -0.0]
-frame axes (columns):
-[[-0.9447 -0.328   0.0031]
- [-0.3281  0.9446 -0.0052]
- [-0.0012 -0.0059 -1.    ]]
-mirror normal to frame x: mean error 39.4663 mm
-mirror normal to frame y: mean error 25.9425 mm
-mirror normal to frame z: mean error 0.1148 mm
-rotation about frame x: C2:29.710 C3:33.048 C4:41.173 C5:43.090 C6:41.798 C7:40.436 C8:38.216 C9:35.376 C10:32.497 C11:30.140 C12:27.937
-rotation about frame y: C2:43.382 C3:64.753 C4:70.067 C5:67.377 C6:62.040 C7:56.156 C8:50.652 C9:46.047 C10:41.837 C11:38.456 C12:35.586
-rotation about frame z: C2:46.181 C3:53.477 C4:67.323 C5:68.046 C6:62.754 C7:58.856 C8:53.598 C9:48.145 C10:43.502 C11:39.636 C12:36.436
-detected: mirror z  (group order 2, max element error 0.1148 mm, threshold 0.3120)
-center [52.7177, 23.642, 0.0319]

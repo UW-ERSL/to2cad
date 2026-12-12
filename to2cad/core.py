@@ -43,6 +43,23 @@ def merge_overlapping(mesh, log=print):
     return u
 
 
+class MeshView:
+    """A mesh whose array properties are read once. Each read of a property of a trimesh mesh
+    hashes the mesh to check its cache; in loops over facet groups of a large mesh that hashing
+    takes most of the time. Other attributes (methods) are those of the mesh; the mesh must not
+    change while the view is used."""
+
+    def __init__(self, mesh):
+        self._mesh = mesh
+
+    def __getattr__(self, name):
+        v = getattr(self._mesh, name)
+        if isinstance(v, np.ndarray):
+            v = v.view(np.ndarray)
+            self.__dict__[name] = v
+        return v
+
+
 def default_tolerance(mesh):
     """Fit tolerance: 0.05 % of the bounding-box diagonal (suits CAD-exported STL). On a closed mesh with a
     thin wall, at most 20 % of that wall (wall_thickness), so the two sides of a wall are never within
@@ -216,6 +233,26 @@ def step_readback(shape):
     if shape.isValid() and not back.isValid():
         return "the STEP file reads back as an invalid solid"
     return ""
+
+
+def split_closed(shape):
+    """The shape with each closed face (a full turn of a cylinder, cone or surface of revolution) split in two
+    along its seam, or None when that fails or changes the solid. A surface of revolution whose profile ends on
+    the axis at an angle (ABC 00002050: a cone and a dome) is written to STEP with its pole lost, and reads back
+    with a third of the volume; split, it reads back as written."""
+    import cadquery as cq
+    from OCP.ShapeUpgrade import ShapeUpgrade_ShapeDivideClosed
+    try:
+        u = ShapeUpgrade_ShapeDivideClosed(shape.wrapped)
+        u.Perform()
+        s = cq.Shape.cast(u.Result())
+        if len(s.Solids()) != len(shape.Solids()) or not s.isValid() or \
+                abs(s.Volume() - shape.Volume()) > 1e-9 * max(abs(shape.Volume()), 1.0):
+            return None
+        return s.Solids()[0] if len(s.Solids()) == 1 and len(shape.Solids()) == 1 and \
+            isinstance(shape, cq.Solid) else s
+    except Exception:                            # noqa: BLE001
+        return None
 
 
 HIGH_MEMORY = os.environ.get("TO2CAD_HIGH_MEMORY") == "1"   # --high-memory: the checks that need much memory

@@ -10,7 +10,7 @@ tolerance; otherwise the caller falls back to the surface arrangement method.
 """
 import numpy as np
 
-from to2cad.core import Result
+from to2cad.core import MeshView, Result
 
 AX = "xyz"
 SNAP_MOVED = 0.05         # snapped fit farther than this x tol from the mesh (either way): the unsnapped fit is tried
@@ -1360,6 +1360,8 @@ def resymmetrize(L, P, tol):
 
 
 MIN_LINEAR = 3                        # linear patterns of fewer copies are written out
+MAX_LOOP_EDGES = 1000                 # a section loop with more edges is not a fitted profile (a polyline): the axis is
+                                      # dropped (the wire of such a loop takes minutes to build)
 
 
 def linear_pattern(L, tol):
@@ -1667,7 +1669,7 @@ def _wire(loop, k, z):
     return cq.Wire.assembleEdges(es)
 
 
-def _offer(solid, source, mesh, tol, log):
+def _offer(solid, source, mesh, tol, log, extras=None):
     """Offer a solid that has not been checked (a sharp prism whose blends failed) as an approximate result."""
     from to2cad.exact import candidates
     from to2cad.core import mass_props
@@ -1678,7 +1680,7 @@ def _offer(solid, source, mesh, tol, log):
         dmax, dback = _distance_check(solid, mesh)
     except Exception:                            # noqa: BLE001: an approximate result is optional
         return
-    candidates.offer(solid, source, tol, vol_err, dmax, dback, log)
+    candidates.offer(solid, source, tol, vol_err, dmax, dback, log, extras=extras)
 
 
 COARSE_SAG = 0.05        # the coarse check meshes the model with chords within this many tol of its surface
@@ -1717,7 +1719,19 @@ def _distance_check(shape, mesh, n=4000, seed=0):
 def reconstruct(mesh, tol, log=print):
     """Stacked-prism solid, or None when the mesh is not 2.5D or the fit fails the checks.
     A mesh of several closed bodies (an STL exported as overlapping shells) is rebuilt body by
-    body, each checked against its own shell, and the solids are fused."""
+    body, each checked against its own shell, and the solids are fused. With a time limit, 2.5D's
+    share is PRISM_SHARE of the time left when it starts (also for a piece of the hybrid)."""
+    import time
+    from to2cad.scriptrun import time_left
+    left, prev = time_left(), _SHARE_END[0]
+    _SHARE_END[0] = None if left is None else time.time() + PRISM_SHARE * max(left, 0.0)
+    try:
+        return _reconstruct_all(mesh, tol, log)
+    finally:
+        _SHARE_END[0] = prev
+
+
+def _reconstruct_all(mesh, tol, log=print):
     import time
     t0 = time.time()
     if mesh.body_count == 1:
@@ -1757,17 +1771,22 @@ def reconstruct(mesh, tol, log=print):
 
 
 PRISM_SHARE = 0.5       # with a time limit, 2.5D tries no further axis, second profile fit or blend refit once
-                        # this share of the limit is spent, so that the later forms get their turn (ABC 00005134
-                        # spent 204 of 300 s here, and 00009412 all of it)
+                        # this share of the time left at its start is spent, so that the later forms get their
+                        # turn (ABC 00005134 spent 204 of 300 s here, and 00009412 all of it); measured from its
+                        # own start, a piece of the hybrid gets the same share of what is left
+_SHARE_END = [None]     # the time at which the running 2.5D's share is spent (None: no limit)
 
 
 def _over_budget(log=None, what=""):
     import time
     from to2cad.scriptrun import _LIMIT
-    if _LIMIT[1] is None or time.time() - _LIMIT[0] < PRISM_SHARE * (_LIMIT[1] - _LIMIT[0]):
+    end = _SHARE_END[0]
+    if end is None and _LIMIT[1] is not None:  # called outside reconstruct: the share of the whole limit
+        end = _LIMIT[0] + PRISM_SHARE * (_LIMIT[1] - _LIMIT[0])
+    if end is None or time.time() < end:
         return False
     if log is not None:
-        log(f"  2.5D: {what} not tried ({100 * PRISM_SHARE:.0f} % of the time limit spent)")
+        log(f"  2.5D: {what} not tried ({100 * PRISM_SHARE:.0f} % of the time left at its start spent)")
     return True
 
 
@@ -1986,17 +2005,18 @@ def _reconstruct_body_(mesh, tol, log=print, snap=True, axis=None):
         k = axis
         frac = float(mesh.area_faces[_wall_or_cap(mesh, k)].sum() / mesh.area_faces.sum())
     groups, member = [], None
+    mv = MeshView(mesh)                          # the face groups below read the mesh arrays in loops
     if frac < 0.999:                             # surfaces of revolution about axes along k
-        groups, member = revfeat.find_groups(mesh, k, tol, log=log)
-        groups, member = _release_blend_groups(mesh, k, groups, member)
-    planes, pmember = plane_patches(mesh, k, tol, ignore=member)   # chamfers, slanted cuts
+        groups, member = revfeat.find_groups(mv, k, tol, log=log)
+        groups, member = _release_blend_groups(mv, k, groups, member)
+    planes, pmember = plane_patches(mv, k, tol, ignore=member)   # chamfers, slanted cuts
     ign = pmember if member is None else (member | pmember)
     from to2cad.exact import blends as blends_
-    bl, bmember, cones = blends_.blend_patches(mesh, k, tol, ~_wall_or_cap(mesh, k) & ~ign, log=log)
+    bl, bmember, cones = blends_.blend_patches(mv, k, tol, ~_wall_or_cap(mv, k) & ~ign, log=log)
     ign = ign | bmember                          # fillets and chamfers along edges
-    bfeat = [dict(wall=_blend_wall_end(mesh, c, k), ext=(float(mesh.vertices[np.unique(mesh.faces[c])][:, k].min()),
-                       float(mesh.vertices[np.unique(mesh.faces[c])][:, k].max()))) for c in bl]
-    cyls = [] if frac >= 0.999 else secondary_cylinders(mesh, k, tol, log=log, ignore=ign,
+    bfeat = [dict(wall=_blend_wall_end(mv, c, k), ext=(float(mv.vertices[np.unique(mv.faces[c])][:, k].min()),
+                       float(mv.vertices[np.unique(mv.faces[c])][:, k].max()))) for c in bl]
+    cyls = [] if frac >= 0.999 else secondary_cylinders(mv, k, tol, log=log, ignore=ign,
                                                          max_fraction=0.1 if axis is None else 0.3)
     if cyls is None and groups:
         log(f"  2.5D along {AX[k]}: {len(groups)} revolved group(s), but the other off-axis faces "
@@ -2145,6 +2165,10 @@ def _reconstruct_body_(mesh, tol, log=print, snap=True, axis=None):
         loops = [resymmetrize(L, t["P"], tol) for L, t in zip(loops, tracks)]
     loops = [linear_pattern(exact_arcs(L), tol) for L in loops]
     loops = revfeat.exact_circles(loops, tracks, groups)
+    n_max = max((len(L.edges) for L in loops), default=0)
+    if n_max > MAX_LOOP_EDGES:
+        log(f"  2.5D along {AX[k]}: a section loop with {n_max} edges (more than {MAX_LOOP_EDGES}) is not a profile")
+        return None
     for L in loops:
         if L.linear is not None:
             p_, N_, v_ = L.linear
@@ -2217,7 +2241,8 @@ def _reconstruct_body_(mesh, tol, log=print, snap=True, axis=None):
             if solid is None:                    # the blends that can be made, patch by patch
                 solid, blist = _partial_blends(mesh, sharp, bl, tol, log)
             if solid is None:
-                _offer(sharp, f"2.5D along {AX[k]} without its blends", mesh, tol, log)
+                _offer(sharp, f"2.5D along {AX[k]} without its blends", mesh, tol, log,
+                       extras=dict(prism25=_p25_extras(k, feats, cyls, revs, xcuts, [])))
                 return None
     n_edges = sum(len(f["loop"].edges) for f in feats)
     from to2cad.core import mass_props
@@ -2248,7 +2273,8 @@ def _reconstruct_body_(mesh, tol, log=print, snap=True, axis=None):
                 solid, blist, vol_err, valid, (dmax, dback) = s3, b3, v3, ok3, d3
             elif ok3:
                 from to2cad.exact import candidates
-                candidates.offer(s3, f"2.5D along {AX[k]} with one blend radius", tol, v3, d3[0], d3[1], log)
+                candidates.offer(s3, f"2.5D along {AX[k]} with one blend radius", tol, v3, d3[0], d3[1], log,
+                                 extras=dict(prism25=_p25_extras(k, feats, cyls, revs, xcuts, b3)))
     n_add = sum(f["op"] == "add" for f in feats)
     log(f"  2.5D along {AX[k]}: {len(lv)} levels, {n_add} extrusion(s) and {len(feats) - n_add} cut(s), "
         f"{len(revs)} revolved feature(s), "
@@ -2261,17 +2287,22 @@ def _reconstruct_body_(mesh, tol, log=print, snap=True, axis=None):
         log("  2.5D: checks failed; using the surface arrangement")
         if valid:
             from to2cad.exact import candidates
-            candidates.offer(solid, f"2.5D along {AX[k]}", tol, vol_err, dmax, dback, log)
+            candidates.offer(solid, f"2.5D along {AX[k]}", tol, vol_err, dmax, dback, log,
+                             extras=dict(prism25=_p25_extras(k, feats, cyls, revs, xcuts, blist)))
         if bl and solid is not sharp:            # the sharp prism can be the closer one (blends made wrong)
-            _offer(sharp, f"2.5D along {AX[k]} without its blends", mesh, tol, log)
+            _offer(sharp, f"2.5D along {AX[k]} without its blends", mesh, tol, log,
+                   extras=dict(prism25=_p25_extras(k, feats, cyls, revs, xcuts, [])))
         return None
     res = Result(shape=solid, mode="exact")
     res.extras = dict(prims=[], analytic_fraction=1.0, summary=f"2.5D: {len(feats)} features",
                       volume_error=vol_err, brep=None, valid=True, passed=True, distances=(dmax, dback),
-                      prism25=dict(axis=k, features=feats, cylinders=_order_cyls(cyls),
-                                   revolved=[{q: v for q, v in f.items() if q != "solid"} for f in revs],
-                                   crosscuts=xcuts, blends=blist))
+                      prism25=_p25_extras(k, feats, cyls, revs, xcuts, blist))
     return res
+
+
+def _p25_extras(k, feats, cyls, revs, xcuts, blist):
+    return dict(axis=k, features=feats, cylinders=_order_cyls(cyls),
+                revolved=[{q: v for q, v in f.items() if q != "solid"} for f in revs], crosscuts=xcuts, blends=blist)
 
 
 def _order_cyls(cyls):

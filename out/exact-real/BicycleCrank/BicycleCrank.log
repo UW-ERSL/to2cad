@@ -8,11 +8,12 @@ exact mode: tolerance 0.1617 mm, surfaces plane, cylinder, cone, sphere, torus, 
   2.5D along z with 1 edge blend(s)
   snapping: 3 of 3 loop(s) snapped to clean geometry
   blends: fillet 10 mm on 4 edge(s) (measured 10.0000)
-  2.5D along z: 3 levels, 2 extrusion(s) and 1 cut(s), 0 revolved feature(s), 9 profile edges, volume error 0.029 %, max distance mesh->model 0.0010 mm, model->mesh 0.0559 mm, valid=True (0.3s)
+  2.5D along z: 3 levels, 2 extrusion(s) and 1 cut(s), 0 revolved feature(s), 9 profile edges, volume error 0.029 %, max distance mesh->model 0.0010 mm, model->mesh 0.0559 mm, valid=True (62.1s)
   2.5D: trying the x axis (92.3 % of the area)
   2.5D along x (92.3 % of the area) with 1 off-axis cylinder(s): hole d=30.000
   2.5D along x with 2 edge blend(s)
   snapping: 3 of 5 loop(s) snapped to clean geometry
+  blends: no sharp edge under a blend of 24 faces
   blends: no sharp edge under a blend of 24 faces
   2.5D: trying the y axis (92.3 % of the area)
   2.5D along y (92.3 % of the area) with 1 off-axis cylinder(s): hole d=30.000
@@ -21,21 +22,24 @@ exact mode: tolerance 0.1617 mm, surfaces plane, cylinder, cone, sphere, torus, 
   snapping: 2 of 3 loop(s) snapped to clean geometry
   blends: fillet 10 mm on 1 edge(s) (measured 10.0000)
   blends: fillet 10 mm on 1 edge(s) (measured 10.0000)
-  2.5D: construction failed (StdFail_NotDone: BRep_API: command not done); using the surface arrangement
+  blends: OCC could not make them (Standard_Failure: BRep_API: command not done)
+  blends: chamfer 6 mm on 1 edge(s) (measured 5.9667, cross-section fit)
+  blends: chamfer 6 mm on 1 edge(s) (measured 5.9667, cross-section fit)
+  blends: OCC could not make the re-measured blends (Standard_Failure: BRep_API: command not done)
   STL vertices to the model's faces: max 0.0000 mm (exact distances)
   STL volume 754903.10, with the chord error over each triangle 754686.80 mm^3 (largest chord error 0.0507 mm)
   STL surface to the model's faces, beyond each triangle's chord error: max 0.0292 mm
-  model faces to the STL: max 0.0559 mm; beyond the STL triangles' chord error 0.0400 mm
+  model faces to the STL: max 0.0559 mm; beyond the STL triangles' chord error 0.0097 mm
 mode: exact
 tolerance: 0.1617 mm
 symmetry imposed: none (detected: mirror z)
 solid valid: True, faces: 16
 deviation:
   ref_to_model  mean 0.0000  median 0.0000  p95 0.0000  max 0.0000 mm
-  model_to_ref  mean 0.0027  median 0.0000  p95 0.0292  max 0.0559 mm
+  model_to_ref  mean 0.0027  median 0.0000  p95 0.0290  max 0.0559 mm
   volume ref 754686.80  model 754686.58 mm^3  (-0.00 %)
-time: 29.7 s
-script: feature script, verified: volume 0.0000 %, max distance 0.0018 mm (0.2s)
-SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0018 mm, 8 dimension(s), 10 relation(s)) (2.1s)
-saved: D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\BicycleCrank\BicycleCrank.step, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\BicycleCrank\BicycleCrank.stl, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\BicycleCrank\BicycleCrank_cadquery.py, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\BicycleCrank\BicycleCrank_solidworks.py, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\BicycleCrank\BicycleCrank_report.txt
-stage times (s): load 0.1, bars 0.1, symmetry 6.5, prism 16.1, heal+mesh 0.1, check 3.3, volume 0.2, readback 0.1, CQ script 0.2, SW script 2.0
+time: 99.3 s
+script: feature script, verified: volume 0.0000 %, max distance 0.0018 mm (0.0s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0018 mm, 8 dimension(s), 10 relation(s)) (1.4s)
+saved: out/exact-real/BicycleCrank/BicycleCrank.step, out/exact-real/BicycleCrank/BicycleCrank.stl, out/exact-real/BicycleCrank/BicycleCrank_cadquery.py, out/exact-real/BicycleCrank/BicycleCrank_solidworks.py, out/exact-real/BicycleCrank/BicycleCrank_report.txt
+stage times (s): symmetry 1.5, prism 65.0, check 0.6, SW script 1.4

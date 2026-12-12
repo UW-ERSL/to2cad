@@ -1,13 +1,14 @@
 mode: exact
 tolerance: 0.1090 mm
 symmetry imposed: none
-solid valid: True, faces: 62
+solid valid: True, faces: 39
 deviation:
-  ref_to_model  mean 0.0045  median 0.0008  p95 0.0290  max 0.0498 mm
-  model_to_ref  mean 0.0106  median 0.0033  p95 0.0409  max 0.0876 mm
-  volume ref 463315.75  model 463329.86 mm^3  (+0.00 %)
-time: 179.1 s
-script: feature script, verified: volume 0.0000 %, max distance 0.0087 mm
+  ref_to_model  mean 3.9887  median 0.0067  p95 27.2894  max 39.2148 mm
+  model_to_ref  mean 1.5446  median 0.0167  p95 12.4150  max 23.2632 mm
+  volume ref 457097.39  model 309708.39 mm^3  (-32.24 %)
+time: 93.8 s
+APPROXIMATE: 2.5D along z without its blends, 239.89 x the acceptance limits (NAME_approx.step)
+REJECTED: approximate result (the search failed: exact reconstruction failed): 2.5D along z without its blends; max distance 39.2148 mm > 10 x tolerance (1.0898 mm); volume differs by 32.245 % > 1 %; no model or script is written
 
 options:
 {
@@ -46,6 +47,9 @@ options:
   "accept_distance": 10.0,
   "accept_volume": 0.01,
   "keep_rejected": false,
+  "rejected_step": false,
+  "approximate": true,
+  "time_limit": 0.0,
   "grid": 0.0,
   "pitch": 0.0,
   "blur": 0.0,
@@ -55,23 +59,8 @@ options:
   "keep_free_ends": true,
   "clip": "thin",
   "area_radius": true,
-  "out_dir": "D:\\Dropbox\\Personal\\suresh\\Software\\Github\\ERSL-Private\\to2cadProject\\to2cad\\testbed\\..\\..\\out\\exact-real\\GEGrabCAD",
+  "out_dir": "out/exact-real/GEGrabCAD",
   "name": "GEGrabCAD",
   "export_step": true,
   "export_stl": true
 }
-
-symmetry analysis:
-frame center [52.6138, 86.9538, 19.4286]
-frame axes (columns):
-[[-0.098  -0.9815  0.1642]
- [-0.9952  0.0979 -0.0085]
- [-0.0077 -0.1642 -0.9864]]
-mirror normal to frame x: mean error 11.1025 mm
-mirror normal to frame y: mean error 24.9941 mm
-mirror normal to frame z: mean error 27.3777 mm
-rotation about frame x: C2:28.458 C3:41.797 C4:43.011 C5:41.257 C6:39.383 C7:36.485 C8:33.537 C9:30.921 C10:28.680 C11:26.689 C12:24.920
-rotation about frame y: C2:29.332 C3:83.617 C4:98.604 C5:96.965 C6:90.387 C7:82.713 C8:75.608 C9:69.145 C10:63.678 C11:58.694 C12:54.610
-rotation about frame z: C2:26.115 C3:52.857 C4:60.543 C5:65.067 C6:62.800 C7:58.551 C8:54.051 C9:49.764 C10:46.143 C11:43.041 C12:39.966
-detected: none  (group order 1, max element error 0.0000 mm, threshold 0.4359)
-center [52.6138, 86.9538, 19.4286]

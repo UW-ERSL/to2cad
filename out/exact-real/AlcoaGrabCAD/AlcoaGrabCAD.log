@@ -17,58 +17,83 @@ exact mode: tolerance 0.0780 mm, surfaces plane, cylinder, cone, sphere, torus, 
   loop 4: refitted at tol/4 (15 -> 16 edges)
   loop 7: refitted at tol/4 (32 -> 49 edges)
   snapping: 3 of 8 loop(s) snapped to clean geometry
-  revolved group 1 (disk, axis through (101.600, -2.200, 0.000), r 7.005..7.946, half plane -y): 1 boss(es), 0 cut(s), 14 profile edges
+  revolved group 1 (disk, axis through (101.600, -2.207, 0.000), r 7.005..7.946, half plane -y): 1 boss(es), 0 cut(s), 6 profile edges
   2.5D: cut along x over [94.2340, 101.0700], 7 edges
   2.5D: cut along x over [94.2340, 101.0700], 7 edges
   blends: fillet 9.398 mm on 4 edge(s) (measured 9.3846)
   blends: fillet 16.25 mm on 4 edge(s) (measured 16.2333)
-  blends: fillet 17.6 mm on 3 edge(s) (measured 17.5981)
-  blends: fillet 6.3 mm on 4 edge(s) (measured 6.3004)
-  2.5D: construction failed (StdFail_NotDone: BRep_API: command not done); using the surface arrangement
+  blends: fillet 21.209 mm on 5 edge(s) (measured 21.2170)
+  blends: fillet 3.1 mm on 5 edge(s) (measured 3.0811)
+  blends: OCC could not make them (Standard_Failure: BRep_API: command not done)
+  blends: the cross-section of a blend of 89 faces fits no fillet or chamfer
+  blends: one radius 9.398 mm on 18 edge(s): OCC could not make it (Standard_Failure)
+  blends: one radius 5.35 mm on 18 edge(s): OCC could not make it (Standard_Failure)
+  blends: one radius 7.85 mm on 18 edge(s): OCC could not make it (Standard_Failure)
+  approximate candidate: 2.5D along z without its blends (mesh->model 5.6728 mm, model->mesh 8.1909 mm, volume error 4.176 %; 48.49 x the acceptance limits)
   2.5D: trying the y axis (61.1 % of the area)
   2.5D along y (61.1 % of the area) with 3 off-axis cylinder(s): boss d=27.940, boss d=20.320, boss d=20.320
   2.5D along y with 3 slanted planar face(s)
-  2.5D along y with 14 edge blend(s)
+  2.5D along y with 11 edge blend(s)
   2.5D: an off-axis feature spans the whole slab 5.720..22.225; no clean section
   2.5D: trying the x axis (51.7 % of the area)
   2.5D along x (51.7 % of the area) with 11 off-axis cylinder(s): hole d=4.826, hole d=9.144, hole d=9.144, hole d=9.144, boss d=27.940, hole d=4.826, hole d=4.826, hole d=9.144, hole d=4.826, boss d=20.320, boss d=20.320
   2.5D along x with 2 slanted planar face(s)
-  2.5D along x with 13 edge blend(s)
+  2.5D along x with 11 edge blend(s)
   2.5D: an off-axis feature spans the whole slab 47.625..94.234; no clean section
   oblique prism: direction (0.8022, 0.5617, -0.2025), 12.9 % of the area on walls; caps normal to (0, 0, 1)
   oblique prism: the profile could not be fitted with lines and arcs
   revolve: no axis with equal perpendicular moments
+  compose: 6 direction(s), 62 candidate features, 24 chosen; 94.15 % of the test points inside/outside as the mesh (1.4s)
+  compose: OCC could not add a feature (ValueError: the volume after the boolean is inconsistent); left out
+/Users/ksuresh/miniconda3/envs/stl2cad/lib/python3.11/site-packages/trimesh/triangles.py:304: RuntimeWarning: invalid value encountered in divide
+  center_mass = integrated[1:4] / volume
+  compose: the OCC build stopped (timeout)
+  compose: 24 blend patch(es)
+  blends: fillet 9.017 mm on 2 edge(s) (measured 9.0186)
+  blends: fillet 1.43 mm on 2 edge(s) (measured 1.4287)
+  blends: fillet 1.43 mm on 2 edge(s) (measured 1.4287)
+  blends: fillet 9.017 mm on 2 edge(s) (measured 9.0186)
+  blends: an edge under a blend of 264 faces has 4 face(s), not 2
+  blends: the cross-section of a blend of 221 faces fits no fillet or chamfer
+  blends: one radius 9.017 mm on 56 edge(s): OCC could not make it (Standard_Failure)
+  compose: 23 feature(s): mesh->model 5.4109 mm, model->mesh 10.1357 mm, volume error 1.974 % (67.6s)
+  approximate candidate: 23 composed features (mesh->model 5.4109 mm, model->mesh 10.1357 mm, volume error 1.974 %; 46.25 x the acceptance limits)
+/Users/ksuresh/miniconda3/envs/stl2cad/lib/python3.11/site-packages/trimesh/triangles.py:552: RuntimeWarning: divide by zero encountered in divide
+  inverse_denominator = 1.0 / (dot00 * dot11 - dot01 * dot01)
+/Users/ksuresh/miniconda3/envs/stl2cad/lib/python3.11/site-packages/trimesh/triangles.py:557: RuntimeWarning: invalid value encountered in subtract
+  barycentric[:, 0] = 1 - barycentric[:, 1] - barycentric[:, 2]
   absorbed 2 fragments into larger surfaces
   region competition moved 97 boundary faces
-  segmentation (9.1s): plane x23 (72.4% area), cylinder x16 (24.3% area), cone x1 (1.7% area), torus x3 (1.5% area), extrusion x2 (0.1% area)
-  simplified 4 degenerate surface fits
+  segmentation (4.0s): plane x23 (72.4% area), cylinder x16 (24.3% area), sphere x1 (1.5% area), cone x1 (1.7% area), torus x2 (0.0% area), extrusion x2 (0.1% area)
+  simplified 3 degenerate surface fits
   decomposed 2 spline surface(s) into 2 analytic surfaces
   snapped 30 surface directions to the part frame
   unified 11 coplanar/coaxial surfaces; merged 1 duplicate curved regions
   enforced tangency on 9 cylinders
   tangent chains: 7 profile shells replace 15 surfaces
-  arrangement: 36 tool faces -> 41 cells (7.5s)
-  classified cells: 5 inside (1.1s)
-  fused and unified: 1 solid(s), 52 faces, valid=True (2.6s)
-  STL vertices to the model's faces: max 0.0292 mm (exact distances)
-  STL volume 109680.77, with the chord error over each triangle 109679.00 mm^3 (largest chord error 0.0615 mm)
-  STL surface to the model's faces, beyond each triangle's chord error: max 0.0087 mm
-  model faces to the STL: max 0.0637 mm; beyond the STL triangles' chord error 0.0479 mm
+  arrangement: 36 tool faces -> 1 cells (2.0s)
+  classified cells: 1 inside (0.1s)
+  arrangement with fuzzy 0.00e+00 failed: module 'OCP.TopoDS.TopoDS' has no attribute 'Edge_s'
+exact mode failed: exact reconstruction failed
+  approximate result (the search failed: exact reconstruction failed): 23 composed features, 46.25 x the acceptance limits
+only got 27912/30000 samples!
+  STL vertices to the model's faces: max 5.4109 mm (exact distances)
+  STL volume 109680.77, with the chord error over each triangle 110305.05 mm^3 (largest chord error 1.5051 mm)
+only got 27958/30000 samples!
+  STL surface to the model's faces, beyond each triangle's chord error: max 5.2970 mm
+  model faces to the STL: max 10.0015 mm; beyond the STL triangles' chord error 9.9096 mm
+  STEP: the STEP file reads back as an invalid solid
 mode: exact
 tolerance: 0.0780 mm
 symmetry imposed: none (detected: mirror z)
-solid valid: True, faces: 52
+solid valid: True, faces: 217
 deviation:
-  ref_to_model  mean 0.0007  median 0.0000  p95 0.0023  max 0.0292 mm
-  model_to_ref  mean 0.0035  median 0.0008  p95 0.0147  max 0.0637 mm
-  volume ref 109679.00  model 109680.67 mm^3  (+0.00 %)
-time: 504.1 s
-  plates: 3 plate(s) do not make up the solid (outside the solid 0.4093 %, uncovered 70.3500 %, sampled)
-  plates (trimmed to the box): 3 plate(s) do not make up the solid (outside the solid 0.4093 %, uncovered 70.1500 %, sampled)
-  plates: 3 plate(s) do not make up the solid (outside the solid 0.4093 %, uncovered 70.3500 %, sampled)
-  plates (trimmed to the box): 3 plate(s) do not make up the solid (outside the solid 0.4093 %, uncovered 70.1500 %, sampled)
-  plates: 2 plate(s) do not make up the solid (outside the solid 0.1535 %, uncovered 70.3500 %, sampled)
-  plates (trimmed to the box): 2 plate(s) do not make up the solid (outside the solid 0.2558 %, uncovered 70.1500 %, sampled)
-script: not written (construction script script solid is invalid)
-saved: D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\AlcoaGrabCAD\AlcoaGrabCAD.step, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\AlcoaGrabCAD\AlcoaGrabCAD.stl, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\AlcoaGrabCAD\AlcoaGrabCAD_report.txt
-stage times (s): ellipsoids 0.2, bars 5.1, symmetry 15.9, prism 136.4, oblique 37.4, freeform 0.1, hybrid 14.7, general 285.2, heal+mesh 0.2, check 4.1, volume 1.0, readback 0.1, CQ script 16.5
+  ref_to_model  mean 0.1140  median 0.0000  p95 0.5566  max 5.4109 mm
+  model_to_ref  mean 0.5656  median 0.0001  p95 4.0270  max 10.0015 mm
+  volume ref 110305.05  model 111845.94 mm^3  (+1.40 %)
+time: 331.8 s
+APPROXIMATE: 23 composed features, 46.25 x the acceptance limits (NAME_approx.step)
+REJECTED: approximate result (the search failed: exact reconstruction failed): 23 composed features; max distance 9.9096 mm > 10 x tolerance (0.7799 mm); volume differs by 1.397 % > 1 %; the STEP file reads back as an invalid solid; no model or script is written
+approximate model: 23 composed features (46.25 x the acceptance limits): out/exact-real/AlcoaGrabCAD/AlcoaGrabCAD_approx.step
+saved: out/exact-real/AlcoaGrabCAD/AlcoaGrabCAD_report.txt
+stage times (s): bars 1.1, symmetry 2.1, prism 122.0, oblique 7.8, compose 67.7, hybrid 11.3, general 86.2, heal+mesh 0.2, check 2.4, volume 0.5, readback 0.1

@@ -491,13 +491,33 @@ APPROX_AT = 0.5        # fraction of the run's time limit after which the genera
 COMPOSE_MIN_LEFT = 60  # seconds: the composition is not started with less time left
 
 
+_DUE = [None]          # inside the hybrid: the time after which its pieces start no general path (APPROX_AT of the
+                       # time left when the hybrid started, as the run's own share is APPROX_AT of its limit)
+
+
+def _past_due():
+    from to2cad.scriptrun import _LIMIT
+    if _DUE[0] is not None:
+        return time.time() >= _DUE[0]
+    return _LIMIT[1] is not None and time.time() - _LIMIT[0] >= APPROX_AT * (_LIMIT[1] - _LIMIT[0])
+
+
 def _approx_due():
     """A rejected solid is in hand and the time budget for the search is spent."""
     from to2cad.exact import candidates
-    from to2cad.scriptrun import _LIMIT
-    if not candidates.budget_due() or _LIMIT[1] is None:
-        return False
-    return time.time() - _LIMIT[0] >= APPROX_AT * (_LIMIT[1] - _LIMIT[0])
+    return candidates.budget_due() and _past_due()
+
+
+class _hybrid_due:
+    """While the hybrid runs: its pieces' general path is bounded by APPROX_AT of the time left at its start."""
+    def __enter__(self):
+        from to2cad.scriptrun import time_left
+        self.prev, left = _DUE[0], time_left()
+        if left is not None and self.prev is None:
+            _DUE[0] = time.time() + APPROX_AT * max(left, 0.0)
+
+    def __exit__(self, *a):
+        _DUE[0] = self.prev
 
 
 def approx_result(log=print, why="the time budget for the search is spent"):
@@ -510,7 +530,8 @@ def approx_result(log=print, why="the time budget for the search is spent"):
     res = Result(shape=b["shape"], mode="exact")
     res.extras = dict(prims=[], analytic_fraction=1.0, summary="approximate: " + b["source"],
                       volume_error=b["volume_error"], brep=None, valid=True, passed=False,
-                      approximate=dict({k: v for k, v in b.items() if k != "shape"}, why=why))
+                      approximate=dict({k: v for k, v in b.items() if k not in ("shape", "extras")}, why=why),
+                      **(b.get("extras") or {}))
     return res
 
 
@@ -601,12 +622,16 @@ def _reconstruct(mesh, opts, spec=None, log=print):
             return _prefer_rods(mesh, opts, res, tol, log)
     if opts.get("before_general") is not None:   # the hybrids: after the one-feature forms, before the general path
         from to2cad.exact import candidates
-        with stage("hybrid"), candidates.paused():
+        with stage("hybrid"), candidates.paused(), _hybrid_due():
             res = opts["before_general"]()
         if res is not None:
             return res
     if _approx_due():
         return approx_result(log)
+    from to2cad.exact import candidates
+    if candidates.is_paused() and _past_due():   # a piece of the hybrid, past the hybrid's share: no general path
+        log("  general path: not started (the hybrid's share of the time is spent)")
+        return None
     t = time.time()
     seg = Segmenter(mesh, tol, kinds=opts["kinds"], allow_extrusion=opts.get("allow_extrusion", False),
                     allow_facets=opts.get("allow_facets", True), log=log)

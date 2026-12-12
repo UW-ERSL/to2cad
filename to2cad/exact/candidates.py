@@ -35,12 +35,17 @@ class paused:
         _S["paused"] -= 1
 
 
+def is_paused():
+    return _S["paused"] > 0
+
+
 def score(tol, vol_err, dmax, dback):
     return max(dmax / (1.5 * tol), dback / (4 * tol), vol_err / 0.03)
 
 
-def offer(shape, source, tol, vol_err, dmax, dback, log=None, budget=True):
-    """Keep shape when it is one valid solid and scores lower than the best so far.
+def offer(shape, source, tol, vol_err, dmax, dback, log=None, budget=True, extras=None):
+    """Keep shape when it is one valid solid and scores lower than the best so far. extras: the features the shape
+    was built from, as in an accepted Result's extras (prism25=..., revolve=..., compose=...), for its script.
     budget: the offer counts for exact.APPROX_AT (the general path is not started late when a solid is in hand);
     the composed features (exact/compose.py) do not count, so the general path starts as it did without them."""
     if _S["paused"] or shape is None or not all(map(math.isfinite, (vol_err, dmax, dback))):
@@ -57,14 +62,14 @@ def offer(shape, source, tol, vol_err, dmax, dback, log=None, budget=True):
     if b is not None and b["score"] <= s:
         return
     _S["best"] = dict(shape=shape, source=source, score=s, volume_error=vol_err, dmax=dmax, dback=dback, tol=tol,
-                      seconds=round(time.time() - (_S["t0"] or time.time()), 1))
+                      seconds=round(time.time() - (_S["t0"] or time.time()), 1), extras=extras)
     if log:
         log(f"  approximate candidate: {source} (mesh->model {dmax:.4f} mm, model->mesh {dback:.4f} mm, volume "
             f"error {100 * vol_err:.3f} %; {s:.2f} x the acceptance limits)")
     if _S["stem"]:
         try:
             shape.exportStep(_S["stem"] + "_approx.step")
-            info = {k: v for k, v in _S["best"].items() if k != "shape"}
+            info = {k: v for k, v in _S["best"].items() if k not in ("shape", "extras")}
             with open(_S["stem"] + "_approx.json", "w") as fh:
                 json.dump(info, fh)
         except Exception as e:                   # noqa: BLE001: the candidate is still kept in memory
@@ -77,5 +82,6 @@ def best():
 
 
 def budget_due():
-    """A solid that counts for the time budget has been offered (see offer)."""
-    return _S["budget"] and _S["best"] is not None
+    """A solid that counts for the time budget has been offered (see offer); never while paused: a piece of a
+    hybrid is not given the whole part's solid (ABC 00002793: a piece returned it, and the hybrid failed)."""
+    return not _S["paused"] and _S["budget"] and _S["best"] is not None

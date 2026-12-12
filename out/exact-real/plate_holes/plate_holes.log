@@ -7,24 +7,24 @@ symmetry (detected): detected: D2 about frame axis x + mirror x  (group order 8,
 auto mode: coplanar-area fraction 1.00 -> exact
 exact mode: detected symmetry is reported, not imposed (choose 'Impose' to enforce it)
 exact mode: tolerance 0.1833 mm, surfaces plane, cylinder, cone, sphere, torus, spline extrusions
-D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\exact\prism25.py:240: RuntimeWarning: invalid value encountered in divide
+/Users/ksuresh/Library/CloudStorage/Dropbox/Personal/suresh/Software/Github/ERSL-Private/to2cadProject/to2cad/exact/prism25.py:240: RuntimeWarning: invalid value encountered in divide
   n /= np.linalg.norm(n)
-  2.5D along y (94.6 % of the area) with 2 off-axis cylinder(s): hole d=6.756, hole d=11.112
-  2.5D along y with 4 slanted planar face(s)
+  2.5D along y (94.6 % of the area) with 1 off-axis cylinder(s): hole d=6.756
+  2.5D along y with 5 slanted planar face(s)
   2.5D along y with 6 edge blend(s)
   snapping: 1 of 1 loop(s) snapped to clean geometry
   2.5D: a slanted face at a compound angle
-D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\exact\prism25.py:240: RuntimeWarning: invalid value encountered in divide
+/Users/ksuresh/Library/CloudStorage/Dropbox/Personal/suresh/Software/Github/ERSL-Private/to2cadProject/to2cad/exact/prism25.py:240: RuntimeWarning: invalid value encountered in divide
   n /= np.linalg.norm(n)
   2.5D: trying the y axis (94.7 % of the area)
-  2.5D along y (94.7 % of the area) with 2 off-axis cylinder(s): hole d=6.756, hole d=11.112
-  2.5D along y with 4 slanted planar face(s)
+  2.5D along y (94.7 % of the area) with 1 off-axis cylinder(s): hole d=6.756
+  2.5D along y with 5 slanted planar face(s)
   2.5D along y with 6 edge blend(s)
   snapping: 1 of 1 loop(s) snapped to clean geometry
   2.5D: a slanted face at a compound angle
   2.5D: trying the x axis (93.2 % of the area)
-  2.5D along x (93.2 % of the area) with 2 off-axis cylinder(s): hole d=6.756, hole d=11.112
-  2.5D along x with 4 slanted planar face(s)
+  2.5D along x (93.2 % of the area) with 1 off-axis cylinder(s): hole d=6.756
+  2.5D along x with 5 slanted planar face(s)
   2.5D along x with 6 edge blend(s)
   snapping: 1 of 1 loop(s) snapped to clean geometry
   2.5D: a slanted face at a compound angle
@@ -32,26 +32,26 @@ D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\exa
   2.5D along z with 4 revolved group(s) about axes along z
   2.5D along z with 1 edge blend(s)
   snapping: 1 of 7 loop(s) snapped to clean geometry
-  revolved group 1 (local, axis through (39.900, 47.752, 0.000), r 3.356..6.461, half plane +x): 0 boss(es), 1 cut(s), 3 profile edges
-  revolved group 2 (local, axis through (163.300, 47.752, 0.000), r 3.356..6.461, half plane -x): 0 boss(es), 1 cut(s), 3 profile edges
-  revolved group 3 (local, axis through (39.900, 257.000, 0.000), r 3.352..6.465, half plane +x): 0 boss(es), 1 cut(s), 3 profile edges
-  revolved group 4 (local, axis through (163.300, 257.000, 0.000), r 3.352..6.465, half plane -x): 0 boss(es), 1 cut(s), 3 profile edges
+  revolved group 1 (local, axis through (39.898, 47.774, 0.000), r 3.356..6.461, half plane +x): 0 boss(es), 1 cut(s), 5 profile edges
+  revolved group 2 (local, axis through (163.302, 47.774, 0.000), r 3.356..6.461, half plane -x): 0 boss(es), 1 cut(s), 5 profile edges
+  revolved group 3 (local, axis through (39.898, 257.026, 0.000), r 3.352..6.465, half plane +x): 0 boss(es), 1 cut(s), 5 profile edges
+  revolved group 4 (local, axis through (163.302, 257.026, 0.000), r 3.352..6.465, half plane -x): 0 boss(es), 1 cut(s), 5 profile edges
   blends: fillet 6.35 mm on 8 edge(s) (measured 6.3500)
-  2.5D along z: 3 levels, 1 extrusion(s) and 6 cut(s), 4 revolved feature(s), 14 profile edges, volume error 0.076 %, max distance mesh->model 0.0380 mm, model->mesh 0.2546 mm, valid=True (1.3s)
-  STL vertices to the model's faces: max 0.0380 mm (exact distances)
-  STL volume 767362.11, with the chord error over each triangle 767940.26 mm^3 (largest chord error 0.2399 mm)
-  STL surface to the model's faces, beyond each triangle's chord error: max 0.0308 mm
-  model faces to the STL: max 0.2679 mm; beyond the STL triangles' chord error 0.2081 mm
+  2.5D along z: 3 levels, 1 extrusion(s) and 6 cut(s), 4 revolved feature(s), 14 profile edges, volume error 0.077 %, max distance mesh->model 0.0024 mm, model->mesh 0.2645 mm, valid=True (2.3s)
+  STL vertices to the model's faces: max 0.0000 mm (exact distances)
+  STL volume 767362.11, with the chord error over each triangle 767945.93 mm^3 (largest chord error 0.2399 mm)
+  STL surface to the model's faces, beyond each triangle's chord error: max 0.0120 mm
+  model faces to the STL: max 0.2679 mm; beyond the STL triangles' chord error 0.2082 mm
 mode: exact
 tolerance: 0.1833 mm
 symmetry imposed: none (detected: D2 about frame axis x + mirror x)
-solid valid: True, faces: 33
+solid valid: True, faces: 29
 deviation:
-  ref_to_model  mean 0.0027  median 0.0000  p95 0.0249  max 0.0380 mm
-  model_to_ref  mean 0.0194  median 0.0000  p95 0.1446  max 0.2679 mm
-  volume ref 767940.26  model 767942.02 mm^3  (+0.00 %)
-time: 38.7 s
-script: feature script, verified: volume 0.0000 %, max distance 0.0005 mm (0.7s)
-SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0004 mm, 43 dimension(s), 31 relation(s)) (8.1s)
-saved: D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\plate_holes\plate_holes.step, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\plate_holes\plate_holes.stl, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\plate_holes\plate_holes_cadquery.py, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\plate_holes\plate_holes_solidworks.py, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\plate_holes\plate_holes_report.txt
-stage times (s): bars 4.8, symmetry 1.8, prism 23.1, heal+mesh 0.2, check 4.4, volume 0.4, readback 0.2, CQ script 0.7, SW script 7.2
+  ref_to_model  mean 0.0000  median 0.0000  p95 0.0000  max 0.0000 mm
+  model_to_ref  mean 0.0189  median 0.0000  p95 0.1446  max 0.2679 mm
+  volume ref 767945.93  model 767949.71 mm^3  (+0.00 %)
+time: 9.0 s
+script: feature script, verified: volume 0.0000 %, max distance 0.0001 mm (0.1s)
+SolidWorks script: not written: API stand-in: volume 0.0000 %, max distance 0.2760 mm, 51 dimension(s), 39 relation(s)
+saved: out/exact-real/plate_holes/plate_holes.step, out/exact-real/plate_holes/plate_holes.stl, out/exact-real/plate_holes/plate_holes_cadquery.py, out/exact-real/plate_holes/plate_holes_report.txt
+stage times (s): bars 0.9, symmetry 0.4, prism 6.2, check 0.8, volume 0.1, CQ script 0.1, SW script 4.8

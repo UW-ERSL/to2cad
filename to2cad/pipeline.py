@@ -336,6 +336,13 @@ def run(path, o: Options, log=None, mesh=None):
         from to2cad.core import step_readback
         with stage("readback"):
             res.extras["step_readback"] = step_readback(res.shape)
+            if res.extras["step_readback"]:          # the same solid with its closed faces split, if that one
+                from to2cad.core import split_closed    # reads back (the file is what is delivered)
+                s2 = split_closed(res.shape)
+                if s2 is not None and not step_readback(s2):
+                    log(f"  STEP: {res.extras['step_readback']}; with its closed faces split it reads back "
+                        f"({len(res.shape.Faces())} -> {len(s2.Faces())} faces)")
+                    res.shape, res.extras["step_readback"] = s2, ""
         if res.extras["step_readback"]:
             log("  STEP: " + res.extras["step_readback"])
     res.extras["rejected"] = rejection(res, tol, o) if res.mode == "exact" else None
@@ -409,7 +416,7 @@ def _write_approx(res, stem, log):
     if b is not None and b["score"] < s and not res.extras.get("approximate"):
         log(f"approximate model: {b['source']} ({b['score']:.2f} x the acceptance limits; the rejected result "
             f"{s:.2f} x): {stem}_approx.step")
-        return                                   # already written by candidates.offer
+        return b["shape"], b.get("extras") or {}, b["source"], b["score"]   # its file written by candidates.offer
     try:
         res.shape.exportStep(stem + "_approx.step")
         src = res.extras["approximate"]["source"] if res.extras.get("approximate") else "the rejected result"
@@ -417,8 +424,49 @@ def _write_approx(res, stem, log):
             json.dump(dict(source=src, score=s, volume_error=dv, dmax=far, dback=back,
                            tol=res.extras.get("tolerance")), fh)
         log(f"approximate model: {src} ({s:.2f} x the acceptance limits): {stem}_approx.step")
+        return res.shape, res.extras, src, s
     except Exception as e:                       # noqa: BLE001: the report is still written
         log(f"approximate model not written: {e}")
+    return None
+
+
+def _write_approx_script(res, approx, stem, log):
+    """NAME_approx_cadquery.py: the script of the approximate model, by the same forms and the same check as an
+    accepted model's script (it rebuilds NAME_approx.step); its first lines say it is not an accepted model."""
+    from to2cad.codegen.exact import generate
+    from to2cad.core import Result
+    shape, extras, src, s = approx
+    r = Result(shape=shape, mode="exact")
+    r.extras = dict(extras or {})
+    from to2cad.scriptrun import time_left
+    if time_left() is not None and time_left() < 30:
+        line = "approximate script: not written (time limit reached)"
+        log(line)
+        res.report += "\n" + line
+        return
+    t0 = time.time()
+    failed = []
+    with stage("CQ script"):
+        try:
+            code, kind, msg = generate(r, os.path.basename(stem) + "_approx", res.extras.get("tolerance", 0.1), log=log,
+                                       unverified=failed, forms_only=True)
+        except Exception as e:                   # noqa: BLE001
+            code, kind, msg = None, None, f"{type(e).__name__}: {str(e)[:80]}"
+    if code is None and failed:                  # a script that does not rebuild the model exactly is still kept,
+        code, msg = failed[0]                    # marked as such (the first form tried: the model's own features)
+        kind, msg = "unverified", f"its solid differs from NAME_approx.step: {msg}"
+    if code is None:
+        line = f"approximate script: not written ({msg})"
+    else:
+        head = (f"# APPROXIMATE MODEL: not accepted by to2cad's checks ({src}, {s:.2f} x the acceptance limits).\n"
+                + (f"# This script rebuilds {os.path.basename(stem)}_approx.step, not the part within tolerance.\n"
+                   if kind != "unverified" else
+                   f"# NOT VERIFIED: {msg}.\n"))
+        with open(stem + "_approx_cadquery.py", "w") as fh:
+            fh.write(head + code)
+        line = f"approximate script: {kind} script, {msg} ({time.time() - t0:.1f}s)"
+    log(line)
+    res.report += "\n" + line
 
 
 def save(res, path, o, log=print, out_dir=None):
@@ -429,7 +477,7 @@ def save(res, path, o, log=print, out_dir=None):
     stem = base if res.mode == "exact" else base + f"_{res.mode}"
     files = []
     if not (res.extras.get("rejected") and not o.keep_rejected):
-        for g in (base + "_approx.step", base + "_approx.json"):   # a rejected solid offered during the search
+        for g in (base + "_approx.step", base + "_approx.json", base + "_approx_cadquery.py"):   # offered during the search
             if os.path.exists(os.path.join(out_dir, g)):
                 os.remove(os.path.join(out_dir, g))
     if res.extras.get("rejected") and not o.keep_rejected:
@@ -438,7 +486,12 @@ def save(res, path, o, log=print, out_dir=None):
                 os.remove(os.path.join(out_dir, g))
         files = []
         if o.approximate and res.mode == "exact" and res.shape is not None:
-            _write_approx(res, os.path.join(out_dir, stem), log)
+            a = _write_approx(res, os.path.join(out_dir, stem), log)
+            g = os.path.join(out_dir, stem + "_approx_cadquery.py")
+            if os.path.exists(g):
+                os.remove(g)
+            if a is not None and o.export_script:
+                _write_approx_script(res, a, os.path.join(out_dir, stem), log)
         if o.rejected_step and res.shape is not None:   # for scoring a rejected solid (CADFit's convention)
             try:
                 g = os.path.join(out_dir, stem + "_rejected.step")

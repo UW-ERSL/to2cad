@@ -6,7 +6,7 @@ auto mode: coplanar-area fraction 1.00 -> exact
 exact mode: detected symmetry is reported, not imposed (choose 'Impose' to enforce it)
 exact mode: tolerance 0.0226 mm, surfaces plane, cylinder, cone, sphere, torus, spline extrusions
   snapping: 5 of 5 loop(s) snapped to clean geometry
-  2.5D along z: 4 levels, 2 extrusion(s) and 3 cut(s), 0 revolved feature(s), 10 profile edges, volume error 0.348 %, max distance mesh->model 0.0027 mm, model->mesh 0.0205 mm, valid=True (0.6s)
+  2.5D along z: 4 levels, 2 extrusion(s) and 3 cut(s), 0 revolved feature(s), 10 profile edges, volume error 0.348 %, max distance mesh->model 0.0027 mm, model->mesh 0.0206 mm, valid=True (1.2s)
   STL vertices to the model's faces: max 0.0000 mm (exact distances)
   STL volume 2382.54, with the chord error over each triangle 2390.83 mm^3 (largest chord error 0.0183 mm)
   STL surface to the model's faces, beyond each triangle's chord error: max 0.0162 mm
@@ -19,8 +19,8 @@ deviation:
   ref_to_model  mean 0.0000  median 0.0000  p95 0.0000  max 0.0000 mm
   model_to_ref  mean 0.0041  median 0.0000  p95 0.0184  max 0.0206 mm
   volume ref 2390.83  model 2390.83 mm^3  (+0.00 %)
-time: 34.3 s
-script: feature script, verified: volume 0.0001 %, max distance 0.0023 mm (0.5s)
-SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0023 mm, 10 dimension(s), 16 relation(s)) (2.9s)
-saved: D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\hexcap\hexcap.step, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\hexcap\hexcap.stl, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\hexcap\hexcap_cadquery.py, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\hexcap\hexcap_solidworks.py, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\hexcap\hexcap_report.txt
-stage times (s): bars 4.8, symmetry 9.3, prism 6.1, heal+mesh 0.1, check 9.4, volume 0.3, readback 0.1, CQ script 0.5, SW script 2.7
+time: 6.1 s
+script: feature script, verified: volume 0.0001 %, max distance 0.0023 mm (0.1s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0023 mm, 10 dimension(s), 16 relation(s)) (1.9s)
+saved: out/exact-real/hexcap/hexcap.step, out/exact-real/hexcap/hexcap.stl, out/exact-real/hexcap/hexcap_cadquery.py, out/exact-real/hexcap/hexcap_solidworks.py, out/exact-real/hexcap/hexcap_report.txt
+stage times (s): bars 0.9, symmetry 1.4, prism 2.2, check 0.8, CQ script 0.1, SW script 1.9

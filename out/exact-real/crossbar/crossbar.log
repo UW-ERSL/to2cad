@@ -7,7 +7,7 @@ exact mode: detected symmetry is reported, not imposed (choose 'Impose' to enfor
 exact mode: tolerance 0.0557 mm, surfaces plane, cylinder, cone, sphere, torus, spline extrusions
   loop 1: refitted at tol/4 (44 -> 72 edges)
   snapping: 1 of 2 loop(s) snapped to clean geometry
-  2.5D along z: 2 levels, 1 extrusion(s) and 1 cut(s), 0 revolved feature(s), 73 profile edges, volume error 0.016 %, max distance mesh->model 0.0000 mm, model->mesh 0.0037 mm, valid=True (1.9s)
+  2.5D along z: 2 levels, 1 extrusion(s) and 1 cut(s), 0 revolved feature(s), 73 profile edges, volume error 0.016 %, max distance mesh->model 0.0000 mm, model->mesh 0.0037 mm, valid=True (1.4s)
   STL vertices to the model's faces: max 0.0000 mm (exact distances)
   STL volume 9922.45, with the chord error over each triangle 9920.85 mm^3 (largest chord error 0.0034 mm)
   STL surface to the model's faces, beyond each triangle's chord error: max 0.0000 mm
@@ -20,8 +20,8 @@ deviation:
   ref_to_model  mean 0.0000  median 0.0000  p95 0.0000  max 0.0000 mm
   model_to_ref  mean 0.0002  median 0.0000  p95 0.0009  max 0.0037 mm
   volume ref 9920.85  model 9920.85 mm^3  (-0.00 %)
-time: 33.5 s
-script: feature script, verified: volume 0.0011 %, max distance 0.0001 mm (0.8s)
-SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 11 dimension(s), 123 relation(s)) (6.0s)
-saved: D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\crossbar\crossbar.step, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\crossbar\crossbar.stl, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\crossbar\crossbar_cadquery.py, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\crossbar\crossbar_solidworks.py, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\crossbar\crossbar_report.txt
-stage times (s): load 0.1, ellipsoids 0.1, bars 8.7, symmetry 2.4, prism 8.5, heal+mesh 0.4, check 7.8, volume 0.9, readback 0.4, CQ script 0.8, SW script 3.3
+time: 7.1 s
+script: feature script, verified: volume 0.0011 %, max distance 0.0001 mm (0.1s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 11 dimension(s), 123 relation(s)) (2.4s)
+saved: out/exact-real/crossbar/crossbar.step, out/exact-real/crossbar/crossbar.stl, out/exact-real/crossbar/crossbar_cadquery.py, out/exact-real/crossbar/crossbar_solidworks.py, out/exact-real/crossbar/crossbar_report.txt
+stage times (s): bars 1.7, symmetry 0.5, prism 2.5, heal+mesh 0.1, check 1.2, volume 0.2, readback 0.1, CQ script 0.1, SW script 1.3

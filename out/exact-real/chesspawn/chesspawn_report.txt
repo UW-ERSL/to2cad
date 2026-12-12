@@ -6,9 +6,9 @@ deviation:
   ref_to_model  mean 0.0000  median 0.0000  p95 0.0000  max 0.0000 mm
   model_to_ref  mean 0.0062  median 0.0058  p95 0.0144  max 0.0212 mm
   volume ref 5996.17  model 5996.20 mm^3  (+0.00 %)
-time: 45.2 s
+time: 10.1 s
 script: feature script, verified: volume 0.0002 %, max distance 0.0023 mm
-SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0022 mm, 16 dimension(s), 12 relation(s)) (2.0s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0022 mm, 16 dimension(s), 12 relation(s)) (0.8s)
 
 options:
 {
@@ -47,6 +47,9 @@ options:
   "accept_distance": 10.0,
   "accept_volume": 0.01,
   "keep_rejected": false,
+  "rejected_step": false,
+  "approximate": true,
+  "time_limit": 0.0,
   "grid": 0.0,
   "pitch": 0.0,
   "blur": 0.0,
@@ -56,7 +59,7 @@ options:
   "keep_free_ends": true,
   "clip": "thin",
   "area_radius": true,
-  "out_dir": "D:\\Dropbox\\Personal\\suresh\\Software\\Github\\ERSL-Private\\to2cadProject\\to2cad\\testbed\\..\\..\\out\\exact-real\\chesspawn",
+  "out_dir": "out/exact-real/chesspawn",
   "name": "chesspawn",
   "export_step": true,
   "export_stl": true

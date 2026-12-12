@@ -41,6 +41,14 @@ def blend_patches(mesh, k, tol, off, log=print):
                 fit = (c2[0] * u + c2[1] * v, d, float(r), u, v)
         fits.append(fit)
     out, cones = [], []
+    # the cylinder fits as arrays, to find the groups about one axis with one radius at once (a large mesh has
+    # thousands of groups); the vertices of each group are taken once
+    fi = [m for m, f in enumerate(fits) if f is not None]
+    if fi:
+        FC_ = np.array([fits[m][0] for m in fi])
+        FD_ = np.array([fits[m][1] for m in fi])
+        FR_ = np.array([fits[m][2] for m in fi])
+    verts = {}
     for comp, fit in zip(comps, fits):
         cn = None if fit is not None else _cone(mesh, comp, tol)
         if cn is not None:
@@ -51,11 +59,12 @@ def blend_patches(mesh, k, tol, off, log=print):
             c, d, r, u, v = fit
             # every group about the same axis with the same radius: the cylinder's coverage
             ang = []
-            for comp2, f2 in zip(comps, fits):
-                if f2 is None or np.linalg.norm(np.cross(f2[1], d)) > 1e-3 or abs(f2[2] - r) > tol \
-                        or np.linalg.norm(np.cross(f2[0] - c, d)) > tol:
-                    continue
-                V = mesh.vertices[np.unique(mesh.faces[comp2])] - c
+            same = (np.linalg.norm(np.cross(FD_, d), axis=1) <= 1e-3) & (np.abs(FR_ - r) <= tol) \
+                & (np.linalg.norm(np.cross(FC_ - c, d), axis=1) <= tol)
+            for m in np.asarray(fi)[same]:
+                if m not in verts:
+                    verts[m] = mesh.vertices[np.unique(mesh.faces[comps[m]])]
+                V = verts[m] - c
                 ang.append(np.arctan2(V @ v, V @ u))
             a = np.sort(np.mod(np.concatenate(ang), 2 * np.pi))
             span = 2 * np.pi - np.diff(np.r_[a, a[0] + 2 * np.pi]).max()

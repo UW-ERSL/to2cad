@@ -135,6 +135,8 @@ outline = [
 ]
 part = part - cross_prism((1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0), outline, -30.5377, 3.7297)
 
+part = part.clean()
+
 # ---- fillets and chamfers on the edges through these points (edge midpoints) ----------
 def edges_at(points):
     es = part.Edges()

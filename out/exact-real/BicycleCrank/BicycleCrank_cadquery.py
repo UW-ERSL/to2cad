@@ -59,6 +59,8 @@ for a, b, d, lo, hi in [
 ]:
     part = part - hole(a, b, d, lo, hi)
 
+part = part.clean()
+
 # ---- fillets and chamfers on the edges through these points (edge midpoints) ----------
 def edges_at(points):
     es = part.Edges()

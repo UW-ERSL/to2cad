@@ -5,21 +5,21 @@ auto mode: coplanar-area fraction 1.00 -> exact
 exact mode: detected symmetry is reported, not imposed (choose 'Impose' to enforce it)
 exact mode: tolerance 0.0714 mm, surfaces plane, cylinder, cone, sphere, torus, spline extrusions
   snapping: 4 of 4 loop(s) snapped to clean geometry
-  2.5D along z: 2 levels, 1 extrusion(s) and 3 cut(s), 0 revolved feature(s), 6 profile edges, volume error 0.025 %, max distance mesh->model 0.0000 mm, model->mesh 0.0186 mm, valid=True (0.3s)
+  2.5D along z: 2 levels, 1 extrusion(s) and 3 cut(s), 0 revolved feature(s), 6 profile edges, volume error 0.025 %, max distance mesh->model 0.0000 mm, model->mesh 0.0186 mm, valid=True (1.1s)
   STL vertices to the model's faces: max 0.0000 mm (exact distances)
   STL volume 95311.50, with the chord error over each triangle 95287.64 mm^3 (largest chord error 0.0169 mm)
   STL surface to the model's faces, beyond each triangle's chord error: max 0.0054 mm
-  model faces to the STL: max 0.0186 mm; beyond the STL triangles' chord error 0.0071 mm
+  model faces to the STL: max 0.0186 mm; beyond the STL triangles' chord error 0.0008 mm
 mode: exact
 tolerance: 0.0714 mm
 symmetry imposed: none (detected: D2 about frame axis y)
 solid valid: True, faces: 8
 deviation:
   ref_to_model  mean 0.0000  median 0.0000  p95 0.0000  max 0.0000 mm
-  model_to_ref  mean 0.0012  median 0.0000  p95 0.0132  max 0.0186 mm
+  model_to_ref  mean 0.0012  median 0.0000  p95 0.0133  max 0.0186 mm
   volume ref 95287.64  model 95287.61 mm^3  (-0.00 %)
-time: 27.8 s
-script: feature script, verified: volume 0.0000 %, max distance 0.0000 mm (0.2s)
-SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 8 dimension(s), 6 relation(s)) (1.4s)
-saved: D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\threeholebracket\threeholebracket.step, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\threeholebracket\threeholebracket.stl, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\threeholebracket\threeholebracket_cadquery.py, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\threeholebracket\threeholebracket_solidworks.py, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\threeholebracket\threeholebracket_report.txt
-stage times (s): load 0.1, bars 4.5, symmetry 6.4, prism 5.4, heal+mesh 0.1, check 7.3, volume 0.2, readback 0.1, CQ script 0.2, SW script 1.3
+time: 5.4 s
+script: feature script, verified: volume 0.0000 %, max distance 0.0000 mm (0.0s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 8 dimension(s), 6 relation(s)) (1.0s)
+saved: out/exact-real/threeholebracket/threeholebracket.step, out/exact-real/threeholebracket/threeholebracket.stl, out/exact-real/threeholebracket/threeholebracket_cadquery.py, out/exact-real/threeholebracket/threeholebracket_solidworks.py, out/exact-real/threeholebracket/threeholebracket_report.txt
+stage times (s): bars 0.8, symmetry 1.2, prism 1.9, check 0.8, SW script 1.0

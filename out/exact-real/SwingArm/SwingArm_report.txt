@@ -4,11 +4,11 @@ symmetry imposed: none (detected: mirror z)
 solid valid: True, faces: 16
 deviation:
   ref_to_model  mean 0.0000  median 0.0000  p95 0.0000  max 0.0000 mm
-  model_to_ref  mean 0.0022  median 0.0000  p95 0.0162  max 0.0480 mm
+  model_to_ref  mean 0.0021  median 0.0000  p95 0.0160  max 0.0480 mm
   volume ref 69236.24  model 69236.23 mm^3  (-0.00 %)
-time: 37.5 s
+time: 7.5 s
 script: feature script, verified: volume 0.0000 %, max distance 0.0000 mm
-SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 17 dimension(s), 16 relation(s)) (1.6s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0000 mm, 17 dimension(s), 16 relation(s)) (1.0s)
 
 options:
 {
@@ -47,6 +47,9 @@ options:
   "accept_distance": 10.0,
   "accept_volume": 0.01,
   "keep_rejected": false,
+  "rejected_step": false,
+  "approximate": true,
+  "time_limit": 0.0,
   "grid": 0.0,
   "pitch": 0.0,
   "blur": 0.0,
@@ -56,7 +59,7 @@ options:
   "keep_free_ends": true,
   "clip": "thin",
   "area_radius": true,
-  "out_dir": "D:\\Dropbox\\Personal\\suresh\\Software\\Github\\ERSL-Private\\to2cadProject\\to2cad\\testbed\\..\\..\\out\\exact-real\\SwingArm",
+  "out_dir": "out/exact-real/SwingArm",
   "name": "SwingArm",
   "export_step": true,
   "export_stl": true

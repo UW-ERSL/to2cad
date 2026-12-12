@@ -1,9 +1,0 @@
-generator       n pass  rate   wrong as
-f360_one      146  146  100%   
-f360_parallel  139  137   99%   plates x1, rod frame x1
-total         285  283   99%   (991 s classification)
-left out: 15 with several bodies (f360one_125153_a3c60b19_0001, f360one_125416_ab456bc3_0000, f360one_135538_9913818f_0003, f360one_51777_87ff5835_0004, f360par_125090_305834cf_0000, f360par_132067_15f54522_0000, f360par_136716_076bbbb3_0000, f360par_41142_1bf94ee2_0010, f360par_41780_da6cd1db_0017, f360par_45307_b9b4bca0_0006, f360par_55228_41934c1f_0000, f360par_55255_e0101aad_0001, f360par_76666_1b57e767_0000, f360par_86303_87045e9c_0000, f360par_98114_3ee5d793_0000)
-
-failures:
-  f360par_114345_228b4786_0001 -> 6  plate 100 %
-  f360par_131367_7cfc5499_0000 -> 7  rod 93 %, plate 7 %

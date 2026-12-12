@@ -23,7 +23,7 @@ FEATURES = [
     dict(
         name="Boss 1 y 0 to 3", op="add", lo=0.0, hi=3.0, volume=9657.2920, centroid=(-0.00000, 0.00000, 1.50000), holes=False,
         expect="fully defined",
-        plans=[[('centerline', 0, ((-0.0, -43.25), (0.0, 43.25)), 'centerline a = 0'), ('rel', 'sgSYMMETRIC', [('SKETCHPOINT', (-26.5, 25.0)), ('SKETCHPOINT', (26.5, 25.0)), ('SKETCHSEGMENT', (0.0, 38.925))], 'corners (-26.5, 25.0) and (26.5, 25.0) symmetric'), ('rel', 'sgSYMMETRIC', [('SKETCHPOINT', (32.5, 19.0)), ('SKETCHPOINT', (-32.5, 19.0)), ('SKETCHSEGMENT', (0.0, 38.925))], 'corners (32.5, 19.0) and (-32.5, 19.0) symmetric'), ('rel', 'sgSYMMETRIC', [('SKETCHPOINT', (32.5, -19.0)), ('SKETCHPOINT', (-32.5, -19.0)), ('SKETCHSEGMENT', (0.0, 38.925))], 'corners (32.5, -19.0) and (-32.5, -19.0) symmetric'), ('rel', 'sgSYMMETRIC', [('SKETCHPOINT', (26.5, -25.0)), ('SKETCHPOINT', (-26.5, -25.0)), ('SKETCHSEGMENT', (0.0, 38.925))], 'corners (26.5, -25.0) and (-26.5, -25.0) symmetric'), ('centerline', 1, ((-43.25, -0.0), (43.25, 0.0)), 'centerline b = 0'), ('rel', 'sgSYMMETRIC', [('SKETCHPOINT', (-26.5, 25.0)), ('SKETCHPOINT', (-26.5, -25.0)), ('SKETCHSEGMENT', (38.925, 0.0))], 'corners (-26.5, 25.0) and (-26.5, -25.0) symmetric'), ('rel', 'sgSYMMETRIC', [('SKETCHPOINT', (32.5, 19.0)), ('SKETCHPOINT', (32.5, -19.0)), ('SKETCHSEGMENT', (38.925, 0.0))], 'corners (32.5, 19.0) and (32.5, -19.0) symmetric'), ('rel', 'sgTANGENT', [('SKETCHSEGMENT', (0.0, 25.0)), ('SKETCHSEGMENT', (-31.096266, 22.856727))], 'tangency at (-26.5, 25.0)'), ('rel', 'sgTANGENT', [('SKETCHSEGMENT', (0.0, 25.0)), ('SKETCHSEGMENT', (31.096266, 22.856727))], 'tangency at (26.5, 25.0)'), ('rel', 'sgTANGENT', [('SKETCHSEGMENT', (32.5, 0.0)), ('SKETCHSEGMENT', (31.096266, 22.856727))], 'tangency at (32.5, 19.0)'), ('rel', 'sgTANGENT', [('SKETCHSEGMENT', (32.5, 0.0)), ('SKETCHSEGMENT', (31.096266, -22.856727))], 'tangency at (32.5, -19.0)'), ('rel', 'sgTANGENT', [('SKETCHSEGMENT', (0.0, -25.0)), ('SKETCHSEGMENT', (-31.096266, -22.856727))], 'tangency at (-26.5, -25.0)'), ('dim', 'H', [('SKETCHPOINT', (-26.5, 25.0)), ('ORIGIN', None)], (-13.25, 17.0), 'x of corner (-26.5, 25.0)'), ('dim', 'V', [('SKETCHPOINT', (-26.5, 25.0)), ('ORIGIN', None)], (-34.5, 12.5), 'y of corner (-26.5, 25.0)'), ('dim', 'any', [('SKETCHSEGMENT', (31.096266, 22.856727))], (35.692532, 26.713453), 'radius of arc at (31.09626590129197, 22.856726560779325)')]],
+        plans=[[('centerline', 0, ((-0.0, -43.25), (0.0, 43.25)), 'centerline a = 0'), ('rel', 'sgSYMMETRIC', [('SKETCHPOINT', (-26.5, 25.0)), ('SKETCHPOINT', (26.5, 25.0)), ('SKETCHSEGMENT', (0.0, 38.925))], 'corners (-26.5, 25.0) and (26.5, 25.0) symmetric'), ('rel', 'sgSYMMETRIC', [('SKETCHPOINT', (32.5, 19.0)), ('SKETCHPOINT', (-32.5, 19.0)), ('SKETCHSEGMENT', (0.0, 38.925))], 'corners (32.5, 19.0) and (-32.5, 19.0) symmetric'), ('rel', 'sgSYMMETRIC', [('SKETCHPOINT', (32.5, -19.0)), ('SKETCHPOINT', (-32.5, -19.0)), ('SKETCHSEGMENT', (0.0, 38.925))], 'corners (32.5, -19.0) and (-32.5, -19.0) symmetric'), ('rel', 'sgSYMMETRIC', [('SKETCHPOINT', (26.5, -25.0)), ('SKETCHPOINT', (-26.5, -25.0)), ('SKETCHSEGMENT', (0.0, 38.925))], 'corners (26.5, -25.0) and (-26.5, -25.0) symmetric'), ('centerline', 1, ((-43.25, -0.0), (43.25, 0.0)), 'centerline b = 0'), ('rel', 'sgSYMMETRIC', [('SKETCHPOINT', (-26.5, 25.0)), ('SKETCHPOINT', (-26.5, -25.0)), ('SKETCHSEGMENT', (38.925, 0.0))], 'corners (-26.5, 25.0) and (-26.5, -25.0) symmetric'), ('rel', 'sgSYMMETRIC', [('SKETCHPOINT', (32.5, 19.0)), ('SKETCHPOINT', (32.5, -19.0)), ('SKETCHSEGMENT', (38.925, 0.0))], 'corners (32.5, 19.0) and (32.5, -19.0) symmetric'), ('rel', 'sgTANGENT', [('SKETCHSEGMENT', (0.0, 25.0)), ('SKETCHSEGMENT', (-31.096266, 22.856727))], 'tangency at (-26.5, 25.0)'), ('rel', 'sgTANGENT', [('SKETCHSEGMENT', (0.0, 25.0)), ('SKETCHSEGMENT', (31.096266, 22.856727))], 'tangency at (26.5, 25.0)'), ('rel', 'sgTANGENT', [('SKETCHSEGMENT', (32.5, 0.0)), ('SKETCHSEGMENT', (31.096266, 22.856727))], 'tangency at (32.5, 19.0)'), ('rel', 'sgTANGENT', [('SKETCHSEGMENT', (32.5, 0.0)), ('SKETCHSEGMENT', (31.096266, -22.856727))], 'tangency at (32.5, -19.0)'), ('rel', 'sgTANGENT', [('SKETCHSEGMENT', (0.0, -25.0)), ('SKETCHSEGMENT', (-31.096266, -22.856727))], 'tangency at (-26.5, -25.0)'), ('dim', 'H', [('SKETCHPOINT', (-26.5, 25.0)), ('ORIGIN', None)], (-13.25, 17.0), 'x of corner (-26.5, 25.0)'), ('dim', 'V', [('SKETCHPOINT', (-26.5, 25.0)), ('ORIGIN', None)], (-34.5, 12.5), 'y of corner (-26.5, 25.0)'), ('dim', 'any', [('SKETCHSEGMENT', (31.096266, 22.856727))], (35.692532, 26.713453), 'radius of arc at (31.09626590129197, 22.85672656077932)')]],
         loops=[
         [
             ('line', (-26.5, 25.0), (26.5, 25.0)),
@@ -69,13 +69,13 @@ CYLINDERS = [
 # moved so that each axis is the y axis, the profile (a = distance from the axis, b = level) is sketched
 # on the Front Plane and revolved about a vertical centerline at x = 0, and the body is moved back ----
 REV_TURN = None   # centre of mass once y is along y (mm)
-REV_DONE = (0.00000, 3.26327, 0.00000)   # centre of mass after the revolved features, STL frame (mm)
+REV_DONE = (0.00000, 3.26327, -0.00000)   # centre of mass after the revolved features, STL frame (mm)
 REVOLVES = [
     dict(shift=(-0.00000, 0.00000, -0.00000), before=(-0.00000, 1.50000, 0.00000), after=(-0.00000, 3.25677, 0.00000), steps=[
         dict(
             name="Revolved Boss 1 about (0, 0, 0) along y", op="add", volume=9684.3469, centroid=(-0.00000, 3.25677, 0.00000), helper=(7.0, -10.0),
             expect="fully defined",
-            plans=[[('centerline', 0, ((0.0, -15.852409), (0.0, 15.852409)), 'revolve axis a = 0'), ('rel', 'sgHORIZONTAL2D', [('SKETCHSEGMENT', (23.321757, 3.0))], 'horizontal edge at (23.321756963400524, 3.0)'), ('rel', 'sgVERTICAL2D', [('SKETCHSEGMENT', (24.0, 1.5))], 'vertical edge at (24.0, 1.5)'), ('rel', 'sgHORIZONTAL2D', [('SKETCHSEGMENT', (23.25, 0.0))], 'horizontal edge at (23.25, 0.0)'), ('rel', 'sgVERTICAL2D', [('SKETCHSEGMENT', (7.0, 9.924933))], 'vertical edge at (7.0, 9.92493253496308)'), ('rel', 'sgSAMELENGTH', [('SKETCHSEGMENT', (7.522418, 11.394505)), ('SKETCHSEGMENT', (8.560189, 11.27321))], 'equal length, edges at (7.522418000000001, 11.394504999999999) and (8.560189000000001, 11.273209999999999)'), ('rel', 'sgSAMELENGTH', [('SKETCHSEGMENT', (8.560189, 11.27321)), ('SKETCHSEGMENT', (9.576861, 11.032255))], 'equal length, edges at (8.560189000000001, 11.273209999999999) and (9.576860500000006, 11.032255)'), ('rel', 'sgSAMELENGTH', [('SKETCHSEGMENT', (9.576861, 11.032255)), ('SKETCHSEGMENT', (10.558684, 10.6749))], 'equal length, edges at (9.576860500000006, 11.032255) and (10.558684000000007, 10.674899999999997)'), ('rel', 'sgSAMELENGTH', [('SKETCHSEGMENT', (10.558684, 10.6749)), ('SKETCHSEGMENT', (11.492383, 10.205977))], 'equal length, edges at (10.558684000000007, 10.674899999999997) and (11.492382500000001, 10.2059775)'), ('rel', 'sgSAMELENGTH', [('SKETCHSEGMENT', (11.492383, 10.205977)), ('SKETCHSEGMENT', (12.36533, 9.63183))], 'equal length, edges at (11.492382500000001, 10.2059775) and (12.36532999999999, 9.631830000000008)'), ('rel', 'sgSAMELENGTH', [('SKETCHSEGMENT', (12.36533, 9.63183)), ('SKETCHSEGMENT', (20.939816, 0.151726))], 'equal length, edges at (12.36532999999999, 9.631830000000008) and (20.9398155, 0.15172550000000026)'), ('rel', 'sgSAMELENGTH', [('SKETCHSEGMENT', (20.939816, 0.151726)), ('SKETCHSEGMENT', (19.923143, 0.392681))], 'equal length, edges at (20.9398155, 0.15172550000000026) and (19.9231435, 0.3926809999999998)'), ('rel', 'sgSAMELENGTH', [('SKETCHSEGMENT', (19.923143, 0.392681)), ('SKETCHSEGMENT', (18.007618, 1.218958))], 'equal length, edges at (19.9231435, 0.3926809999999998) and (18.007618, 1.218958000000001)'), ('rel', 'sgSAMELENGTH', [('SKETCHSEGMENT', (18.007618, 1.218958)), ('SKETCHSEGMENT', (17.13467, 1.793105))], 'equal length, edges at (18.007618, 1.218958000000001) and (17.134670000000007, 1.7931049999999962)'), ('rel', 'sgSAMELENGTH', [('SKETCHSEGMENT', (15.714176, 6.861534)), ('SKETCHSEGMENT', (13.785823, 4.563401))], 'equal length, edges at (15.714175999999991, 6.861534000000006) and (13.785823000000004, 4.563400999999997)'), ('rel', 'sgSAMELENGTH', [('SKETCHSEGMENT', (18.981873, 4.157722)), ('SKETCHSEGMENT', (19.690025, 3.715219))], 'equal length, edges at (18.981873, 4.157721999999999) and (19.690025499999997, 3.7152190000000003)'), ('rel', 'sgSAMELENGTH', [('SKETCHSEGMENT', (19.690025, 3.715219)), ('SKETCHSEGMENT', (10.518125, 7.267213))], 'equal length, edges at (19.690025499999997, 3.7152190000000003) and (10.518125000000001, 7.267213)'), ('rel', 'sgSAMELENGTH', [('SKETCHSEGMENT', (10.518125, 7.267213)), ('SKETCHSEGMENT', (9.047122, 8.049357))], 'equal length, edges at (10.518125000000001, 7.267213) and (9.047122499999997, 8.049356500000002)'), ('rel', 'sgSAMELENGTH', [('SKETCHSEGMENT', (9.047122, 8.049357)), ('SKETCHSEGMENT', (8.244432, 8.279525))], 'equal length, edges at (9.047122499999997, 8.049356500000002) and (8.244432, 8.2795245)'), ('rel', 'sgSAMELENGTH', [('SKETCHSEGMENT', (8.244432, 8.279525)), ('SKETCHSEGMENT', (7.41752, 8.39574))], 'equal length, edges at (8.244432, 8.2795245) and (7.417519500000003, 8.395739534963079)'), ('rel', 'sgPARALLEL', [('SKETCHSEGMENT', (8.560189, 11.27321)), ('SKETCHSEGMENT', (20.939816, 0.151726))], 'parallel, edges at (8.560189000000001, 11.273209999999999) and (20.9398155, 0.15172550000000026)'), ('rel', 'sgPARALLEL', [('SKETCHSEGMENT', (9.576861, 11.032255)), ('SKETCHSEGMENT', (19.923143, 0.392681))], 'parallel, edges at (9.576860500000006, 11.032255) and (19.9231435, 0.3926809999999998)'), ('rel', 'sgPARALLEL', [('SKETCHSEGMENT', (12.36533, 9.63183)), ('SKETCHSEGMENT', (17.13467, 1.793105))], 'parallel, edges at (12.36532999999999, 9.631830000000008) and (17.134670000000007, 1.7931049999999962)'), ('rel', 'sgPARALLEL', [('SKETCHSEGMENT', (15.714176, 6.861534)), ('SKETCHSEGMENT', (13.785823, 4.563401))], 'parallel, edges at (15.714175999999991, 6.861534000000006) and (13.785823000000004, 4.563400999999997)'), ('rel', 'sgPARALLEL', [('SKETCHSEGMENT', (18.981873, 4.157722)), ('SKETCHSEGMENT', (10.518125, 7.267213))], 'parallel, edges at (18.981873, 4.157721999999999) and (10.518125000000001, 7.267213)'), ('rel', 'sgPARALLEL', [('SKETCHSEGMENT', (21.259359, 3.144604)), ('SKETCHSEGMENT', (8.244432, 8.279525))], 'parallel, edges at (21.259358673403696, 3.1446043115667335) and (8.244432, 8.2795245)'), ('dim', 'H', [('SKETCHPOINT', (7.0, 8.424935)), ('ORIGIN', None)], (3.5, 0.424935), 'x of corner (7.0, 8.424935069926159)'), ('dim', 'V', [('SKETCHPOINT', (7.0, 8.424935)), ('ORIGIN', None)], (-1.0, 4.212468), 'y of corner (7.0, 8.424935069926159)'), ('dim', 'any', [('SKETCHSEGMENT', (23.321757, 3.0))], (23.321757, 9.0), 'length of edge at (23.321756963400524, 3.0)'), ('dim', 'any', [('SKETCHSEGMENT', (24.0, 1.5))], (30.0, 1.5), 'length of edge at (24.0, 1.5)'), ('dim', 'any', [('SKETCHSEGMENT', (23.25, 0.0))], (23.25, -6.0), 'length of edge at (23.25, 0.0)'), ('dim', 'any', [('SKETCHSEGMENT', (7.0, 9.924933))], (1.0, 9.924933), 'length of edge at (7.0, 9.92493253496308)'), ('dim', 'H', [('SKETCHPOINT', (7.0, 11.42493)), ('SKETCHPOINT', (8.044836, 11.36408))], (7.522418, 5.36408), 'horizontal extent of slanted edge at (7.522418000000001, 11.394504999999999)'), ('dim', 'V', [('SKETCHPOINT', (7.0, 11.42493)), ('SKETCHPOINT', (8.044836, 11.36408))], (1.0, 11.394505), 'vertical extent of slanted edge at (7.522418000000001, 11.394504999999999)'), ('dim', 'H', [('SKETCHPOINT', (8.044836, 11.36408)), ('SKETCHPOINT', (9.075542, 11.18234))], (8.560189, 2.18234), 'horizontal extent of slanted edge at (8.560189000000001, 11.273209999999999)'), ('dim', 'H', [('SKETCHPOINT', (9.075542, 11.18234)), ('SKETCHPOINT', (10.078179, 10.88217))], (9.576861, -1.11783), 'horizontal extent of slanted edge at (9.576860500000006, 11.032255)'), ('dim', 'H', [('SKETCHPOINT', (10.078179, 10.88217)), ('SKETCHPOINT', (11.039189, 10.46763))], (10.558684, -4.53237), 'horizontal extent of slanted edge at (10.558684000000007, 10.674899999999997)'), ('dim', 'H', [('SKETCHPOINT', (11.039189, 10.46763)), ('SKETCHPOINT', (11.945576, 9.944325))], (11.492383, 3.944325), 'horizontal extent of slanted edge at (11.492382500000001, 10.2059775)'), ('dim', 'H', [('SKETCHPOINT', (11.945576, 9.944325)), ('SKETCHPOINT', (12.785084, 9.319335))], (12.36533, 0.319335), 'horizontal extent of slanted edge at (12.36532999999999, 9.631830000000008)'), ('dim', 'H', [('SKETCHPOINT', (12.785084, 9.319335)), ('SKETCHPOINT', (18.643268, 4.403733))], (15.714176, -7.596267), 'horizontal extent of slanted edge at (15.714175999999991, 6.861534000000006)'), ('dim', 'V', [('SKETCHPOINT', (12.785084, 9.319335)), ('SKETCHPOINT', (18.643268, 4.403733))], (0.785084, 6.861534), 'vertical extent of slanted edge at (15.714175999999991, 6.861534000000006)'), ('dim', 'H', [('SKETCHPOINT', (18.643268, 4.403733)), ('SKETCHPOINT', (19.320478, 3.911711))], (18.981873, -11.088289), 'horizontal extent of slanted edge at (18.981873, 4.157721999999999)'), ('dim', 'V', [('SKETCHPOINT', (18.643268, 4.403733)), ('SKETCHPOINT', (19.320478, 3.911711))], (3.643268, 4.157722), 'vertical extent of slanted edge at (18.981873, 4.157721999999999)'), ('dim', 'H', [('SKETCHPOINT', (19.320478, 3.911711)), ('SKETCHPOINT', (20.059573, 3.518727))], (19.690025, -2.481273), 'horizontal extent of slanted edge at (19.690025499999997, 3.7152190000000003)'), ('dim', 'H', [('SKETCHPOINT', (20.059573, 3.518727)), ('SKETCHPOINT', (20.846171, 3.23243))], (20.452872, -5.76757), 'horizontal extent of slanted edge at (20.452872, 3.3755785000000005)'), ('dim', 'V', [('SKETCHPOINT', (20.059573, 3.518727)), ('SKETCHPOINT', (20.846171, 3.23243))], (11.059573, 3.375579), 'vertical extent of slanted edge at (20.452872, 3.3755785000000005)'), ('dim', 'H', [('SKETCHPOINT', (20.846171, 3.23243)), ('SKETCHPOINT', (21.672546, 3.056779))], (21.259359, -8.943221), 'horizontal extent of slanted edge at (21.259358673403696, 3.1446043115667335)'), ('dim', 'V', [('SKETCHPOINT', (20.846171, 3.23243)), ('SKETCHPOINT', (21.672546, 3.056779))], (8.846171, 3.144604), 'vertical extent of slanted edge at (21.259358673403696, 3.1446043115667335)'), ('dim', 'H', [('SKETCHPOINT', (21.672546, 3.056779)), ('SKETCHPOINT', (22.643514, 3.0))], (22.15803, -12.0), 'horizontal extent of slanted edge at (22.158030136804225, 3.0283893115667326)'), ('dim', 'V', [('SKETCHPOINT', (21.672546, 3.056779)), ('SKETCHPOINT', (22.643514, 3.0))], (6.672546, 3.028389), 'vertical extent of slanted edge at (22.158030136804225, 3.0283893115667326)'), ('dim', 'H', [('SKETCHPOINT', (22.5, 0.0)), ('SKETCHPOINT', (21.455169, 0.060855))], (21.977585, -6.0), 'horizontal extent of slanted edge at (21.977584500000003, 0.030427499999999847)'), ('dim', 'V', [('SKETCHPOINT', (22.5, 0.0)), ('SKETCHPOINT', (21.455169, 0.060855))], (15.455169, 0.030427), 'vertical extent of slanted edge at (21.977584500000003, 0.030427499999999847)'), ('dim', 'H', [('SKETCHPOINT', (19.421825, 0.542766)), ('SKETCHPOINT', (18.460812, 0.957306))], (18.941319, -14.457234), 'horizontal extent of slanted edge at (18.9413185, 0.7500360000000009)'), ('dim', 'V', [('SKETCHPOINT', (19.421825, 0.542766)), ('SKETCHPOINT', (18.460812, 0.957306))], (3.460812, 0.750036), 'vertical extent of slanted edge at (18.9413185, 0.7500360000000009)'), ('dim', 'H', [('SKETCHPOINT', (18.460812, 0.957306)), ('SKETCHPOINT', (17.554424, 1.48061))], (18.007618, -5.042694), 'horizontal extent of slanted edge at (18.007618, 1.218958000000001)'), ('dim', 'H', [('SKETCHPOINT', (10.17952, 7.513224)), ('SKETCHPOINT', (9.44042, 7.906208))], (9.80997, 1.513224), 'horizontal extent of slanted edge at (9.809970000000002, 7.709715999999999)'), ('dim', 'V', [('SKETCHPOINT', (10.17952, 7.513224)), ('SKETCHPOINT', (9.44042, 7.906208))], (3.44042, 7.709716), 'vertical extent of slanted edge at (9.809970000000002, 7.709715999999999)')]],
+            plans=[[('centerline', 0, ((0.0, -15.852409), (0.0, 15.852409)), 'revolve axis a = 0'), ('rel', 'sgHORIZONTAL2D', [('SKETCHSEGMENT', (23.321757, 3.0))], 'horizontal edge at (23.321756963400524, 3.0)'), ('rel', 'sgVERTICAL2D', [('SKETCHSEGMENT', (24.0, 1.5))], 'vertical edge at (24.0, 1.5)'), ('rel', 'sgHORIZONTAL2D', [('SKETCHSEGMENT', (23.25, 0.0))], 'horizontal edge at (23.25, 0.0)'), ('rel', 'sgVERTICAL2D', [('SKETCHSEGMENT', (7.0, 9.924933))], 'vertical edge at (7.0, 9.92493253496308)'), ('rel', 'sgSAMELENGTH', [('SKETCHSEGMENT', (7.522418, 11.394505)), ('SKETCHSEGMENT', (8.560189, 11.27321))], 'equal length, edges at (7.522418000000001, 11.394504999999999) and (8.560189000000001, 11.273209999999999)'), ('rel', 'sgSAMELENGTH', [('SKETCHSEGMENT', (8.560189, 11.27321)), ('SKETCHSEGMENT', (9.576861, 11.032255))], 'equal length, edges at (8.560189000000001, 11.273209999999999) and (9.576860500000006, 11.032255)'), ('rel', 'sgSAMELENGTH', [('SKETCHSEGMENT', (9.576861, 11.032255)), ('SKETCHSEGMENT', (10.558684, 10.6749))], 'equal length, edges at (9.576860500000006, 11.032255) and (10.558684000000007, 10.674899999999997)'), ('rel', 'sgSAMELENGTH', [('SKETCHSEGMENT', (10.558684, 10.6749)), ('SKETCHSEGMENT', (11.492383, 10.205977))], 'equal length, edges at (10.558684000000007, 10.674899999999997) and (11.492382500000001, 10.2059775)'), ('rel', 'sgSAMELENGTH', [('SKETCHSEGMENT', (11.492383, 10.205977)), ('SKETCHSEGMENT', (12.36533, 9.63183))], 'equal length, edges at (11.492382500000001, 10.2059775) and (12.36532999999999, 9.631830000000008)'), ('rel', 'sgSAMELENGTH', [('SKETCHSEGMENT', (12.36533, 9.63183)), ('SKETCHSEGMENT', (20.939816, 0.151726))], 'equal length, edges at (12.36532999999999, 9.631830000000008) and (20.9398155, 0.15172550000000026)'), ('rel', 'sgSAMELENGTH', [('SKETCHSEGMENT', (20.939816, 0.151726)), ('SKETCHSEGMENT', (19.923143, 0.392681))], 'equal length, edges at (20.9398155, 0.15172550000000026) and (19.9231435, 0.3926809999999998)'), ('rel', 'sgSAMELENGTH', [('SKETCHSEGMENT', (19.923143, 0.392681)), ('SKETCHSEGMENT', (18.007618, 1.218958))], 'equal length, edges at (19.9231435, 0.3926809999999998) and (18.007618, 1.218958000000001)'), ('rel', 'sgSAMELENGTH', [('SKETCHSEGMENT', (18.007618, 1.218958)), ('SKETCHSEGMENT', (17.13467, 1.793105))], 'equal length, edges at (18.007618, 1.218958000000001) and (17.134670000000007, 1.7931049999999935)'), ('rel', 'sgSAMELENGTH', [('SKETCHSEGMENT', (15.714176, 6.861534)), ('SKETCHSEGMENT', (13.785823, 4.563401))], 'equal length, edges at (15.71417599999999, 6.861534000000008) and (13.785823000000004, 4.563400999999996)'), ('rel', 'sgSAMELENGTH', [('SKETCHSEGMENT', (18.981873, 4.157722)), ('SKETCHSEGMENT', (19.690025, 3.715219))], 'equal length, edges at (18.981873, 4.157721999999999) and (19.690025499999997, 3.7152190000000003)'), ('rel', 'sgSAMELENGTH', [('SKETCHSEGMENT', (19.690025, 3.715219)), ('SKETCHSEGMENT', (10.518125, 7.267213))], 'equal length, edges at (19.690025499999997, 3.7152190000000003) and (10.518124999999998, 7.267213000000002)'), ('rel', 'sgSAMELENGTH', [('SKETCHSEGMENT', (10.518125, 7.267213)), ('SKETCHSEGMENT', (9.047122, 8.049357))], 'equal length, edges at (10.518124999999998, 7.267213000000002) and (9.047122499999997, 8.049356500000002)'), ('rel', 'sgSAMELENGTH', [('SKETCHSEGMENT', (9.047122, 8.049357)), ('SKETCHSEGMENT', (8.244432, 8.279525))], 'equal length, edges at (9.047122499999997, 8.049356500000002) and (8.244432, 8.2795245)'), ('rel', 'sgSAMELENGTH', [('SKETCHSEGMENT', (8.244432, 8.279525)), ('SKETCHSEGMENT', (7.41752, 8.39574))], 'equal length, edges at (8.244432, 8.2795245) and (7.417519500000003, 8.395739534963079)'), ('rel', 'sgPARALLEL', [('SKETCHSEGMENT', (8.560189, 11.27321)), ('SKETCHSEGMENT', (20.939816, 0.151726))], 'parallel, edges at (8.560189000000001, 11.273209999999999) and (20.9398155, 0.15172550000000026)'), ('rel', 'sgPARALLEL', [('SKETCHSEGMENT', (9.576861, 11.032255)), ('SKETCHSEGMENT', (19.923143, 0.392681))], 'parallel, edges at (9.576860500000006, 11.032255) and (19.9231435, 0.3926809999999998)'), ('rel', 'sgPARALLEL', [('SKETCHSEGMENT', (12.36533, 9.63183)), ('SKETCHSEGMENT', (17.13467, 1.793105))], 'parallel, edges at (12.36532999999999, 9.631830000000008) and (17.134670000000007, 1.7931049999999935)'), ('rel', 'sgPARALLEL', [('SKETCHSEGMENT', (15.714176, 6.861534)), ('SKETCHSEGMENT', (13.785823, 4.563401))], 'parallel, edges at (15.71417599999999, 6.861534000000008) and (13.785823000000004, 4.563400999999996)'), ('rel', 'sgPARALLEL', [('SKETCHSEGMENT', (18.981873, 4.157722)), ('SKETCHSEGMENT', (10.518125, 7.267213))], 'parallel, edges at (18.981873, 4.157721999999999) and (10.518124999999998, 7.267213000000002)'), ('rel', 'sgPARALLEL', [('SKETCHSEGMENT', (21.259359, 3.144604)), ('SKETCHSEGMENT', (8.244432, 8.279525))], 'parallel, edges at (21.259358673403696, 3.1446043115667335) and (8.244432, 8.2795245)'), ('dim', 'H', [('SKETCHPOINT', (7.0, 8.424935)), ('ORIGIN', None)], (3.5, 0.424935), 'x of corner (7.0, 8.424935069926159)'), ('dim', 'V', [('SKETCHPOINT', (7.0, 8.424935)), ('ORIGIN', None)], (-1.0, 4.212468), 'y of corner (7.0, 8.424935069926159)'), ('dim', 'any', [('SKETCHSEGMENT', (23.321757, 3.0))], (23.321757, 9.0), 'length of edge at (23.321756963400524, 3.0)'), ('dim', 'any', [('SKETCHSEGMENT', (24.0, 1.5))], (30.0, 1.5), 'length of edge at (24.0, 1.5)'), ('dim', 'any', [('SKETCHSEGMENT', (23.25, 0.0))], (23.25, -6.0), 'length of edge at (23.25, 0.0)'), ('dim', 'any', [('SKETCHSEGMENT', (7.0, 9.924933))], (1.0, 9.924933), 'length of edge at (7.0, 9.92493253496308)'), ('dim', 'H', [('SKETCHPOINT', (7.0, 11.42493)), ('SKETCHPOINT', (8.044836, 11.36408))], (7.522418, 5.36408), 'horizontal extent of slanted edge at (7.522418000000001, 11.394504999999999)'), ('dim', 'V', [('SKETCHPOINT', (7.0, 11.42493)), ('SKETCHPOINT', (8.044836, 11.36408))], (1.0, 11.394505), 'vertical extent of slanted edge at (7.522418000000001, 11.394504999999999)'), ('dim', 'H', [('SKETCHPOINT', (8.044836, 11.36408)), ('SKETCHPOINT', (9.075542, 11.18234))], (8.560189, 2.18234), 'horizontal extent of slanted edge at (8.560189000000001, 11.273209999999999)'), ('dim', 'H', [('SKETCHPOINT', (9.075542, 11.18234)), ('SKETCHPOINT', (10.078179, 10.88217))], (9.576861, -1.11783), 'horizontal extent of slanted edge at (9.576860500000006, 11.032255)'), ('dim', 'H', [('SKETCHPOINT', (10.078179, 10.88217)), ('SKETCHPOINT', (11.039189, 10.46763))], (10.558684, -4.53237), 'horizontal extent of slanted edge at (10.558684000000007, 10.674899999999997)'), ('dim', 'H', [('SKETCHPOINT', (11.039189, 10.46763)), ('SKETCHPOINT', (11.945576, 9.944325))], (11.492383, 3.944325), 'horizontal extent of slanted edge at (11.492382500000001, 10.2059775)'), ('dim', 'H', [('SKETCHPOINT', (11.945576, 9.944325)), ('SKETCHPOINT', (12.785084, 9.319335))], (12.36533, 0.319335), 'horizontal extent of slanted edge at (12.36532999999999, 9.631830000000008)'), ('dim', 'H', [('SKETCHPOINT', (12.785084, 9.319335)), ('SKETCHPOINT', (18.643268, 4.403733))], (15.714176, -7.596267), 'horizontal extent of slanted edge at (15.71417599999999, 6.861534000000008)'), ('dim', 'V', [('SKETCHPOINT', (12.785084, 9.319335)), ('SKETCHPOINT', (18.643268, 4.403733))], (0.785084, 6.861534), 'vertical extent of slanted edge at (15.71417599999999, 6.861534000000008)'), ('dim', 'H', [('SKETCHPOINT', (18.643268, 4.403733)), ('SKETCHPOINT', (19.320478, 3.911711))], (18.981873, -11.088289), 'horizontal extent of slanted edge at (18.981873, 4.157721999999999)'), ('dim', 'V', [('SKETCHPOINT', (18.643268, 4.403733)), ('SKETCHPOINT', (19.320478, 3.911711))], (3.643268, 4.157722), 'vertical extent of slanted edge at (18.981873, 4.157721999999999)'), ('dim', 'H', [('SKETCHPOINT', (19.320478, 3.911711)), ('SKETCHPOINT', (20.059573, 3.518727))], (19.690025, -2.481273), 'horizontal extent of slanted edge at (19.690025499999997, 3.7152190000000003)'), ('dim', 'H', [('SKETCHPOINT', (20.059573, 3.518727)), ('SKETCHPOINT', (20.846171, 3.23243))], (20.452872, -5.76757), 'horizontal extent of slanted edge at (20.452872, 3.3755785000000005)'), ('dim', 'V', [('SKETCHPOINT', (20.059573, 3.518727)), ('SKETCHPOINT', (20.846171, 3.23243))], (11.059573, 3.375579), 'vertical extent of slanted edge at (20.452872, 3.3755785000000005)'), ('dim', 'H', [('SKETCHPOINT', (20.846171, 3.23243)), ('SKETCHPOINT', (21.672546, 3.056779))], (21.259359, -8.943221), 'horizontal extent of slanted edge at (21.259358673403696, 3.1446043115667335)'), ('dim', 'V', [('SKETCHPOINT', (20.846171, 3.23243)), ('SKETCHPOINT', (21.672546, 3.056779))], (8.846171, 3.144604), 'vertical extent of slanted edge at (21.259358673403696, 3.1446043115667335)'), ('dim', 'H', [('SKETCHPOINT', (21.672546, 3.056779)), ('SKETCHPOINT', (22.643514, 3.0))], (22.15803, -12.0), 'horizontal extent of slanted edge at (22.158030136804225, 3.0283893115667326)'), ('dim', 'V', [('SKETCHPOINT', (21.672546, 3.056779)), ('SKETCHPOINT', (22.643514, 3.0))], (6.672546, 3.028389), 'vertical extent of slanted edge at (22.158030136804225, 3.0283893115667326)'), ('dim', 'H', [('SKETCHPOINT', (22.5, 0.0)), ('SKETCHPOINT', (21.455169, 0.060855))], (21.977585, -6.0), 'horizontal extent of slanted edge at (21.977584500000003, 0.030427499999999847)'), ('dim', 'V', [('SKETCHPOINT', (22.5, 0.0)), ('SKETCHPOINT', (21.455169, 0.060855))], (15.455169, 0.030427), 'vertical extent of slanted edge at (21.977584500000003, 0.030427499999999847)'), ('dim', 'H', [('SKETCHPOINT', (19.421825, 0.542766)), ('SKETCHPOINT', (18.460812, 0.957306))], (18.941319, -14.457234), 'horizontal extent of slanted edge at (18.9413185, 0.7500360000000009)'), ('dim', 'V', [('SKETCHPOINT', (19.421825, 0.542766)), ('SKETCHPOINT', (18.460812, 0.957306))], (3.460812, 0.750036), 'vertical extent of slanted edge at (18.9413185, 0.7500360000000009)'), ('dim', 'H', [('SKETCHPOINT', (18.460812, 0.957306)), ('SKETCHPOINT', (17.554424, 1.48061))], (18.007618, -5.042694), 'horizontal extent of slanted edge at (18.007618, 1.218958000000001)'), ('dim', 'H', [('SKETCHPOINT', (10.17952, 7.513224)), ('SKETCHPOINT', (9.44042, 7.906208))], (9.80997, 1.513224), 'horizontal extent of slanted edge at (9.809970000000002, 7.709715999999999)'), ('dim', 'V', [('SKETCHPOINT', (10.17952, 7.513224)), ('SKETCHPOINT', (9.44042, 7.906208))], (3.44042, 7.709716), 'vertical extent of slanted edge at (9.809970000000002, 7.709715999999999)')]],
             loops=[
             [
             ('line', (7.0, 11.42493), (8.044836, 11.36408)),
@@ -114,12 +114,12 @@ REVOLVES = [
         dict(
             name="Revolved Cut 2 about (-26.5, 0, 19) along y", op="cut", volume=9663.1412, centroid=(26.55815, 3.25838, -19.04170), helper=(2.417, -8.5),
             expect="fully defined",
-            plans=[[('centerline', 0, ((0.0, -4.9), (0.0, 4.9)), 'revolve axis a = 0'), ('rel', 'sgHORIZONTAL2D', [('SKETCHSEGMENT', (3.208601, 3.0))], 'horizontal edge at (3.208600938943302, 3.0)'), ('dim', 'H', [('SKETCHPOINT', (2.5, 1.5)), ('ORIGIN', None)], (1.25, -6.5), 'x of corner (2.5, 1.5)'), ('dim', 'V', [('SKETCHPOINT', (2.5, 1.5)), ('ORIGIN', None)], (-5.5, 0.75), 'y of corner (2.5, 1.5)'), ('dim', 'any', [('SKETCHSEGMENT', (3.208601, 3.0))], (3.208601, 9.0), 'length of edge at (3.208600938943302, 3.0)'), ('dim', 'H', [('SKETCHPOINT', (4.0, 3.0)), ('SKETCHPOINT', (2.5, 1.5))], (3.25, -4.5), 'horizontal extent of slanted edge at (3.25, 2.25)'), ('dim', 'V', [('SKETCHPOINT', (4.0, 3.0)), ('SKETCHPOINT', (2.5, 1.5))], (-3.5, 2.25), 'vertical extent of slanted edge at (3.25, 2.25)')]],
+            plans=[[('centerline', 0, ((0.0, -4.9), (0.0, 4.9)), 'revolve axis a = 0'), ('rel', 'sgHORIZONTAL2D', [('SKETCHSEGMENT', (3.208601, 3.0))], 'horizontal edge at (3.208600688943302, 3.0)'), ('dim', 'H', [('SKETCHPOINT', (2.5, 1.5)), ('ORIGIN', None)], (1.25, -6.5), 'x of corner (2.5, 1.5)'), ('dim', 'V', [('SKETCHPOINT', (2.5, 1.5)), ('ORIGIN', None)], (-5.5, 0.75), 'y of corner (2.5, 1.5)'), ('dim', 'any', [('SKETCHSEGMENT', (3.208601, 3.0))], (3.208601, 9.0), 'length of edge at (3.208600688943302, 3.0)'), ('dim', 'H', [('SKETCHPOINT', (4.0, 3.0)), ('SKETCHPOINT', (2.5, 1.5))], (3.25, -4.5), 'horizontal extent of slanted edge at (3.24999975, 2.25)'), ('dim', 'V', [('SKETCHPOINT', (4.0, 3.0)), ('SKETCHPOINT', (2.5, 1.5))], (-3.5, 2.25), 'vertical extent of slanted edge at (3.24999975, 2.25)')]],
             loops=[
             [
-            ('line', (4.0, 3.0), (2.5, 1.5)),
+            ('line', (3.9999995, 3.0), (2.5, 1.5)),
             ('line', (2.5, 1.5), (2.417201878, 3.0)),
-            ('line', (2.417201878, 3.0), (4.0, 3.0)),
+            ('line', (2.417201878, 3.0), (3.9999995, 3.0)),
         ],
             ],
         ),
@@ -128,12 +128,12 @@ REVOLVES = [
         dict(
             name="Revolved Cut 3 about (-26.5, 0, -19) along y", op="cut", volume=9641.9354, centroid=(26.61656, 3.26001, 19.00000), helper=(2.417, -8.5),
             expect="fully defined",
-            plans=[[('centerline', 0, ((0.0, -4.9), (0.0, 4.9)), 'revolve axis a = 0'), ('rel', 'sgHORIZONTAL2D', [('SKETCHSEGMENT', (3.208601, 3.0))], 'horizontal edge at (3.208600938943302, 3.0)'), ('dim', 'H', [('SKETCHPOINT', (2.5, 1.5)), ('ORIGIN', None)], (1.25, -6.5), 'x of corner (2.5, 1.5)'), ('dim', 'V', [('SKETCHPOINT', (2.5, 1.5)), ('ORIGIN', None)], (-5.5, 0.75), 'y of corner (2.5, 1.5)'), ('dim', 'any', [('SKETCHSEGMENT', (3.208601, 3.0))], (3.208601, 9.0), 'length of edge at (3.208600938943302, 3.0)'), ('dim', 'H', [('SKETCHPOINT', (4.0, 3.0)), ('SKETCHPOINT', (2.5, 1.5))], (3.25, -4.5), 'horizontal extent of slanted edge at (3.25, 2.25)'), ('dim', 'V', [('SKETCHPOINT', (4.0, 3.0)), ('SKETCHPOINT', (2.5, 1.5))], (-3.5, 2.25), 'vertical extent of slanted edge at (3.25, 2.25)')]],
+            plans=[[('centerline', 0, ((0.0, -4.9), (0.0, 4.9)), 'revolve axis a = 0'), ('rel', 'sgHORIZONTAL2D', [('SKETCHSEGMENT', (3.208601, 3.0))], 'horizontal edge at (3.208600688943302, 3.0)'), ('dim', 'H', [('SKETCHPOINT', (2.5, 1.5)), ('ORIGIN', None)], (1.25, -6.5), 'x of corner (2.5, 1.5)'), ('dim', 'V', [('SKETCHPOINT', (2.5, 1.5)), ('ORIGIN', None)], (-5.5, 0.75), 'y of corner (2.5, 1.5)'), ('dim', 'any', [('SKETCHSEGMENT', (3.208601, 3.0))], (3.208601, 9.0), 'length of edge at (3.208600688943302, 3.0)'), ('dim', 'H', [('SKETCHPOINT', (4.0, 3.0)), ('SKETCHPOINT', (2.5, 1.5))], (3.25, -4.5), 'horizontal extent of slanted edge at (3.24999975, 2.25)'), ('dim', 'V', [('SKETCHPOINT', (4.0, 3.0)), ('SKETCHPOINT', (2.5, 1.5))], (-3.5, 2.25), 'vertical extent of slanted edge at (3.24999975, 2.25)')]],
             loops=[
             [
-            ('line', (4.0, 3.0), (2.5, 1.5)),
+            ('line', (3.9999995, 3.0), (2.5, 1.5)),
             ('line', (2.5, 1.5), (2.417201878, 3.0)),
-            ('line', (2.417201878, 3.0), (4.0, 3.0)),
+            ('line', (2.417201878, 3.0), (3.9999995, 3.0)),
         ],
             ],
         ),
@@ -142,26 +142,26 @@ REVOLVES = [
         dict(
             name="Revolved Cut 4 about (26.5, 0, 19) along y", op="cut", volume=9620.7297, centroid=(-26.44159, 3.26164, -19.04188), helper=(2.417, -8.5),
             expect="fully defined",
-            plans=[[('centerline', 0, ((0.0, -4.9), (0.0, 4.9)), 'revolve axis a = 0'), ('rel', 'sgHORIZONTAL2D', [('SKETCHSEGMENT', (3.208601, 3.0))], 'horizontal edge at (3.208600938943302, 3.0)'), ('dim', 'H', [('SKETCHPOINT', (2.5, 1.5)), ('ORIGIN', None)], (1.25, -6.5), 'x of corner (2.5, 1.5)'), ('dim', 'V', [('SKETCHPOINT', (2.5, 1.5)), ('ORIGIN', None)], (-5.5, 0.75), 'y of corner (2.5, 1.5)'), ('dim', 'any', [('SKETCHSEGMENT', (3.208601, 3.0))], (3.208601, 9.0), 'length of edge at (3.208600938943302, 3.0)'), ('dim', 'H', [('SKETCHPOINT', (4.0, 3.0)), ('SKETCHPOINT', (2.5, 1.5))], (3.25, -4.5), 'horizontal extent of slanted edge at (3.25, 2.25)'), ('dim', 'V', [('SKETCHPOINT', (4.0, 3.0)), ('SKETCHPOINT', (2.5, 1.5))], (-3.5, 2.25), 'vertical extent of slanted edge at (3.25, 2.25)')]],
+            plans=[[('centerline', 0, ((0.0, -4.9), (0.0, 4.9)), 'revolve axis a = 0'), ('rel', 'sgHORIZONTAL2D', [('SKETCHSEGMENT', (3.208601, 3.0))], 'horizontal edge at (3.208600688943302, 3.0)'), ('dim', 'H', [('SKETCHPOINT', (2.5, 1.5)), ('ORIGIN', None)], (1.25, -6.5), 'x of corner (2.5, 1.5)'), ('dim', 'V', [('SKETCHPOINT', (2.5, 1.5)), ('ORIGIN', None)], (-5.5, 0.75), 'y of corner (2.5, 1.5)'), ('dim', 'any', [('SKETCHSEGMENT', (3.208601, 3.0))], (3.208601, 9.0), 'length of edge at (3.208600688943302, 3.0)'), ('dim', 'H', [('SKETCHPOINT', (4.0, 3.0)), ('SKETCHPOINT', (2.5, 1.5))], (3.25, -4.5), 'horizontal extent of slanted edge at (3.24999975, 2.25)'), ('dim', 'V', [('SKETCHPOINT', (4.0, 3.0)), ('SKETCHPOINT', (2.5, 1.5))], (-3.5, 2.25), 'vertical extent of slanted edge at (3.24999975, 2.25)')]],
             loops=[
             [
-            ('line', (4.0, 3.0), (2.5, 1.5)),
+            ('line', (3.9999995, 3.0), (2.5, 1.5)),
             ('line', (2.5, 1.5), (2.417201878, 3.0)),
-            ('line', (2.417201878, 3.0), (4.0, 3.0)),
+            ('line', (2.417201878, 3.0), (3.9999995, 3.0)),
         ],
             ],
         ),
     ]),
-    dict(shift=(-26.50000, 0.00000, 19.00000), before=(-26.44159, 3.26164, 18.95812), after=(0.00000, 3.26327, 0.00000), steps=[
+    dict(shift=(-26.50000, 0.00000, 19.00000), before=(-26.44159, 3.26164, 18.95812), after=(0.00000, 3.26327, -0.00000), steps=[
         dict(
             name="Revolved Cut 5 about (26.5, 0, -19) along y", op="cut", volume=9599.5239, centroid=(-26.50000, 3.26327, 19.00000), helper=(2.417, -8.5),
             expect="fully defined",
-            plans=[[('centerline', 0, ((0.0, -4.9), (0.0, 4.9)), 'revolve axis a = 0'), ('rel', 'sgHORIZONTAL2D', [('SKETCHSEGMENT', (3.208601, 3.0))], 'horizontal edge at (3.208600938943302, 3.0)'), ('dim', 'H', [('SKETCHPOINT', (2.5, 1.5)), ('ORIGIN', None)], (1.25, -6.5), 'x of corner (2.5, 1.5)'), ('dim', 'V', [('SKETCHPOINT', (2.5, 1.5)), ('ORIGIN', None)], (-5.5, 0.75), 'y of corner (2.5, 1.5)'), ('dim', 'any', [('SKETCHSEGMENT', (3.208601, 3.0))], (3.208601, 9.0), 'length of edge at (3.208600938943302, 3.0)'), ('dim', 'H', [('SKETCHPOINT', (4.0, 3.0)), ('SKETCHPOINT', (2.5, 1.5))], (3.25, -4.5), 'horizontal extent of slanted edge at (3.25, 2.25)'), ('dim', 'V', [('SKETCHPOINT', (4.0, 3.0)), ('SKETCHPOINT', (2.5, 1.5))], (-3.5, 2.25), 'vertical extent of slanted edge at (3.25, 2.25)')]],
+            plans=[[('centerline', 0, ((0.0, -4.9), (0.0, 4.9)), 'revolve axis a = 0'), ('rel', 'sgHORIZONTAL2D', [('SKETCHSEGMENT', (3.208601, 3.0))], 'horizontal edge at (3.208600688943302, 3.0)'), ('dim', 'H', [('SKETCHPOINT', (2.5, 1.5)), ('ORIGIN', None)], (1.25, -6.5), 'x of corner (2.5, 1.5)'), ('dim', 'V', [('SKETCHPOINT', (2.5, 1.5)), ('ORIGIN', None)], (-5.5, 0.75), 'y of corner (2.5, 1.5)'), ('dim', 'any', [('SKETCHSEGMENT', (3.208601, 3.0))], (3.208601, 9.0), 'length of edge at (3.208600688943302, 3.0)'), ('dim', 'H', [('SKETCHPOINT', (4.0, 3.0)), ('SKETCHPOINT', (2.5, 1.5))], (3.25, -4.5), 'horizontal extent of slanted edge at (3.24999975, 2.25)'), ('dim', 'V', [('SKETCHPOINT', (4.0, 3.0)), ('SKETCHPOINT', (2.5, 1.5))], (-3.5, 2.25), 'vertical extent of slanted edge at (3.24999975, 2.25)')]],
             loops=[
             [
-            ('line', (4.0, 3.0), (2.5, 1.5)),
+            ('line', (3.9999995, 3.0), (2.5, 1.5)),
             ('line', (2.5, 1.5), (2.417201878, 3.0)),
-            ('line', (2.417201878, 3.0), (4.0, 3.0)),
+            ('line', (2.417201878, 3.0), (3.9999995, 3.0)),
         ],
             ],
         ),
@@ -185,6 +185,10 @@ from win32com.client import VARIANT
 MM = 0.001                        # SolidWorks API lengths are in metres
 NOTHING = VARIANT(pythoncom.VT_DISPATCH, None)
 ROUND_DIGITS = globals().get("ROUND_DIGITS", 3)   # significant digits of the final dimensions (0: as fitted)
+# a feature's check: volume within VOL_TOL of the expected, centre of mass within COM_TOL x SIZE (scripts with
+# scaled ellipsoids set them larger: SolidWorks' mass properties of a scaled sphere came 7e-5 and 4e-3 mm off)
+VOL_TOL = globals().get("VOL_TOL", 1e-4)
+COM_TOL = globals().get("COM_TOL", 1e-5)
 DIM_DECIMALS = globals().get("DIM_DECIMALS", 2)   # decimal places shown on length dimensions (mm)
 
 
@@ -291,10 +295,21 @@ class SW:
         self.linkable = []                       # (R or D, value mm, dimension name) for linking
         self.alldims = []                        # (dimension name, value in SI units, is angle) for rounding
         self.use_patterns = True
-        self.model = call0(self.app, "NewPart")
+        # pieces built before this script in the same part (SHARED_MODEL): their volume (mm^3) and centre of mass
+        # (mm), as SolidWorks measures them now. The checks are then on this script's own material: mass() takes
+        # the prior pieces away, moved as the body has been moved since (self.moved: rotation rows, translation)
+        self.moved = ([[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]], [0.0, 0.0, 0.0])
+        self.prior = None
+        # SHARED_MODEL: a part this script builds on (set by a composite script that runs several pieces' scripts
+        # in one part); otherwise a new part
+        self.model = globals().get("SHARED_MODEL") or call0(self.app, "NewPart")
         if self.model is None:                   # no default part template set: use it explicitly
             template = self.app.GetUserPreferenceStringValue(8)      # swDefaultTemplatePart
             self.model = self.app.NewDocument(template, 0, 0, 0)
+        if globals().get("SHARED_MODEL") is not None:
+            self.prior = self.mass()
+            print(f"prior pieces: volume {self.prior[0]:.3f} mm^3, centre of mass "
+                  f"({', '.join(f'{x:.3f}' for x in self.prior[1])}) mm")
 
     def selected(self):
         return self.model.SelectionManager.GetSelectedObjectCount2(-1)
@@ -1087,8 +1102,7 @@ class SW:
         except Exception as e:
             print(f"  turn about y failed: {type(e).__name__}: {e}")
         if f is not None:
-            v, c = self.mass()
-            if math.dist(c, target) <= 1e-4 * SIZE + 1e-4:
+            if self.moved_to(target, self.turns(1, angle)):
                 f.Name = name
                 return f"(Move/Copy Body, angle argument 2, {math.degrees(angle):+g} deg)"
             self.model.ClearSelection2(True)
@@ -1115,8 +1129,7 @@ class SW:
         except Exception as e:
             print(f"  turn about {'xyz'[m]} failed: {type(e).__name__}: {e}")
         if f is not None:
-            v, c = self.mass()
-            if math.dist(c, target) <= 1e-4 * SIZE + 1e-4:
+            if self.moved_to(target, self.turns(slot, angle)):
                 f.Name = name
                 return f"(Move/Copy Body, angle argument {slot + 1}, {math.degrees(angle):+g} deg)"
             self.model.ClearSelection2(True)
@@ -1145,8 +1158,7 @@ class SW:
                     print(f"  rotation attempt failed: {type(e).__name__}: {e}")
                 if f is None:
                     continue
-                v, c = self.mass()
-                if math.dist(c, target) <= 1e-4 * SIZE + 1e-4:
+                if self.moved_to(target, self.turns(slot, sign * angle)):
                     f.Name = name
                     return f"(Move/Copy Body, angle argument {slot + 1}, {sign * math.degrees(angle):+g} deg)"
                 self.model.ClearSelection2(True)
@@ -1174,10 +1186,11 @@ class SW:
                 print(f"  move attempt ({how}) failed: {type(e).__name__}: {e}")
             if f is None:
                 continue
-            v, c = self.mass()
-            if math.dist(c, target) <= 1e-4 * SIZE + 1e-4:
+            R_, t_ = self.moved
+            if self.moved_to(target, [(R_, [t_[i] + shift[i] for i in range(3)])]):
                 f.Name = name
                 return f"{name}: moved by ({', '.join(f'{x:g}' for x in shift)}) mm (Move/Copy Body, {how})"
+            v, c = self.mass()
             print(f"  move ({how}): centre of mass ({c[0]:.3f}, {c[1]:.3f}, {c[2]:.3f}), expected {tuple(round(x, 3) for x in target)}")
             self.model.ClearSelection2(True)
             f.Select2(False, 0)
@@ -1332,7 +1345,7 @@ class SW:
                 continue
             v, c = self.mass()
             print(f"  try reverse={rev} flip_start={flip}: volume {v:.3f} mm^3, centre of mass ({c[0]:.3f}, {c[1]:.3f}, {c[2]:.3f}) mm")
-            if abs(v - expected) <= 1e-4 * expected + 1e-3 and math.dist(c, centroid) <= 1e-5 * SIZE + 1e-4:
+            if abs(v - expected) <= VOL_TOL * expected + 1e-3 and math.dist(c, centroid) <= COM_TOL * SIZE + 1e-4:
                 f.Name = cy["name"]
                 return v
             self.model.ClearSelection2(True)
@@ -1376,8 +1389,8 @@ class SW:
                 if f is None:
                     print(f"  {b['name']}: {how} (mark {mark}) made no feature")
                     continue
-                ok_ = lambda v, c: (abs(v - b["volume"]) <= 1e-4 * b["volume"] + 1e-3
-                                    and math.dist(c, self.in_model_frame(b["centroid"])) <= 1e-5 * SIZE + 1e-4)
+                ok_ = lambda v, c: (abs(v - b["volume"]) <= VOL_TOL * b["volume"] + 1e-3
+                                    and math.dist(c, self.in_model_frame(b["centroid"])) <= COM_TOL * SIZE + 1e-4)
                 v, c = self.mass()
                 if ok_(v, c):
                     f.Name = b["name"]
@@ -1474,12 +1487,49 @@ class SW:
             return False
 
     def mass(self):
-        """Volume (mm^3) and centre of mass (mm) of the part."""
+        """Volume (mm^3) and centre of mass (mm) of the part, less the prior pieces (self.prior) if any."""
         self.model.ForceRebuild3(False)
         mp = call0(self.model.Extension, "CreateMassProperty")
         if mp is None:
             return 0.0, (0.0, 0.0, 0.0)
-        return mp.Volume / MM ** 3, tuple(c / MM for c in mp.CenterOfMass)
+        v, c = mp.Volume / MM ** 3, tuple(x / MM for x in mp.CenterOfMass)
+        P = getattr(self, "prior", None)
+        if not P:
+            return v, c
+        (v0, c0), (R, t) = P, self.moved
+        c0 = [sum(R[i][j] * c0[j] for j in range(3)) + t[i] for i in range(3)]
+        vp = v - v0
+        if vp <= 1e-9 * v0:
+            return vp, c
+        return vp, tuple((v * c[i] - v0 * c0[i]) / vp for i in range(3))
+
+    def turns(self, slot, angle):
+        """Candidates for the body's placement after a Move/Copy Body turn of angle (rad) in angle argument
+        slot: about z, y, x for arguments 1, 2, 3 (SolidWorks 2025) first, then about the other axes."""
+        axis0 = {0: 2, 1: 1, 2: 0}[slot]
+        out = []
+        for ax in [axis0] + [a for a in range(3) if a != axis0]:
+            c_, s_ = math.cos(angle), math.sin(angle)
+            Q = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]
+            i, j = [a for a in range(3) if a != ax]
+            sg = 1.0 if (i, j) in ((1, 2), (0, 1)) else -1.0      # right-handed about ax: (y, z), (z, x), (x, y)
+            Q[i][i], Q[i][j], Q[j][i], Q[j][j] = c_, -sg * s_, sg * s_, c_
+            R, t = self.moved
+            out.append(([[sum(Q[a][k] * R[k][b] for k in range(3)) for b in range(3)] for a in range(3)],
+                        [sum(Q[a][k] * t[k] for k in range(3)) for a in range(3)]))
+        return out
+
+    def moved_to(self, target, placements):
+        """After a move: True if the centre of mass is at target (mm). With prior pieces, each candidate placement
+        of the body is tried for taking them away, and the one that fits is kept."""
+        keep = self.moved
+        for pl in (placements if self.prior else [keep]):
+            self.moved = pl
+            v, c = self.mass()
+            if math.dist(c, target) <= max(1e-4, 2 * COM_TOL) * SIZE + 1e-4:   # 1e-4 x SIZE but after a Scale
+                return True
+        self.moved = keep
+        return False
 
     def direction_line(self, v, name):
         """A 3D sketch with one line from the origin along v (model frame): the direction reference of an
@@ -1545,7 +1595,7 @@ class SW:
             dc = math.dist(c, centroid)
             print(f"  try reverse={rev} flip_start={flip} depth={h / MM:g}: volume {v:.3f} mm^3, centre of mass "
                   f"({c[0]:.3f}, {c[1]:.3f}, {c[2]:.3f}) mm")
-            if abs(v - expected) <= 1e-4 * expected + 1e-3 and dc <= 1e-5 * SIZE + 1e-4:
+            if abs(v - expected) <= VOL_TOL * expected + 1e-3 and dc <= COM_TOL * SIZE + 1e-4:
                 f.Name = name
                 return v
             self.model.ClearSelection2(True)
@@ -1580,7 +1630,7 @@ class SW:
                 continue
             v, c = self.mass()
             print(f"  revolve: volume {v:.3f} mm^3, centre of mass ({c[0]:.3f}, {c[1]:.3f}, {c[2]:.3f}) mm")
-            if abs(v - expected) <= 1e-4 * expected + 1e-3 and math.dist(c, centroid) <= 1e-5 * SIZE + 1e-4:
+            if abs(v - expected) <= VOL_TOL * expected + 1e-3 and math.dist(c, centroid) <= COM_TOL * SIZE + 1e-4:
                 f.Name = name
                 return v
             self.model.ClearSelection2(True)
@@ -1762,10 +1812,25 @@ def pattern_step(sw, st):
         build_step(sw, c)
 
 
+def to_build_frame(sw):
+    """With prior pieces in the part: turn them into this script's build frame (ROT) first, as the script turns
+    the whole body back to the STL frame at its end."""
+    P = sw.prior
+    if not P or all(abs(ROT[r][c] - (r == c)) < 1e-12 for r in range(3) for c in range(3)):
+        return
+    tgt = [sum(ROT[i][j] * P[1][j] for j in range(3)) for i in range(3)]
+    r = sw.quarter_turn(tgt, "Turn the part to the build frame")
+    if r is None:
+        raise RuntimeError("no quarter turn brings the prior pieces to this piece's build frame")
+    sw.moved = ([list(map(float, row)) for row in ROT], [0.0, 0.0, 0.0])
+    print("turned the part to the build frame " + r)
+
+
 def build():
     sw = SW()
     print(f"connected to SolidWorks; new part created; building {len(FEATURES)} feature(s)")
     set_units(sw)
+    to_build_frame(sw)
     for n, st in enumerate(FEATURES, 1):
         if st.get("op") == "pattern":
             pattern_step(sw, st)

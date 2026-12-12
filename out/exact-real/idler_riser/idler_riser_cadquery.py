@@ -86,9 +86,9 @@ for a, b in [(31.75, 41.275)]:
     Q = lambda u, v: Vector(*axis) + Vector(*RADIAL) * u + Vector(*DIR) * v
     rings = [
         [
-            Edge.makeLine(Q(24.6062, 15.875), Q(25.4, 15.875)),
-            Edge.makeLine(Q(25.4, 15.875), Q(25.4, 15.0813)),
-            Edge.makeLine(Q(25.4, 15.0813), Q(24.6062, 15.875)),
+            Edge.makeLine(Q(24.6012, 15.875), Q(25.4, 15.875)),
+            Edge.makeLine(Q(25.4, 15.875), Q(25.4, 15.0812)),
+            Edge.makeLine(Q(25.4, 15.0812), Q(24.6012, 15.875)),
         ],
     ]
     part = part - revolved(axis, rings)
@@ -99,9 +99,9 @@ for a, b in [(31.75, 41.275)]:
     Q = lambda u, v: Vector(*axis) + Vector(*RADIAL) * u + Vector(*DIR) * v
     rings = [
         [
-            Edge.makeLine(Q(23.0187, 0.0), Q(22.1049, 0.0)),
-            Edge.makeLine(Q(22.1049, 0.0), Q(22.1996, 0.8)),
-            Edge.makeLine(Q(22.1996, 0.8), Q(23.0187, 0.0)),
+            Edge.makeLine(Q(23.0187, 0.0), Q(22.105, 0.0)),
+            Edge.makeLine(Q(22.105, 0.0), Q(22.1996, 0.7937)),
+            Edge.makeLine(Q(22.1996, 0.7937), Q(23.0187, 0.0)),
         ],
     ]
     part = part - revolved(axis, rings)
@@ -112,9 +112,11 @@ for a, b in [(31.75, 41.275)]:
     Q = lambda u, v: Vector(*axis) + Vector(*RADIAL) * u + Vector(*DIR) * v
     rings = [
         [
-            Edge.makeLine(Q(22.1996, 15.0812), Q(22.0975, 15.875)),
-            Edge.makeLine(Q(22.0975, 15.875), Q(23.0187, 15.875)),
-            Edge.makeLine(Q(23.0187, 15.875), Q(22.1996, 15.0812)),
+            Edge.makeLine(Q(22.1996, 15.0598), Q(22.1996, 15.1679)),
+            Edge.makeLine(Q(22.1996, 15.1679), Q(22.0975, 15.0526)),
+            Edge.makeLine(Q(22.0975, 15.0526), Q(22.0975, 15.875)),
+            Edge.makeLine(Q(22.0975, 15.875), Q(22.9698, 15.875)),
+            Edge.makeLine(Q(22.9698, 15.875), Q(22.1996, 15.0598)),
         ],
     ]
     part = part - revolved(axis, rings)
@@ -156,6 +158,8 @@ outline = [
     ("line", (5.08, 11.9063), (4.2863, 12.7)),
 ]
 part = part - cross_prism((0.0, 1.0, 0.0), (0.0, 0.0, 1.0), (1.0, 0.0, 0.0), outline, 0.0, 63.5)
+
+part = part.clean()
 
 # ---- fillets and chamfers on the edges through these points (edge midpoints) ----------
 def edges_at(points):

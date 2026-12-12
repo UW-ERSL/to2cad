@@ -1080,8 +1080,15 @@ def _revolved_code(revs, k, f, P):
     return L
 
 
-def generate(res, name, tol, log=print):
-    """Return (script, kind, message); script is None if no form could be verified."""
+def generate(res, name, tol, log=print, unverified=None, forms_only=False):
+    """Return (script, kind, message); script is None if no form could be verified. unverified: a list that
+    receives (script, message) for each script that was written but failed its check (approximate models)."""
+
+    def _v(code):
+        ok, msg = verify(code, res.shape, tol)
+        if not ok and unverified is not None and code:
+            unverified.append((code, msg))
+        return ok, msg
     if res.mode != "exact" or res.shape is None:
         return None, None, "scripts are generated for exact mode only"
     msgs = []
@@ -1090,7 +1097,7 @@ def generate(res, name, tol, log=print):
     if hf is not None:                           # a height-field plate: sections lofted, holes cut
         from to2cad.exact import heightfield
         code = heightfield.cadquery_code(hf, name)
-        ok, msg = verify(code, res.shape, tol)
+        ok, msg = _v(code)
         if ok:
             return code, "feature", msg
         msgs.append("height-field script " + msg)
@@ -1099,7 +1106,7 @@ def generate(res, name, tol, log=print):
     if ff is not None:                           # a fitted freeform side between two caps
         from to2cad.exact import freeform
         code = freeform.cadquery_code(ff, name)
-        ok, msg = verify(code, res.shape, tol)
+        ok, msg = _v(code)
         if ok:
             return code, "surface", msg
         msgs.append("freeform script " + msg)
@@ -1108,7 +1115,7 @@ def generate(res, name, tol, log=print):
     if qs is not None:                           # ellipsoids less cavities, clipped by planes
         from to2cad.exact import quadshell
         code = quadshell.cadquery_code(qs, name)
-        ok, msg = verify(code, res.shape, tol)
+        ok, msg = _v(code)
         if ok:
             return code, "feature", msg
         msgs.append("ellipsoid-shell script " + msg)
@@ -1118,7 +1125,7 @@ def generate(res, name, tol, log=print):
         from to2cad.exact import hybrid
         code, m = hybrid.split_code(sp, name, tol, log=log)
         if code is not None:
-            ok, msg = verify(code, res.shape, tol)
+            ok, msg = _v(code)
             if ok:
                 return code, "feature", msg
             m = msg
@@ -1129,7 +1136,7 @@ def generate(res, name, tol, log=print):
         from to2cad.exact import hybrid
         code, m = hybrid.cadquery_code(hy, name, tol, log=log)
         if code is not None:
-            ok, msg = verify(code, res.shape, tol)
+            ok, msg = _v(code)
             if ok:
                 return code, "feature", msg
             m = msg
@@ -1139,7 +1146,7 @@ def generate(res, name, tol, log=print):
     if rd is not None:                           # a rod frame: rods and node spheres, fused
         from to2cad.exact import struts
         code = struts.cadquery_code(rd, name)
-        ok, msg = verify(code, res.shape, tol)
+        ok, msg = _v(code)
         if ok:
             return code, "feature", msg
         msgs.append("rod-frame script " + msg)
@@ -1152,7 +1159,7 @@ def generate(res, name, tol, log=print):
             except ValueError as e:              # a form the script cannot write yet (a cut outline with arcs:
                 msg = f"not written: {e}"        # radial slots in a turned part, gen_abclike turned_000); the
                 break                            # other forms are still tried
-            ok, msg = verify(code, res.shape, tol)
+            ok, msg = _v(code)
             if ok:
                 return code, "feature", msg
         msgs.append("revolve script " + msg)
@@ -1161,7 +1168,7 @@ def generate(res, name, tol, log=print):
     if p25 is not None:
         for nd in (4, 10):                       # readable values first, then full precision
             code = stacked_script(p25, name, nd)
-            ok, msg = verify(code, res.shape, tol)
+            ok, msg = _v(code)
             if ok:
                 return code, "feature", msg
         msgs.append("stacked-prism script " + msg)
@@ -1175,12 +1182,21 @@ def generate(res, name, tol, log=print):
             except ValueError as e:
                 msgs.append(f"composed-feature script: {e}")
                 break
-            ok, msg = verify(code, res.shape, tol)
+            ok, msg = _v(code)
             if ok:
                 return code, "feature", msg
         else:
             msgs.append("composed-feature script " + msg)
         code = None
+    if forms_only:                               # the model's own forms only (an approximate model): no plate or
+        info = res.extras.get("brep")          # feature detection on the solid (minutes on a large rejected solid:
+        if info is not None:                     # plate_arches_022 ran past the case's limit)
+            code = construction_script(info, name)
+            ok, msg = _v(code)
+            if ok:
+                return code, "construction", msg
+            msgs.append("construction script " + msg)
+        return None, None, "; ".join(msgs) or "no script form applies"
     from to2cad.exact import plates as plates_
     obl = res.extras.get("oblique")              # an oblique prism: its profile and direction are known
     if obl is not None:
@@ -1198,7 +1214,7 @@ def generate(res, name, tol, log=print):
             tried += 1
             for nd in (4, 10):
                 code = plates_.plates_script(dec, name, nd)
-                ok, msg = verify(code, res.shape, tol)
+                ok, msg = _v(code)
                 if ok:
                     if obl is None:              # the SolidWorks plates script takes plates normal to their profiles
                         res.extras["plates"] = dec
@@ -1218,14 +1234,14 @@ def generate(res, name, tol, log=print):
     except Exception as e:                       # a detector failure falls through to the next form
         msgs.append(f"feature script: {e}")
     if code is not None:
-        ok, msg = verify(code, res.shape, tol)
+        ok, msg = _v(code)
         if ok:
             return code, "feature", msg
         msgs.append("feature script " + msg)
     info = res.extras.get("brep")
     if info is not None:
         code = construction_script(info, name)
-        ok, msg = verify(code, res.shape, tol)
+        ok, msg = _v(code)
         if ok:
             return code, "construction", msg
         msgs.append("construction script " + msg)

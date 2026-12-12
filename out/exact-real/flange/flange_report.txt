@@ -1,13 +1,14 @@
 mode: exact
 tolerance: 0.1269 mm
 symmetry imposed: none (detected: D2 about frame axis z)
-solid valid: True, faces: 40
+solid valid: True, faces: 43
 deviation:
-  ref_to_model  mean 0.0015  median 0.0000  p95 0.0167  max 0.0167 mm
-  model_to_ref  mean 0.0368  median 0.0230  p95 0.1007  max 0.1164 mm
-  volume ref 325585.73  model 325569.00 mm^3  (-0.01 %)
-time: 44.5 s
-REJECTED: the STEP file reads back as an invalid solid; no model or script is written
+  ref_to_model  mean 0.0006  median 0.0000  p95 0.0002  max 0.0712 mm
+  model_to_ref  mean 0.7634  median 0.0302  p95 0.9093  max 39.4062 mm
+  volume ref 325638.86  model 325641.36 mm^3  (+0.00 %)
+time: 32.6 s
+APPROXIMATE: 2.5D along y, 77.17 x the acceptance limits (NAME_approx.step)
+REJECTED: approximate result (the search failed: exact reconstruction failed): 2.5D along y; max distance 39.1735 mm > 10 x tolerance (1.2691 mm); no model or script is written
 
 options:
 {
@@ -46,6 +47,9 @@ options:
   "accept_distance": 10.0,
   "accept_volume": 0.01,
   "keep_rejected": false,
+  "rejected_step": false,
+  "approximate": true,
+  "time_limit": 0.0,
   "grid": 0.0,
   "pitch": 0.0,
   "blur": 0.0,
@@ -55,7 +59,7 @@ options:
   "keep_free_ends": true,
   "clip": "thin",
   "area_radius": true,
-  "out_dir": "D:\\Dropbox\\Personal\\suresh\\Software\\Github\\ERSL-Private\\to2cadProject\\to2cad\\testbed\\..\\..\\out\\exact-real\\flange",
+  "out_dir": "out/exact-real/flange",
   "name": "flange",
   "export_step": true,
   "export_stl": true

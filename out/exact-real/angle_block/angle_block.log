@@ -16,11 +16,11 @@ exact mode: tolerance 0.0273 mm, surfaces plane, cylinder, cone, sphere, torus, 
   blends: fillet 3.175 mm on 1 edge(s) (measured 3.1750)
   blends: fillet 3.175 mm on 1 edge(s) (measured 3.1750)
   blends: fillet 3.175 mm on 1 edge(s) (measured 3.1750)
-  2.5D along x: 6 levels, 5 extrusion(s) and 0 cut(s), 0 revolved feature(s), 32 profile edges, volume error 0.043 %, max distance mesh->model 0.0204 mm, model->mesh 0.0347 mm, valid=True (0.7s)
+  2.5D along x: 6 levels, 5 extrusion(s) and 0 cut(s), 0 revolved feature(s), 32 profile edges, volume error 0.043 %, max distance mesh->model 0.0204 mm, model->mesh 0.0347 mm, valid=True (1.4s)
   STL vertices to the model's faces: max 0.0205 mm (exact distances)
   STL volume 18771.75, with the chord error over each triangle 18763.67 mm^3 (largest chord error 0.0282 mm)
   STL surface to the model's faces, beyond each triangle's chord error: max 0.0166 mm
-  model faces to the STL: max 0.0337 mm; beyond the STL triangles' chord error 0.0225 mm
+  model faces to the STL: max 0.0337 mm; beyond the STL triangles' chord error 0.0223 mm
 mode: exact
 tolerance: 0.0273 mm
 symmetry imposed: none
@@ -29,8 +29,8 @@ deviation:
   ref_to_model  mean 0.0014  median 0.0000  p95 0.0107  max 0.0205 mm
   model_to_ref  mean 0.0022  median 0.0000  p95 0.0144  max 0.0337 mm
   volume ref 18763.67  model 18763.68 mm^3  (+0.00 %)
-time: 27.5 s
-script: feature script, verified: volume 0.0001 %, max distance 0.0026 mm (0.5s)
-SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0025 mm, 45 dimension(s), 39 relation(s)) (7.5s)
-saved: D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\angle_block\angle_block.step, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\angle_block\angle_block.stl, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\angle_block\angle_block_cadquery.py, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\angle_block\angle_block_solidworks.py, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\angle_block\angle_block_report.txt
-stage times (s): load 0.1, bars 4.0, symmetry 7.3, prism 6.0, heal+mesh 0.2, check 5.7, volume 0.5, readback 0.7, CQ script 0.5, SW script 6.9
+time: 6.1 s
+script: feature script, verified: volume 0.0001 %, max distance 0.0026 mm (0.1s)
+SolidWorks script: checked on the CadQuery API stand-in (API stand-in: volume 0.0000 %, max distance 0.0025 mm, 45 dimension(s), 39 relation(s)) (5.1s)
+saved: out/exact-real/angle_block/angle_block.step, out/exact-real/angle_block/angle_block.stl, out/exact-real/angle_block/angle_block_cadquery.py, out/exact-real/angle_block/angle_block_solidworks.py, out/exact-real/angle_block/angle_block_report.txt
+stage times (s): bars 1.0, symmetry 1.1, prism 2.4, check 0.8, volume 0.1, CQ script 0.1, SW script 4.9

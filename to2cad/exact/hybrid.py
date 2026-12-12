@@ -241,6 +241,9 @@ def _piece(mesh, piece, n, d, opts, log):
     the ellipsoid detector (its ellipsoids refitted to the whole mesh's vertices, its cap on the cut snapped to
     the plane), else the exact detectors on the piece if it is closed."""
     from to2cad.exact import quadshell
+    from to2cad.exact.exact import _DUE
+    if _DUE[0] is not None and time.time() >= _DUE[0]:   # the hybrid's share of the time is spent: no piece is
+        return None, None, None                          # started (one started late ran past the limit, axisym_fillet_041)
     tol = opts["tol"]
     md = quadshell.detect(piece, tol, log=lambda *a: None, cut=(n, d))
     if md is not None:

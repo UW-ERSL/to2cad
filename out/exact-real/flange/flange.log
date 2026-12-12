@@ -1,27 +1,54 @@
 loaded flange_design.stl: 1608 triangles, extents [222.333, 63.0, 105.0] mm, watertight=True
   bars: straight bars do not fit (90 sides grouped, not four)
-  ellipses: a member has too few vertices
+  ellipses: a member fits 43 of its 72 vertices to 0.1843 mm (tol 0.1269); not an elliptical member
 symmetry (detected): detected: D2 about frame axis z  (group order 4, max element error 0.0045 mm, threshold 0.5076)
 auto mode: coplanar-area fraction 0.98 -> exact
 exact mode: detected symmetry is reported, not imposed (choose 'Impose' to enforce it)
 exact mode: tolerance 0.1269 mm, surfaces plane, cylinder, cone, sphere, torus, spline extrusions
   a circle track over 2 slabs is 2 circles (radii 52.4976, 52.4947)
   snapping: 5 of 10 loop(s) snapped to clean geometry
-  2.5D along y: 5 levels, 5 extrusion(s) and 5 cut(s), 0 revolved feature(s), 31 profile edges, volume error 0.078 %, max distance mesh->model 0.0167 mm, model->mesh 0.1141 mm, valid=True (1.3s)
-  STL vertices to the model's faces: max 0.0167 mm (exact distances)
-  STL volume 325315.11, with the chord error over each triangle 325585.73 mm^3 (largest chord error 0.1034 mm)
+  2.5D along y: 5 levels, 5 extrusion(s) and 5 cut(s), 0 revolved feature(s), 31 profile edges, volume error 0.078 %, max distance mesh->model 0.0167 mm, model->mesh 0.1134 mm, valid=True (1.4s)
+  2.5D: trying the y axis (100.0 % of the area)
+  a circle track over 2 slabs is 2 circles (radii 52.4976, 52.4947)
+  snapping: 5 of 10 loop(s) snapped to clean geometry
+  2.5D along y: 5 levels, 5 extrusion(s) and 5 cut(s), 0 revolved feature(s), 31 profile edges, volume error 0.078 %, max distance mesh->model 0.0167 mm, model->mesh 0.1134 mm, valid=True (0.2s)
+  oblique prism: direction (0.9424, 0.0000, -0.3346), 32.9 % of the area on walls; caps normal to (1, 0, 0)
+  oblique prism: the profile could not be fitted with lines and arcs
+  revolve: no axis with equal perpendicular moments
+  compose: 11 direction(s), 99 candidate features, 9 chosen; 100.00 % of the test points inside/outside as the mesh (1.2s)
+  compose: failed (ManifoldError: Not manifold)
+  absorbed 0 fragments into larger surfaces
+  region competition moved 44 boundary faces
+  segmentation (2.7s): plane x76 (59.8% area), cylinder x16 (38.6% area), sphere x1 (1.6% area)
+  replaced 60 facet planes by 3 cylinder(s)
+  replaced 1 sphere fit(s) by cylinders
+  symmetric consensus: 1 class(es) of mirror-image surfaces fitted jointly
+  snapped 28 surface directions to the part frame
+  unified 21 coplanar/coaxial surfaces; merged 3 duplicate curved regions
+  enforced tangency on 11 cylinders
+  blends: 2 fillet surface(s) recognised, radii 26.7 mm
+  tangent chains: 4 profile shells replace 12 surfaces
+  arrangement: 23 tool faces -> 12 cells (1.1s)
+  classified cells: 6 inside (1.9s)
+  arrangement with fuzzy 0.00e+00 failed: module 'OCP.TopoDS.TopoDS' has no attribute 'Edge_s'
+exact mode failed: exact reconstruction failed
+  approximate result (the search failed: exact reconstruction failed): 2.5D along y, 11.84 x the acceptance limits
+  mesh of the model: retried at tolerance 0.02538 (a face had no triangles)
+  STL vertices to the model's faces: max 0.0712 mm (exact distances)
+  STL volume 325315.11, with the chord error over each triangle 325638.86 mm^3 (largest chord error 0.1034 mm)
   STL surface to the model's faces, beyond each triangle's chord error: max 0.0913 mm
-  model faces to the STL: max 0.1164 mm; beyond the STL triangles' chord error 0.1101 mm
-  STEP: the STEP file reads back as an invalid solid
+  model faces to the STL: max 39.4062 mm; beyond the STL triangles' chord error 39.1735 mm
 mode: exact
 tolerance: 0.1269 mm
 symmetry imposed: none (detected: D2 about frame axis z)
-solid valid: True, faces: 40
+solid valid: True, faces: 43
 deviation:
-  ref_to_model  mean 0.0015  median 0.0000  p95 0.0167  max 0.0167 mm
-  model_to_ref  mean 0.0368  median 0.0230  p95 0.1007  max 0.1164 mm
-  volume ref 325585.73  model 325569.00 mm^3  (-0.01 %)
-time: 44.5 s
-REJECTED: the STEP file reads back as an invalid solid; no model or script is written
-saved: D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\flange\flange_report.txt
-stage times (s): load 0.1, bars 8.4, symmetry 5.6, prism 17.1, heal+mesh 0.3, check 7.3, volume 1.0, readback 0.1
+  ref_to_model  mean 0.0006  median 0.0000  p95 0.0002  max 0.0712 mm
+  model_to_ref  mean 0.7634  median 0.0302  p95 0.9093  max 39.4062 mm
+  volume ref 325638.86  model 325641.36 mm^3  (+0.00 %)
+time: 32.6 s
+APPROXIMATE: 2.5D along y, 77.17 x the acceptance limits (NAME_approx.step)
+REJECTED: approximate result (the search failed: exact reconstruction failed): 2.5D along y; max distance 39.1735 mm > 10 x tolerance (1.2691 mm); no model or script is written
+approximate model: 2.5D along y (77.17 x the acceptance limits): out/exact-real/flange/flange_approx.step
+saved: out/exact-real/flange/flange_report.txt
+stage times (s): bars 1.5, symmetry 1.1, prism 14.8, oblique 1.0, compose 3.9, hybrid 2.2, general 6.0, heal+mesh 0.1, check 1.1, volume 0.1

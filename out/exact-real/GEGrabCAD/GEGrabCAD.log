@@ -9,31 +9,34 @@ exact mode: tolerance 0.1090 mm, surfaces plane, cylinder, cone, sphere, torus, 
   drill point: 53.5 deg on the hole d=19.1
   2.5D along z (68.8 % of the area) with 2 off-axis cylinder(s): hole d=19.100, hole d=19.100
   2.5D along z with 4 revolved group(s) about axes along z
-  2.5D along z with 9 edge blend(s)
+  2.5D along z with 7 edge blend(s)
   snapping: 0 of 9 loop(s) snapped to clean geometry
-  revolved group 1 (local, axis through (15.300, 15.240, 0.000), r 7.984..10.558, half plane -y): 1 boss(es), 0 cut(s), 9 profile edges
-  revolved group 2 (local, axis through (71.850, 163.322, 0.000), r 7.976..10.566, half plane -x): 1 boss(es), 0 cut(s), 12 profile edges
-  revolved group 3 (local, axis through (33.750, 163.322, 0.000), r 7.976..10.566, half plane -x): 1 boss(es), 0 cut(s), 12 profile edges
-  revolved group 4 (local, axis through (67.350, 15.240, 0.000), r 7.997..10.545, half plane -y): 1 boss(es), 0 cut(s), 5 profile edges
-  blends: no sharp edge under a blend of 17 faces
+  revolved group 1 (local, axis through (15.283, 15.240, 0.000), r 7.984..10.558, half plane -y): 1 boss(es), 0 cut(s), 5 profile edges
+  revolved group 2 (local, axis through (71.850, 163.297, 0.000), r 7.976..10.566, half plane -x): 1 boss(es), 0 cut(s), 5 profile edges
+  revolved group 3 (local, axis through (33.749, 163.297, 0.000), r 7.976..10.566, half plane -x): 1 boss(es), 0 cut(s), 5 profile edges
+  revolved group 4 (local, axis through (67.354, 15.240, 0.000), r 7.997..10.545, half plane -y): 1 boss(es), 0 cut(s), 3 profile edges
+  blends: no sharp edge under a blend of 97 faces
+  blends: no sharp edge under a blend of 97 faces
+  approximate candidate: 2.5D along z without its blends (mesh->model 39.2148 mm, model->mesh 23.2053 mm, volume error 33.155 %; 239.89 x the acceptance limits)
   2.5D: trying the z axis (68.8 % of the area)
   drill point: 143 deg on the hole d=19.1
   drill point: 33.5 deg on the hole d=19.1
   drill point: 53.5 deg on the hole d=19.1
   2.5D along z (68.8 % of the area) with 2 off-axis cylinder(s): hole d=19.100, hole d=19.100
   2.5D along z with 4 revolved group(s) about axes along z
-  2.5D along z with 9 edge blend(s)
+  2.5D along z with 7 edge blend(s)
   snapping: 0 of 9 loop(s) snapped to clean geometry
-  revolved group 1 (local, axis through (15.300, 15.240, 0.000), r 7.984..10.558, half plane -y): 1 boss(es), 0 cut(s), 9 profile edges
-  revolved group 2 (local, axis through (71.850, 163.322, 0.000), r 7.976..10.566, half plane -x): 1 boss(es), 0 cut(s), 12 profile edges
-  revolved group 3 (local, axis through (33.750, 163.322, 0.000), r 7.976..10.566, half plane -x): 1 boss(es), 0 cut(s), 12 profile edges
-  revolved group 4 (local, axis through (67.350, 15.240, 0.000), r 7.997..10.545, half plane -y): 1 boss(es), 0 cut(s), 5 profile edges
-  blends: no sharp edge under a blend of 17 faces
+  revolved group 1 (local, axis through (15.283, 15.240, 0.000), r 7.984..10.558, half plane -y): 1 boss(es), 0 cut(s), 5 profile edges
+  revolved group 2 (local, axis through (71.850, 163.297, 0.000), r 7.976..10.566, half plane -x): 1 boss(es), 0 cut(s), 5 profile edges
+  revolved group 3 (local, axis through (33.749, 163.297, 0.000), r 7.976..10.566, half plane -x): 1 boss(es), 0 cut(s), 5 profile edges
+  revolved group 4 (local, axis through (67.354, 15.240, 0.000), r 7.997..10.545, half plane -y): 1 boss(es), 0 cut(s), 3 profile edges
+  blends: no sharp edge under a blend of 97 faces
+  blends: no sharp edge under a blend of 97 faces
   2.5D: trying the y axis (60.8 % of the area)
   2.5D along y (60.8 % of the area) with 4 off-axis cylinder(s): hole d=10.319, hole d=10.319, hole d=10.319, hole d=10.668
   2.5D along y with 1 revolved group(s) about axes along y
-  2.5D along y with 4 slanted planar face(s)
-  2.5D along y with 22 edge blend(s)
+  2.5D along y with 3 slanted planar face(s)
+  2.5D along y with 14 edge blend(s)
   2.5D: an off-axis feature spans the whole slab 0.000..71.171; no clean section
   2.5D: trying the x axis (54.4 % of the area)
   drill point: 143 deg on the hole d=19.1
@@ -45,31 +48,40 @@ exact mode: tolerance 0.1090 mm, surfaces plane, cylinder, cone, sphere, torus, 
   oblique prism: direction (0.1213, 0.9910, -0.0565), 17.1 % of the area on walls; caps normal to (0, 1, 0)
   oblique prism: 1 profile face(s), volume error 42.072 %, max distance mesh->model 46.3588 mm, model->mesh 20.1713 mm
   revolve: no axis with equal perpendicular moments
-  hybrid: cut at the plane [-0.0, -1.0, -0.0] . x = -99.7458 into 2 pieces (exact, exact), fused; volume error 0.002 % (131.5s)
-  STL vertices to the model's faces: max 0.0498 mm (exact distances)
-  STL volume 463321.10, with the chord error over each triangle 463315.75 mm^3 (largest chord error 0.0838 mm)
-  STL surface to the model's faces, beyond each triangle's chord error: max 0.0429 mm
-  model faces to the STL: max 0.0876 mm; beyond the STL triangles' chord error 0.0563 mm
+  compose: 9 direction(s), 29 candidate features, 18 chosen; 90.59 % of the test points inside/outside as the mesh (0.6s)
+  compose: failed (ManifoldError: Not manifold)
+  absorbed 25 fragments into larger surfaces
+  region competition moved 246 boundary faces
+  merged 7 curved fragments into 1 spline extrusion(s), 1 spline revolution(s) and 0 cylinder(s)
+  segmentation (7.4s): plane x20 (73.6% area), cylinder x20 (16.5% area), cone x10 (1.2% area), sphere x2 (0.3% area), torus x1 (0.3% area), revolution x1 (0.8% area), extrusion x1 (7.3% area)
+  decomposed 1 spline surface(s) into 5 analytic surfaces
+  replaced 5 cone/revolution fits by tori
+  refit 3 odd region(s) as 0 plane(s)/cylinder(s)/tori, 309 triangles absorbed by existing surfaces
+  snapped 37 surface directions to the part frame
+  unified 40 coplanar/coaxial surfaces
+  enforced tangency on 11 cylinders
+  blends: 3 fillet surface(s) recognised, radii 2.54 mm
+  tangent chains: 7 profile shells replace 25 surfaces
+  arrangement: 30 tool faces -> 15 cells (3.7s)
+  classified cells: 0 inside (1.6s)
+  arrangement with fuzzy 0.00e+00 failed: no cell classified as inside
+exact mode failed: exact reconstruction failed
+  approximate result (the search failed: exact reconstruction failed): 2.5D along z without its blends, 239.89 x the acceptance limits
+  STL vertices to the model's faces: max 39.2148 mm (exact distances)
+  STL volume 463321.10, with the chord error over each triangle 457097.39 mm^3 (largest chord error 5.4680 mm)
+  STL surface to the model's faces, beyond each triangle's chord error: max 39.0750 mm
+  model faces to the STL: max 23.2632 mm; beyond the STL triangles' chord error 23.2577 mm
 mode: exact
 tolerance: 0.1090 mm
 symmetry imposed: none
-solid valid: True, faces: 62
+solid valid: True, faces: 39
 deviation:
-  ref_to_model  mean 0.0045  median 0.0008  p95 0.0290  max 0.0498 mm
-  model_to_ref  mean 0.0106  median 0.0033  p95 0.0409  max 0.0876 mm
-  volume ref 463315.75  model 463329.86 mm^3  (+0.00 %)
-time: 179.1 s
-  plates: 2 plate(s) do not make up the solid (outside the solid 0.0000 %, uncovered 67.4500 %, sampled)
-  plates (trimmed to the box): 2 plate(s) do not make up the solid (outside the solid 0.0216 %, uncovered 66.5000 %, sampled)
-  plates: 2 plate(s) do not make up the solid (outside the solid 0.0000 %, uncovered 67.4500 %, sampled)
-  plates (trimmed to the box): 2 plate(s) do not make up the solid (outside the solid 0.0216 %, uncovered 66.6500 %, sampled)
-  plates: 1 plate(s) do not make up the solid (outside the solid 0.0000 %, uncovered 88.0500 %, sampled)
-  plates (trimmed to the box): 1 plate(s) do not make up the solid (outside the solid 0.0000 %, uncovered 87.8000 %, sampled)
-  plates: 3 plate(s) do not make up the solid (outside the solid 0.0000 %, uncovered 60.3500 %, sampled)
-  plates (trimmed to the box): 3 plate(s) do not make up the solid (outside the solid 0.0602 %, uncovered 59.4000 %, sampled)
-  plates: 3 plate(s) do not make up the solid (outside the solid 0.0000 %, uncovered 60.3500 %, sampled)
-  plates (trimmed to the box): 3 plate(s) do not make up the solid (outside the solid 0.0312 %, uncovered 59.4000 %, sampled)
-  plates: 3 plate(s) do not make up the solid (outside the solid 0.0000 %, uncovered 60.3500 %, sampled)
-script: feature script, verified: volume 0.0000 %, max distance 0.0087 mm (130.0s)
-saved: D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\GEGrabCAD\GEGrabCAD.step, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\GEGrabCAD\GEGrabCAD.stl, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\GEGrabCAD\GEGrabCAD_cadquery.py, D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\to2cad\testbed\..\..\out\exact-real\GEGrabCAD\GEGrabCAD_report.txt
-stage times (s): ellipsoids 0.2, bars 4.2, symmetry 12.2, prism 58.3, oblique 14.3, hybrid 8.9, general 71.5, heal+mesh 0.2, check 4.5, volume 0.7, readback 0.1, CQ script 130.0
+  ref_to_model  mean 3.9887  median 0.0067  p95 27.2894  max 39.2148 mm
+  model_to_ref  mean 1.5446  median 0.0167  p95 12.4150  max 23.2632 mm
+  volume ref 457097.39  model 309708.39 mm^3  (-32.24 %)
+time: 93.8 s
+APPROXIMATE: 2.5D along z without its blends, 239.89 x the acceptance limits (NAME_approx.step)
+REJECTED: approximate result (the search failed: exact reconstruction failed): 2.5D along z without its blends; max distance 39.2148 mm > 10 x tolerance (1.0898 mm); volume differs by 32.245 % > 1 %; no model or script is written
+approximate model: 2.5D along z without its blends (239.89 x the acceptance limits): out/exact-real/GEGrabCAD/GEGrabCAD_approx.step
+saved: out/exact-real/GEGrabCAD/GEGrabCAD_report.txt
+stage times (s): bars 0.8, symmetry 1.6, prism 34.7, oblique 2.1, compose 2.2, hybrid 5.2, general 42.7, heal+mesh 0.1, check 3.4, volume 0.4

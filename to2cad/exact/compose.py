@@ -212,8 +212,8 @@ def split_candidates(cands, splits, tol):
                 continue
             ef = ef / np.linalg.norm(ef)
             t = np.array([-ef[1], ef[0]])
-            proj = poly.exterior.coords
-            lo, hi = min(np.asarray(proj) @ ef), max(np.asarray(proj) @ ef)
+            proj = shapely.get_coordinates(poly)  # every part of a profile in several pieces (MultiPolygon:
+            lo, hi = min(proj @ ef), max(proj @ ef)    # extrude_fillet_012 failed here); a hole lies inside its outline
             inside = [v for v in lv if lo + tol < v < hi - tol]
             if not inside:
                 continue
@@ -1738,7 +1738,8 @@ def _result(mesh, solid, blist, cands, kept, loops, tol, log, t0):
         if ve > MAX_OFFER_VOLUME_ERROR:          # a broken composition (00001584: 31 %, 312 mm off) is no approximation
             return None
         # not counted for the time budget: the general path starts as without this path (its file is written at once)
-        cands_.offer(solid, f"{len(feats)} composed features", tol, ve, d1, d2, log, budget=False)
+        cands_.offer(solid, f"{len(feats)} composed features", tol, ve, d1, d2, log, budget=False,
+                     extras=dict(compose=dict(features=feats, blends=blist)))
         return None
     res = Result(shape=solid, mode="exact")
     res.extras = dict(prims=[], analytic_fraction=1.0, summary=f"composed: {len(feats)} features",
