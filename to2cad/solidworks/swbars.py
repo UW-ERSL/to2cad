@@ -7,11 +7,11 @@ The model (all along the hub axis, which is the sketch normal):
              overlap in their round ends, which forms the joint;
   Hole n     Cut-Extrude of the original's hole;
 then the re-entrant edges where bars meet are filleted (swplates' junction fillets).
-Each bar is its own feature, so it can be suppressed. Bar widths and depths come in a few classes (the
-detail level sets how many); equal end radii in different sketches are linked to one global variable by
+Each bar is its own feature, so it can be suppressed. Bar widths and depths come in the fewest classes
+that keep every face within the target tolerance; equal end radii in different sketches are linked to one global variable by
 swgen's link_dimensions, so a width class is one parameter.
 
-python -m to2cad.solidworks.swbars CASE|DESIGN.stl [--envelope ENV.stl] [--name NAME] [--detail 1-5] [--sw-units mm|in|m]
+python -m to2cad.solidworks.swbars CASE|DESIGN.stl [--envelope ENV.stl] [--name NAME] [--tol 1] [--sw-units mm|in|m]
        [--fillet R] [--plot] [--no-verify]   (inputs: to2cad.to.inputs; hubs from the envelope's holes)
 """
 import argparse, math, os, sys
@@ -26,16 +26,13 @@ from to2cad.to import hubweb
 from to2cad.to import skeleton
 from to2cad.solidworks import swplates
 
-# detail level: number of width and depth classes (0: every bar its own), skeleton tolerances (mm)
-DETAIL = {1: dict(widths=1, depths=1, straight=2.0, short=6.0, digits=2),
-          2: dict(widths=2, depths=1, straight=1.5, short=5.0, digits=2),
-          3: dict(widths=2, depths=2, straight=1.0, short=4.0, digits=2),
-          4: dict(widths=3, depths=3, straight=1.0, short=4.0, digits=3),
-          5: dict(widths=0, depths=0, straight=0.5, short=3.0, digits=3)}
+# skeleton tolerances (mm; the former detail level 3): not set from the target (the skeleton leaves the members' axes
+# at junctions; see frame3d.PATH_R). Width and depth classes and rounding come from the target tolerance T.
+SKEL = dict(straight=1.0, short=4.0)
 EPS = 1e-3      # mm: cut prisms reach this far past the faces (OCC leaves coplanar faces whole)
 # mm as set on the CrankArm (bounding-box diagonal 162.4 mm), scaled to the part by size.set_size; SC: that factor
 from to2cad.to import size, inputs
-size.register(globals(), size.REF_CRANKARM, (), {'DETAIL': ('straight', 'short')})
+size.register(globals(), size.REF_CRANKARM, (), {'SKEL': ('straight', 'short')})
 
 
 def classes(x, w, k):
@@ -68,29 +65,34 @@ def _sig(x, n):
     return x if not n or x == 0 else round(x, max(1, n - 1 - int(math.floor(math.log10(abs(x))))))
 
 
-def fit(original, to, detail=3):
-    """Hubs (hubweb) and skeleton bars with sizes in classes. Returns dict(hubs, joints, bars, mid, axis)
-    with bars as dict(i, j, w, d)."""
-    D = DETAIL[detail]
-    skeleton.STRAIGHT, skeleton.SHORT = D['straight'], D['short']
+def fit(original, to, T):
+    """Hubs (hubweb) and skeleton bars with sizes in the fewest classes within the target tolerance T (mm). Returns
+    dict(hubs, joints, bars, mid, axis, digits) with bars as dict(i, j, w, d)."""
+    from to2cad.to import target
+    skeleton.STRAIGHT, skeleton.SHORT = SKEL['straight'], SKEL['short']
     hw = hubweb.detect(original, to)
     if hw is None:
         raise ValueError('no hubs: the original has no hole that the TO surrounds')
     S = skeleton.fit(hw['shadow'], hw['hubs'], to, hw['axis'])
     B = S['bars']
     L = np.array([b['length'] for b in B])
-    sig = lambda v: _sig(v, D['digits'])
-    mid = sig(float(np.average([b['centre'] for b in B], weights=L)))
+    mid0 = float(np.average([b['centre'] for b in B], weights=L))
+    dg = target.digits(T, max([abs(mid0)] + [b['width_area'] for b in B] + [b['depth'] for b in B]))
+    sig = lambda v: _sig(v, dg)
+    mid = sig(mid0)
     lo_h = min(h['lo'] for h in hw['hubs']); hi_h = max(h['hi'] for h in hw['hubs'])
-    W = classes([b['width_area'] for b in B], L, D['widths'])
-    Dp = classes([b['depth'] for b in B], L * np.array([b['width'] for b in B]), D['depths'])
+    # a face moves by half a change of width or depth: the budget on the full size is twice T's share
+    bud = 2 * (target.CLASS + target.ROUND) * T
+    wa, dd = [b['width_area'] for b in B], [b['depth'] for b in B]
+    nw, W = target.fewest_classes(wa, bud, lambda k: [2 * sig(v / 2) for v in classes(wa, L, k)])
+    nd, Dp = target.fewest_classes(dd, bud, lambda k: [sig(v) for v in classes(dd, L * np.array([b['width'] for b in B]), k)])
     bars = []
     for b, w, d in zip(B, W, Dp):
         r = sig(w / 2)                                       # end radius: the sketch dimension
         d = min(sig(d), 2 * min(mid - lo_h, hi_h - mid))     # inside the hubs' height range
         bars.append(dict(i=b['i'], j=b['j'], w=2 * r, d=d))
     return dict(hubs=hw['hubs'], joints=[tuple(map(float, p)) for p in S['joints']], bars=bars, mid=mid,
-                axis=hw['axis'], shadow=hw['shadow'], hub_of=S['hub_of'])
+                axis=hw['axis'], shadow=hw['shadow'], hub_of=S['hub_of'], digits=dg, T=T, classes=(nw, nd))
 
 
 def slot_loop(p, q, w):
@@ -161,7 +163,7 @@ def features(M):
     return feats, union
 
 
-def write(path, name, M, r_fillet=1.0, nd=6, digits=3, detail=None, unit='mm'):
+def write(path, name, M, r_fillet=1.0, nd=6, digits=3, T=None, unit='mm'):
     feats, union = features(M)
     if M['axis'] != 2:
         raise NotImplementedError('hub axis along %s: only z for now' % 'xyz'[M['axis']])
@@ -199,7 +201,7 @@ def write(path, name, M, r_fillet=1.0, nd=6, digits=3, detail=None, unit='mm'):
          'R_FILLET = %.2f                # mm, fillet radius on re-entrant edges (0: none)' % r_fillet,
          'ROUND_DIGITS = %d                # significant digits of the dimensions, set after the checks (0: as fitted)' % digits,
          'DEFER_ROUNDING = True           # rounding after the junction fillets',
-         '# detail level %s (1: fewest dimensions ... 5: smallest model error)' % detail, '',
+         '# target tolerance T = %s mm (to2cad.to.target)' % ('%.4g' % T if T else '-'), '',
          'AXIS_I, AXIS_J = %d, %d           # model axes of the sketch coordinates (a, b)' % (i0, j0),
          'PLANE_NAME = "Front Plane"', 'PLANE_INDEX = 0',
          'ROT = %s' % [list(map(float, r)) for r in R0],
@@ -245,7 +247,7 @@ def write(path, name, M, r_fillet=1.0, nd=6, digits=3, detail=None, unit='mm'):
 if __name__ == '__main__':
     import time
     ap = argparse.ArgumentParser()
-    inputs.add_args(ap, 3)
+    inputs.add_args(ap)
     ap.add_argument('--fillet', type=float, default=None, help='junction fillet (default: 1.0 x the diagonal / 162.4)')
     ap.add_argument('--plot', action='store_true')
     ap.add_argument('--no-verify', action='store_true')
@@ -254,12 +256,11 @@ if __name__ == '__main__':
     I, a.name = inputs.from_args(a)
     to = I['to']
     a.fillet = 1.0 * SC if a.fillet is None else a.fillet
-    M = fit(I['original'], to, a.detail)
-    D = DETAIL[a.detail]
+    M = fit(I['original'], to, I['T'])
     print('skeleton: %d joints (%d on hubs), %d bars; mid-plane %.3g mm; widths %s; depths %s'
           % (len(M['joints']), len(M['hub_of']), len(M['bars']), M['mid'],
              sorted({'%.3g' % b['w'] for b in M['bars']}), sorted({'%.3g' % b['d'] for b in M['bars']})))
-    info = write(a.name + '_solidworks.py', a.name + '_solidworks', M, a.fillet, digits=D['digits'], detail=a.detail,
+    info = write(a.name + '_solidworks.py', a.name + '_solidworks', M, a.fillet, digits=M['digits'], T=I['T'],
                  unit=I['unit'])
     s = info['union']
     cq.exporters.export(cq.Workplane().add(s), a.name + '.step')
@@ -286,8 +287,12 @@ if __name__ == '__main__':
                 ax.plot(h['c'][0] + r * np.cos(t), h['c'][1] + r * np.sin(t), 'b', lw=0.8)
         ax.set_aspect('equal'); ax.set_title('%s: %d bars (red: slot outlines), TO shadow grey' % (a.name, len(M['bars'])))
         plt.tight_layout(); plt.savefig(a.name + '_skeleton.png', dpi=90)
+    log = None
     if not a.no_verify:
         ok, log = swplates.verify(a.name + '_solidworks.py', s)
         open(a.name + '_standin.log', 'w').write(log)
         print('API stand-in: %s; %s' % ('ok' if ok else 'FAILED', log.strip().splitlines()[-1]))
+    from to2cad.to import target
+    target.write_report(a.name + '_report.txt', I, m, to, log,
+                        extra=['width classes %d, depth classes %d' % M['classes']])
     print('time %.0f s' % (time.time() - t0))

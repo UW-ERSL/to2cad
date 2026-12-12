@@ -1,6 +1,6 @@
 """TO reconstruction as plates of the original part (the envelope, or the TO's bounding box).
 
-python -m to2cad.to.run_plates CASE|DESIGN.stl [--envelope ENV.stl] [--name NAME] [--detail 1-5] [--sw-units mm|in|m]
+python -m to2cad.to.run_plates CASE|DESIGN.stl [--envelope ENV.stl] [--name NAME] [--tol 1] [--sw-units mm|in|m]
        [--sw] [--plot] [--mode auto|plates|hubweb|heightfield] [--radii N] [--fillet R] [--no-pattern] [--fit-only]
 Inputs (to2cad.to.inputs): the STL files only. Writes NAME.py (CadQuery reference script), NAME.step, with --sw
 NAME_solidworks.py (checked on the SolidWorks API stand-in), with --plot NAME_sections.png. An envelope that is not a
@@ -8,19 +8,21 @@ box gets its exact model once, in out_<envelope>/ under the current folder.
 """
 import argparse, os, subprocess, sys, time
 import numpy as np, trimesh
-from to2cad.to import inputs, plates, size
+from to2cad.to import inputs, plates, size, target
 from to2cad.codegen import to as codegen3d
 from to2cad.to.tofit import Section
 
+MAX_RADII = 6                 # most global corner radii tried; the fewest that keep each profile within T are used
 REF = size.REF_CANTILEVER     # mm: the lengths below were set on the cantilever (bounding-box diagonal 128.06 mm)
 ap = argparse.ArgumentParser()
-inputs.add_args(ap, 4)
+inputs.add_args(ap)
 ap.add_argument('--pitch', type=float, default=None, help='voxel pitch (default: 0.5 x the diagonal / %g)' % REF)
 ap.add_argument('--plot', action='store_true')
 ap.add_argument('--fillet', type=float, default=None,
                 help='radius on re-entrant edges (default: 1.0 x the diagonal / %g)' % REF)
 ap.add_argument('--sw', action='store_true', help='SolidWorks script NAME_solidworks.py, checked on the API stand-in')
-ap.add_argument('--radii', type=int, default=None, help='global corner radii (0: radius per corner); default from --detail')
+ap.add_argument('--radii', type=int, default=None, help='most global corner radii (0: radius per corner); default: the fewest '
+                    'that keep each profile within the target')
 ap.add_argument('--fit-only', action='store_true')
 ap.add_argument('--mode', default='auto', choices=['auto', 'plates', 'hubweb', 'heightfield'],
                 help='plates, or hubs + web (auto: hubs + web when plates cover less than 70 %% of the TO), or '
@@ -35,9 +37,9 @@ s_ = size.factor(REF)
 a.pitch = a.pitch or 0.5 * s_
 a.fillet = 1.0 * s_ if a.fillet is None else a.fillet
 from to2cad.to import tofit
-D = tofit.set_detail(a.detail)
+D = tofit.set_target(I['T'])
 if a.radii is None:
-    a.radii = D['radii']
+    a.radii = MAX_RADII
 base = I['base']
 T['original'] = time.time() - t0
 
@@ -49,7 +51,7 @@ print('TO: kept the largest body (%d facets, %.0f mm^3)' % (len(to.faces), to.vo
 HW = None
 if a.mode == 'heightfield':
     from to2cad.to import heightfield
-    P = heightfield.plates(to, orig.bounds, a.detail)
+    P = heightfield.plates(to, orig.bounds)
 else:
     P = plates.detect(to, a.pitch, bounds=orig.bounds)
 if a.mode == 'hubweb' or (a.mode == 'auto' and sum(p['frac'] for p in P) < 0.7):
@@ -89,7 +91,7 @@ for p in P:
              ', %d separate island(s) of TO material ignored' % s['islands'] if s['islands'] else ''))
 if a.radii:
     from to2cad.to import radii
-    RQ = radii.quantize(P, a.radii, accept=D['accept'])
+    RQ = radii.quantize(P, a.radii, accept=I['T'])
 if not a.no_pattern and len(P) == 1:
     from to2cad.to import pattern
     if pattern.symmetrize(P[0]) > 1:
@@ -110,7 +112,7 @@ if a.sw:
     t = time.time()
     from to2cad.solidworks import swplates
     info = swplates.write(a.name + '_solidworks.py', base, a.name + '_solidworks', P, orig.bounds, a.fillet,
-                          digits=D['digits'], detail=a.detail, unit=I['unit'],
+                          digits=target.digits(I['T'], I['diag']), T=I['T'], unit=I['unit'],
                           per_cut=not any(p.get('island') is not None for p in P))   # separate regions: additive
     print('SolidWorks script: %s_solidworks.py (%d plate(s), %d re-entrant edge(s) to fillet)' % (a.name, len(P), info['concave']))
     ok, log = swplates.verify(a.name + '_solidworks.py', info['union'])
@@ -141,6 +143,8 @@ for p in P:
     if bad:
         print('  plate normal to %s: %d material strip(s) thinner than 1 mm' % ('xyz'[p['axis']], len(bad)))
 T['checks'] = time.time() - t
+target.write_report(a.name + '_report.txt', I, m, to, open(a.name + '_standin.log').read() if a.sw else None,
+                    extra=['corner radii: %s' % (RQ['levels'] if a.radii and 'RQ' in globals() else 'as fitted')])
 print('time: ' + ', '.join('%s %.1f s' % kv for kv in T.items()) + ', total %.1f s' % (time.time() - t0))
 
 if a.plot:

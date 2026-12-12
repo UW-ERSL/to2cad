@@ -18,24 +18,21 @@ FINE = dict(tol=0.15, Lmin=2.0, accept=0.35)
 MAX_SIDES = 0           # most sides of a void (0: no limit)
 CUT_MIN = 0.0           # % of the section area: smaller voids and notches of the TO are not cut
 
-# Detail level 1-5: 1 = fewest dimensions (larger model error), 5 = smallest model error.
-# tol: line fit tolerance (mm), Lmin: shortest side (mm), accept: largest profile error (mm),
-# cut_min: smallest void or notch cut, % of the section area (voids under 1 mm^2 are never cut), min_flat: shortest straight between two fillets (mm),
-# max_sides: most sides of a void (a notch: max_sides - 1 corners inside the part; 0 = no limit),
-# radii: number of global corner radii (0 = radius per corner), digits: significant digits of dimensions
-DETAIL = {
-    1: dict(tol=2.0, Lmin=6.0, accept=3.0, cut_min=3.0, max_sides=3, min_flat=3.0, radii=1, digits=2),
-    2: dict(tol=1.2, Lmin=5.0, accept=2.0, cut_min=1.5, max_sides=4, min_flat=2.0, radii=2, digits=2),
-    3: dict(tol=0.8, Lmin=4.5, accept=1.5, cut_min=0.5, max_sides=5, min_flat=1.5, radii=2, digits=2),
-    4: dict(tol=0.5, Lmin=4.0, accept=1.0, cut_min=0.0, max_sides=0, min_flat=1.0, radii=3, digits=3),
-    5: dict(tol=0.25, Lmin=2.5, accept=0.5, cut_min=0.0, max_sides=0, min_flat=0.5, radii=0, digits=3),
-}
+# Fit settings (the former detail level 4). tol: line fit tolerance (mm), Lmin: shortest side (mm), accept: largest
+# profile error (mm), cut_min: smallest void or notch cut, % of the section area (voids under 1 mm^2 are never cut),
+# min_flat: shortest straight between two fillets (mm), max_sides: most sides of a void (0 = no limit).
+# set_target(T) sets tol = target.PATH x T and accept = T (to2cad.to.target); the others are topology settings,
+# fixed (their effect on the error is measured, not controlled).
+FIT = dict(tol=0.5, Lmin=4.0, accept=1.0, cut_min=0.0, max_sides=0, min_flat=1.0)
 
 
-def set_detail(level):
-    """Fit settings of a detail level (1-5); returns the level's settings."""
+def set_target(T, from_T=True):
+    """Fit settings for the target tolerance T (mm); from_T False keeps tol and accept at FIT's values."""
     global CUT_MIN, MAX_SIDES
-    d = DETAIL[level]
+    from to2cad.to import target
+    d = dict(FIT)
+    if from_T:
+        d.update(tol=target.PATH * T, accept=T)
     COARSE.update(tol=d['tol'], Lmin=d['Lmin'], accept=d['accept'])
     FINE.update(tol=0.3 * d['tol'], Lmin=0.5 * d['Lmin'], accept=0.35 * d['accept'])
     CUT_MIN = d['cut_min']
@@ -61,8 +58,8 @@ def _line_x(p, q, r, t):
 CUT_WEIGHT = 4.0
 HOLE_WALL = 2.0         # mm: TO material this close to an original hole is kept by simplified cuts
 # lengths (mm) as set on the cantilever (bounding-box diagonal 128.06 mm), scaled to the part (size.set_size); SC is
-# that factor for the lengths written inline (areas: SC ** 2). COARSE and FINE come from DETAIL in set_detail.
-size.register(globals(), size.REF_CANTILEVER, ('HOLE_WALL',), {'DETAIL': ('tol', 'Lmin', 'accept', 'min_flat')})
+# that factor for the lengths written inline (areas: SC ** 2). COARSE and FINE come from FIT in set_target.
+size.register(globals(), size.REF_CANTILEVER, ('HOLE_WALL',), {'FIT': ('tol', 'Lmin', 'accept', 'min_flat')})
 
 
 def reduce_sides(V, n, ref, closed=True, cap=np.inf, keep=None):
@@ -222,7 +219,7 @@ class Section:
             a = k
             while k < n and ins[k]: k += 1
             if inside_depth(self.Oout, Q[a:k]).max() < max(0.3 * SC, 2 * COARSE['tol']): continue   # shallower dips are surface noise
-            if CUT_MIN:                          # small notch, below the detail level: not cut
+            if CUT_MIN:                          # small notch, below CUT_MIN: not cut
                 gone = self.Oout.difference(Polygon(Q).buffer(0))
                 mid = Point(Q[(a + k) // 2]).buffer(0.5 * SC)
                 if sum(g.area for g in getattr(gone, 'geoms', [gone]) if g.intersects(mid)) < 0.01 * CUT_MIN * self.Oout.area:

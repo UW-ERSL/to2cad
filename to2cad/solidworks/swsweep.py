@@ -18,7 +18,7 @@ In SolidWorks (calls checked with sw_probe_sweep.py, SolidWorks 2025):
 Sketch points on the new planes come from each sketch's ModelToSketchTransform (read in the probe: rotation
 R applied as p R, then the translation), so no plane orientation is assumed.
 
-python -m to2cad.solidworks.swsweep CASE|DESIGN.stl [--envelope ENV.stl] [--name NAME] [--detail 1-5] [--sw-units mm|in|m]
+python -m to2cad.solidworks.swsweep CASE|DESIGN.stl [--envelope ENV.stl] [--name NAME] [--tol 1] [--sw-units mm|in|m]
        [--plot] [--no-verify]   (inputs: to2cad.to.inputs; hubs from the envelope's holes)
 """
 import argparse, math, os, sys
@@ -49,10 +49,7 @@ NODE_CAP = 2.5   # a node's radius at most this x the widest member end there
 # mm as set on the CrankArm (bounding-box diagonal 162.4 mm), scaled to the part by size.set_size; SC: that factor
 from to2cad.to import size
 size.register(globals(), size.REF_CRANKARM, ('TRIM',))
-# detail level: classes of section widths and depths (0: every member end its own), significant digits
-DETAIL = {1: dict(widths=1, depths=1, digits=2), 2: dict(widths=2, depths=1, digits=2),
-          3: dict(widths=2, depths=2, digits=2), 4: dict(widths=3, depths=3, digits=3),
-          5: dict(widths=0, depths=0, digits=3)}
+# section widths and depths in the fewest classes within the target tolerance T; digits from T (members.members)
 
 
 def _ellipse_axes(w, d):
@@ -114,12 +111,11 @@ def node_sizes(R, hw, to, pix=None):
     return out
 
 
-def fit(original, to, detail):
+def fit(original, to, T):
     hw = hubweb.detect(original, to)
     if hw is None:
         raise ValueError('no hubs: the original has no hole that the TO surrounds')
-    R = members.members(hw['shadow'], hw['hubs'], to, hw['axis'], detail)
-    R['detail'] = detail
+    R = members.members(hw['shadow'], hw['hubs'], to, hw['axis'], T)
     R['node_to'] = node_sizes(R, hw, to)
     lo_h, hi_h = min(h['lo'] for h in hw['hubs']), max(h['hi'] for h in hw['hubs'])
     R['c_max'] = min(R['mid'] - lo_h, hi_h - R['mid']) - 0.1 * SC
@@ -148,17 +144,22 @@ def fit(original, to, detail):
             m['d0'] = m['d1'] = 0.5 * (m['d0'] + m['d1'])
             if (m['w0'] - m['d0']) * (m['w1'] - m['d1']) < 0:
                 m['w0'] = m['w1'] = 0.5 * (m['w0'] + m['w1'])
-    # section sizes in classes (the detail level sets how many; 0: every end its own): end widths and end depths
+    # section sizes in the fewest classes within the target: end widths and end depths
     # of all members, length-weighted; half-axes rounded to the level's digits, so that the linked global
     # variables (one per class) keep the values exactly
-    D = DETAIL[detail]
+    from to2cad.to import target
+    D = dict(digits=R['digits'])
     L = np.array([m_.get('length', 1.0) for m_ in R['members']])
-    for key, k in (('w', D['widths']), ('d', D['depths'])):
-        x = np.array([m_[key + e] for m_ in R['members'] for e in '01'])
-        x = swbars.classes(x, np.repeat(L, 2), k)
+    R['classes'] = []
+    for key in ('w', 'd'):                # a face moves by half a change of size: twice T's share on the full size
+        x0 = np.array([m_[key + e] for m_ in R['members'] for e in '01'])
+        n_, x = target.fewest_classes(x0, 2 * (target.CLASS + target.ROUND) * T,
+                                      lambda k: [2 * swbars._sig(v / 2, D['digits'])
+                                                 for v in swbars.classes(x0, np.repeat(L, 2), k)])
+        R['classes'].append(n_)
         for i_, m_ in enumerate(R['members']):
             for e, v in zip('01', x[2 * i_: 2 * i_ + 2]):
-                m_[key + e] = 2 * swbars._sig(v / 2, D['digits'])
+                m_[key + e] = float(v)
     for m in R['members']:
         for end, j in ((0, m['i']), (1, m['j'])):            # the hub caps again (classes may exceed them)
             if j in R['hub_of'] and not (m['i'] in R['hub_of'] and m['j'] in R['hub_of']):
@@ -331,7 +332,7 @@ def joints_of(R):
     for m in R['members']:
         for j, w, d in ((m['i'], m['w0'], m['d0']), (m['j'], m['w1'], m['d1'])):
             r, dd = ends.get(j, (0, 0)); ends[j] = (max(r, w / 2), max(dd, d / 2))
-    dg = DETAIL[R.get('detail', 3)]['digits']
+    dg = R['digits']
     out = []
     for j, (r, c) in sorted(ends.items()):
         if j in R['hub_of']:
@@ -423,7 +424,7 @@ def steps(R):
     for n, (j, r, c) in enumerate(joints_of(R), 1):
         # a node that OCC cannot fuse (near-tangent contact with a member: classes make sizes equal) is made
         # slightly larger
-        dg = DETAIL[R.get('detail', 3)]['digits']
+        dg = R['digits']
         for f in (1.0, 1.03, 1.06, 1.1):
             if f != 1.0:
                 r_, c_ = swbars._sig(f * r, dg), swbars._sig(f * c, dg)
@@ -439,7 +440,7 @@ def steps(R):
     return out, union
 
 
-def write(path, name, R, detail=None, nd=6, unit='mm'):
+def write(path, name, R, nd=6, unit='mm'):
     S, union = steps(R)
     z = R['mid']
     R0, back = swgen.BUILD_FRAME[2]
@@ -456,10 +457,10 @@ def write(path, name, R, detail=None, nd=6, unit='mm'):
          'After every feature the volume and centre of mass are checked against to2cad\'s values.', '',
          'Needs: Windows, SolidWorks, Python with pywin32 (pip install pywin32).',
          'Run:   python %s.py [C:\\\\path\\\\part.SLDPRT]' % name, '"""', '',
-         'R_FILLET = 0.0', 'ROUND_DIGITS = %d                # significant digits of the dimensions, set at the end (0: as fitted)' % DETAIL[detail or 3]['digits'],
+         'R_FILLET = 0.0', 'ROUND_DIGITS = %d                # significant digits of the dimensions, set at the end (0: as fitted)' % R['digits'],
          'DEFER_ROUNDING = True',          # DIM_DECIMALS: by the unit shown (swgen)
          'DIMENSION = True                # relations and dimensions in the member sketches (False: geometry only)',
-         '# detail level %s (1: fewest dimensions ... 5: smallest model error)' % detail, '',
+         '# target tolerance T = %.4g mm (to2cad.to.target)' % R['T'], '',
          'AXIS_I, AXIS_J = 0, 1', 'PLANE_NAME = "Front Plane"', 'PLANE_INDEX = 0',
          'ROT = %s' % [list(map(float, r)) for r in R0], 'ROT_BACK = %s' % (tuple(back),),
          'FINAL_CENTROID = %s' % t3(S[-1]['com']), 'SIZE = %s' % swgen._f(size, 3),
@@ -1064,14 +1065,14 @@ if __name__ == '__main__':
     import time
     ap = argparse.ArgumentParser()
     from to2cad.to import inputs
-    inputs.add_args(ap, 3)
+    inputs.add_args(ap)
     ap.add_argument('--plot', action='store_true'); ap.add_argument('--no-verify', action='store_true')
     a = ap.parse_args()
     t0 = time.time()
     I, a.name = inputs.from_args(a)
     to = I['to']
-    R = fit(I['original'], to, a.detail)
-    info = write(a.name + '_solidworks.py', a.name + '_solidworks', R, a.detail, unit=I['unit'])
+    R = fit(I['original'], to, I['T'])
+    info = write(a.name + '_solidworks.py', a.name + '_solidworks', R, unit=I['unit'])
     s = info['union']
     cq.exporters.export(cq.Workplane().add(s), a.name + '.step')
     cq.exporters.export(cq.Workplane().add(s), a.name + '.stl', tolerance=0.02, angularTolerance=0.2)
@@ -1084,8 +1085,12 @@ if __name__ == '__main__':
     from to2cad.to import validate
     print('voxel overlap: %.0f %% of the TO in the model, %.0f %% of the model in the TO' % validate.overlap(to, m))
     print('SolidWorks script: %s_solidworks.py (%d steps)' % (a.name, info['steps']))
+    log = None
     if not a.no_verify:
         ok, log = verify(a.name + '_solidworks.py', s)
         open(a.name + '_standin.log', 'w').write(log)
         print('API stand-in: %s; %s' % ('ok' if ok else 'FAILED', log.strip().splitlines()[-1]))
+    from to2cad.to import target
+    target.write_report(a.name + '_report.txt', I, m, to, log,
+                        extra=['section width classes %d, depth classes %d' % tuple(R['classes'])])
     print('time %.0f s' % (time.time() - t0))

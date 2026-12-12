@@ -48,7 +48,7 @@ def _apply(entry):
         g[n] = _scale(base[n], s)
     for n, keys in tables.items():
         t = copy.deepcopy(base[n])
-        for lvl in t.values():
+        for lvl in ([t] if not any(isinstance(v, dict) for v in t.values()) else t.values()):   # a table or one dict
             for k in keys:
                 if k in lvl and lvl[k] is not None:
                     lvl[k] = lvl[k] * s

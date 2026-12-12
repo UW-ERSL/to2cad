@@ -26,7 +26,7 @@ from to2cad.to import size
 SC = 1.0          # voxel pitch 1 mm on the cantilever (diagonal 128.06 mm) x SC, the part's scale
 size.register(globals(), size.REF_CANTILEVER)
 
-N_LEVELS = {1: 2, 2: 3, 3: 3, 4: 4, 5: 5}   # plates per detail level
+N_LEVELS = 4          # plates (the former detail level 4; a topology setting, not set from the target)
 SAMPLES = 40                               # heights sampled between the mid-plane and the face
 MIN_AREA = 0.01                            # a layer whose section is below this x the footprint is dropped
 
@@ -89,8 +89,8 @@ def levels(to, bounds, K, axis=None):
     return a, mid, H, out
 
 
-def plates(to, bounds, detail, axis=None, log=print):
-    a, mid, H, L = levels(to, bounds, N_LEVELS[detail], axis)
+def plates(to, bounds, axis=None, log=print):
+    a, mid, H, L = levels(to, bounds, N_LEVELS, axis)
     log('height field along %s: mid-plane %.2f, half-depth %.2f mm; %d nested plate(s)' % ('xyz'[a], mid, H, len(L)))
     foot = _plates.section(to, a, mid).area
     P = []

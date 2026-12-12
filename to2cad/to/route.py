@@ -99,9 +99,9 @@ def route_case(case):
         ok, C = truss_test(case, rep)
         out['truss_test'] = [dict(check=n, ok=bool(o), text=t) for n, o, t in C]
         if ok:
-            out.update(route='truss', command='python -m to2cad.solidworks.swtruss %s --detail 4' % args)
+            out.update(route='truss', command='python -m to2cad.solidworks.swtruss %s' % args)
         elif any(k in cls.replace('(', ' ').replace('+', ' ').split() for k in ('4', '5')):
-            out.update(route='frame', command='python -m to2cad.solidworks.swframe %s --detail 3' % args,
+            out.update(route='frame', command='python -m to2cad.solidworks.swframe %s' % args,
                        note='candidate: rods in the part class; hubs from the envelope\'s holes (none: members end on '
                             'the domain\'s boundary); not tested for applicability')
         else:

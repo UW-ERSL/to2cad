@@ -176,7 +176,7 @@ def concave_edges(solid, d=0.05):
     return out
 
 
-def write(path, base_script, name, plates, box, r_fillet=1.0, nd=6, digits=3, detail=None, per_cut=True, unit='mm'):
+def write(path, base_script, name, plates, box, r_fillet=1.0, nd=6, digits=3, T=None, per_cut=True, unit='mm'):
     ns = _namespace(base_script)
     t3 = lambda q: '(%.5f, %.5f, %.5f)' % tuple(float(x) for x in q)
     solids = [ns['plate'](p['axis'], p['lo'], p['hi'], p['cuts'], box, p.get('ring')) for p in plates]
@@ -282,7 +282,7 @@ def write(path, base_script, name, plates, box, r_fillet=1.0, nd=6, digits=3, de
          'R_FILLET = %.2f                # mm, fillet radius on re-entrant edges (0: none)' % r_fillet,
          'ROUND_DIGITS = %d                # significant digits of the dimensions, set after the checks (0: as fitted)' % digits,
          'DEFER_ROUNDING = True           # rounding after the junction fillets',
-         '# detail level %s (1: fewest dimensions ... 5: smallest model error)' % detail, '',
+         '# target tolerance T = %s mm (to2cad.to.target)' % ('%.4g' % T if T else '-'), '',
          'AXIS_I, AXIS_J = %d, %d           # model axes of the sketch coordinates (a, b) of the first plate' % (i0, j0),
          'PLANE_NAME = "Front Plane"', 'PLANE_INDEX = 0',
          'ROT = %s' % [list(map(float, r)) for r in R0],

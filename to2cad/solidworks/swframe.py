@@ -29,7 +29,7 @@ After every feature the volume and centre of mass are checked against to2cad's C
 API calls beyond swsweep's (3D sketch, point-to-plane dimensions, plane parallel to a plane through a point, loft
 without a centerline) are probed by sw_probe_frame.py; each has a fall-back in the script.
 
-python -m to2cad.solidworks.swframe CASE|DESIGN.stl [--envelope ENV.stl] [--name NAME] [--detail 1-5] [--sw-units mm|in|m]
+python -m to2cad.solidworks.swframe CASE|DESIGN.stl [--envelope ENV.stl] [--name NAME] [--tol 1] [--sw-units mm|in|m]
        [--plot] [--no-verify]
 Inputs (to2cad.to.inputs): the STL files only; the original is the envelope (its holes are the hubs) or the TO's
 bounding box.
@@ -40,16 +40,16 @@ import cadquery as cq
 import trimesh
 
 from to2cad.solidworks import swgen
-from to2cad.to import frame3d, inputs
+from to2cad.to import frame3d, inputs, target
 from to2cad.solidworks import swplates
 from to2cad.solidworks import swsweep
 
 
-def write(path, name, R, detail, unit='mm'):
+def write(path, name, R, unit='mm'):
     S, union = frame3d.steps(R)
     size = union.BoundingBox().DiagonalLength
     t3 = lambda q: '(%.6f, %.6f, %.6f)' % tuple(float(x) for x in q)
-    dg = frame3d.DETAIL[detail]['digits']
+    dg = target.digits(R['T'], size)          # values are already on the grid and in classes: removes float noise only
     J = R['joints']
     if R.get('junction') == 'bars':
         what = ['The part is built as %d hub(s), a 3D skeleton sketch of %d joints, %d bar(s) (Lofts of circle sections'
@@ -76,7 +76,7 @@ def write(path, name, R, detail, unit='mm'):
          'DIMENSION = True                # relations and dimensions (False: geometry only)',
          'JOINT_DIMS = False              # joints dimensioned (x, y to planes; z by ZLevel planes); False: the joints are',
          '                                # 3D sketch points edited by their X, Y, Z parameters',
-         '# detail level %d (1: fewest dimensions ... 5: smallest model error)' % detail, '',
+         '# target tolerance T = %.4g mm (to2cad.to.target)' % R['T'], '',
          'AXIS_I, AXIS_J = 0, 1', 'PLANE_NAME = "Front Plane"', 'PLANE_INDEX = 0',
          'ROT = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]', 'ROT_BACK = (0.0, 0.0, 0.0)',
          'FINAL_CENTROID = %s' % t3(S[-1]['com']), 'SIZE = %s' % swgen._f(size, 3),
@@ -1120,14 +1120,14 @@ def plot(R, to, path):
 if __name__ == '__main__':
     import time
     ap = argparse.ArgumentParser()
-    inputs.add_args(ap, 3)
+    inputs.add_args(ap)
     ap.add_argument('--plot', action='store_true'); ap.add_argument('--no-verify', action='store_true')
     a = ap.parse_args()
     t0 = time.time()
     I, a.name = inputs.from_args(a)
     to = I['to']
-    R = frame3d.fit(I['original'], to, a.detail)
-    info = write(a.name + '_solidworks.py', a.name + '_solidworks', R, a.detail, I['unit'])
+    R = frame3d.fit(I['original'], to, I['T'])
+    info = write(a.name + '_solidworks.py', a.name + '_solidworks', R, I['unit'])
     s = info['union']
     cq.exporters.export(cq.Workplane().add(s), a.name + '.step')
     ref = s
@@ -1150,10 +1150,12 @@ if __name__ == '__main__':
     print('SolidWorks script: %s_solidworks.py (%d steps)' % (a.name, info['steps']))
     if a.plot:
         plot(R, to, a.name + '_frame.png')
+    log = None
     if not a.no_verify:
         # bars: a check after every feature, so a bar whose OCC fuse fails on the stand-in is redone at once
         ok, log = swsweep.verify(a.name + '_solidworks.py', ref, timeout=3600,
                                  subs=[(r'^CHECK_EVERY = \d+', 'CHECK_EVERY = 1')] if 'mesh' in R else ())
         open(a.name + '_standin.log', 'w').write(log)
         print('API stand-in: %s; %s' % ('ok' if ok else 'FAILED', log.strip().splitlines()[-1]))
+    target.write_report(a.name + '_report.txt', I, m, to, log)
     print('time %.0f s' % (time.time() - t0))

@@ -2,7 +2,7 @@
 w x d normal to the path, w and d linear from start to end), a vertical cylinder at each joint that is not
 on a hub, the original's holes cut last.
 
-python -m to2cad.to.sweepref CASE|DESIGN.stl [--envelope ENV.stl] [--name NAME] [--detail 1-5] [--sw-units mm|in|m]
+python -m to2cad.to.sweepref CASE|DESIGN.stl [--envelope ENV.stl] [--name NAME] [--tol 1] [--sw-units mm|in|m]
 """
 import argparse, math, sys
 import numpy as np
@@ -127,12 +127,12 @@ def compare(to, m, pitch=1.0):
 if __name__ == '__main__':
     from to2cad.to import inputs
     ap = argparse.ArgumentParser()
-    inputs.add_args(ap, 3)
+    inputs.add_args(ap)
     a = ap.parse_args()
     I, a.name = inputs.from_args(a)
     to = I['to']
     hw = hubweb.detect(I['original'], to)
-    R = members.members(hw['shadow'], hw['hubs'], to, hw['axis'], a.detail)
+    R = members.members(hw['shadow'], hw['hubs'], to, hw['axis'], I['T'])
     s = build(R, hw['hubs'])
     cq.exporters.export(cq.Workplane().add(s), a.name + '.stl', tolerance=0.02, angularTolerance=0.2)
     cq.exporters.export(cq.Workplane().add(s), a.name + '.step')

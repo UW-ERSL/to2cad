@@ -19,7 +19,8 @@
 
 The element grid fills the domain's box exactly (per-axis sizes near e). The element size is set from the part's
 thinnest member: e = t_min / per_t (per_t elements across it; a TO
-filter does not leave members thinner than about two elements). t_min: see thinnest().
+filter does not leave members thinner than about two elements), or with n_across from the domain: e = the longest side
+of the domain's box / n_across (to2cad.to.target estimates e with n_across = 100). t_min: see thinnest().
 
   to_like(dom_tris, part_tris, per_t=3, sigma=0.8, iso=0.5, taubin=10, noise=0.1, n_debris=0, debris=1e-3, seed=0)
   -> triangles (n, 3, 3) in the part's coordinates, and info (element size, t_min, faces, iso used, target volume).
@@ -46,14 +47,15 @@ def thinnest(dom, part, res=250):
 
 
 def to_like(dom, part, per_t=3.0, sigma=0.8, iso=0.5, taubin=10, noise=0.1, n_debris=0, debris=1e-3, seed=0,
-            t_min=None, mirror_noise=True):
+            t_min=None, mirror_noise=True, n_across=None):
     import trimesh
     from skimage.measure import marching_cubes
     rng = np.random.default_rng(seed)
     t_min = t_min or thinnest(dom, part)
-    e0 = t_min / per_t
-    # the element grid fills the domain's box exactly (a TO mesh fills its domain): per-axis element size
     dlo, dhi = dom.reshape(-1, 3).min(0), dom.reshape(-1, 3).max(0)
+    # element size: n_across elements across the domain box's longest side, else per_t across the thinnest member
+    e0 = float(np.max(dhi - dlo)) / n_across if n_across else t_min / per_t
+    # the element grid fills the domain's box exactly (a TO mesh fills its domain): per-axis element size
     ne = np.maximum(np.round((dhi - dlo) / e0).astype(int), 1)
     ev = (dhi - dlo) / ne
     P = 3                                                       # pad elements outside the domain's box

@@ -7,11 +7,11 @@ fitted in its own plane by _planar; fit() finds the layers (see its comments). M
      section area A(h) (heightfield.levels, K = 2). The truss is the TO with |h| >= b, the web the TO with |h| < b.
   2. Truss graph: projection of the truss half (h >= 0) onto the face, skeleton (2D), graph of pixel paths,
      spurs pruned (not those ending on the outline: supports), each path cut into straight members (Douglas-
-     Peucker, tolerance by detail), close joints merged in clusters; end joints within reach of the outline put
+     Peucker, tolerance DP_TOL), close joints merged in clusters; end joints within reach of the outline put
      on it. Member lines fitted to their skeleton pixels; joints at the least-squares intersection of their
      members' lines, in the directions the lines determine (supports where their member's line meets the outline).
   3. Member widths: twice the median distance-transform value on the member's skeleton pixels away from its
-     joints (the in-plane width of the TO member), in width classes (by detail). Member depth: one global value t,
+     joints (the in-plane width of the TO member), in the fewest width classes within the target. Member depth: one global value t,
      the truss volume of one face over the section's area (flat bars of equal volume; swtruss.py sets it from
      the section it builds).
   4. Chords: members along which the TO reaches the outline (CHORD_SHARE of the length); a chord is a strip
@@ -23,7 +23,7 @@ fitted in its own plane by _planar; fit() finds the layers (see its comments). M
      the outline, each a strip flush with the outline (depth: mean section area over length), between the two
      truss faces.
 
-fit(to, original, detail) -> the truss (joints, members with widths and chord edges, depth, webs); the models are
+fit(to, original, T) -> the truss (joints, members with widths and chord edges, depth, webs); the models are
 built from it by swtruss.py (member-driven CadQuery and SolidWorks scripts).
 """
 import numpy as np
@@ -35,8 +35,7 @@ from to2cad.to import heightfield as hf
 from to2cad.to import plates as _plates
 
 PITCH = 0.25                                    # mm, projection pixels
-DP_TOL = {1: 3.0, 2: 2.0, 3: 1.5, 4: 1.0, 5: 0.6}  # mm, straight members
-WIDTH_CLASSES = {1: 1, 2: 2, 3: 2, 4: 3, 5: 0}   # 0: one width per member
+DP_TOL = 1.0          # mm, straight members (Douglas-Peucker on the skeleton: not set from the target, see frame3d.PATH_R)
 SPUR = 3.0                                      # spurs shorter than SPUR x the local half-width are pruned
 MERGE = 2.5                                     # joints closer than MERGE x the widest member half-width are merged
 CHORD_GAP = 1.0                                 # mm: the TO reaches the outline where outline distance <= half-width + this
@@ -172,7 +171,7 @@ def _break(A):
     return e, float(np.mean(A[:e])), float(np.mean(A[e:]))
 
 
-def fit(to, original, detail=4, log=print):
+def fit(to, original, T, log=print):
     """Structures of a truss-like TO with a mirror plane: the planar trusses on the two mirror faces (pair), the
     face layers on other faces (each a planar truss in its own plane), and the webs between the mirror faces.
     Returns dict(axis, mid, H, structures=[...], webs, ...)."""
@@ -227,7 +226,7 @@ def fit(to, original, detail=4, log=print):
         Gl = np.moveaxis(F & L & (dep < ly['depth']).reshape([-1 if i == a else 1 for i in range(3)]),
                          (uu, vv, a), (0, 1, 2))
         Ol = _outline(original, a, ly['face'] + (0.5 if ly['side'] == 0 else -0.5) * ly['depth'])
-        Sl = _planar(Gl.any(2), o[[uu, vv]], Ol, detail, log, 'layer %s = %.2f' % ('xyz'[a], ly['face']))
+        Sl = _planar(Gl.any(2), o[[uu, vv]], Ol, T, log, 'layer %s = %.2f' % ('xyz'[a], ly['face']))
         vl = Gl.sum() * vs
         Sl.update(axis=a, frame=(uu, vv), name='layer', v=vl, t=vl / Sl['poly'].area,
                   faces=[(ly['face'], 1 if ly['side'] == 0 else -1)], O=Ol, layer=ly)
@@ -243,7 +242,7 @@ def fit(to, original, detail=4, log=print):
     v_web = G[:, :, np.abs(h) < b].sum() * vs
     log('truss: mirror axis %s, mid-plane %.2f, web |h| < %.2f mm, truss volume %.0f mm^3 per face, web %.0f mm^3'
         % ('xyz'[k], mid, b, v_truss, v_web))
-    S = _planar(proj, o2, O, detail, log, 'faces')
+    S = _planar(proj, o2, O, T, log, 'faces')
     S.update(axis=k, frame=(u, v), name='faces', v=v_truss, t=v_truss / S['poly'].area,
              faces=[(mid - H, 1), (mid + H, -1)], O=O)
     structures = [S] + lstructs
@@ -252,7 +251,7 @@ def fit(to, original, detail=4, log=print):
                 J=S['J'], members=S['members'], t=S['t'], O=O, poly=S['poly'], v_truss=v_truss, on_edge=S['on_edge'])
 
 
-def _planar(proj, o2, O, detail, log, label):
+def _planar(proj, o2, O, T, log, label):
     """Planar truss from the projection proj (pixels, origin o2) inside the outline O (a polygon in the same
     plane): joints, members (with chords and run-on), on_edge, the idealized section poly."""
     o = np.r_[o2, 0.0]
@@ -283,7 +282,7 @@ def _planar(proj, o2, O, detail, log, label):
     J = {n: X(nodes[n]) for n in nodes}
     members = []
     for a, c, path in edges:
-        P = X(np.array(path)); idx = _dp(P, DP_TOL[detail])
+        P = X(np.array(path)); idx = _dp(P, DP_TOL)
         idx = _width_steps(path, idx, DT)
         ids = [a] + ['%d_%d_%d' % (a, c, i) for i in idx[1:-1]] + [c]
         for q, i in zip(ids[1:-1], idx[1:-1]):
@@ -354,7 +353,10 @@ def _planar(proj, o2, O, detail, log, label):
         w = float(np.average([members[i][2] for i in g], weights=ln))
         for i in g:
             members[i][2] = w; members[i][3] = members[r][3]
-    W = _classes([m[2] for m in members], WIDTH_CLASSES[detail])
+    from to2cad.to import target              # the fewest width classes that move no width by more than the budget
+    nw, W = target.fewest_classes([m[2] for m in members], (target.CLASS + target.ROUND) * T,
+                                  lambda k: _classes([m[2] for m in members], k))
+    log('%s: %d width class(es) within %.3g mm' % (label, nw, (target.CLASS + target.ROUND) * T))
     for m, w in zip(members, W):
         m[2] = float(w)
     for m in members:                         # a chord's line: its centre line, half its width from the outline

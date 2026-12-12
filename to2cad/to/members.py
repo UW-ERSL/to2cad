@@ -1,6 +1,6 @@
 """Members of a truss-like TO web: curved centre lines between joints, with a section that varies along them.
 
-members(shadow, hubs, to, axis, detail) works in the plane normal to axis:
+members(shadow, hubs, to, axis, T) works in the plane normal to axis:
   1. medial axis of the web region (skeleton.py's raster, pruning and graph);
   2. joints = branch points (pixel clusters within MERGE merged) and the points where chains meet a hub
      ring; a member = one pixel chain between two joints, not split at bends;
@@ -21,13 +21,11 @@ from skimage.morphology import skeletonize
 
 from to2cad.to import skeleton as S
 
-TOL = {1: 2.0, 2: 1.5, 3: 1.0, 4: 0.7, 5: 0.5}      # path tolerance (mm) by detail level
+TOL = 1.0             # path tolerance (mm; the former detail level 3): not set from the target (skeleton; frame3d.PATH_R)
 MERGE = 3.0           # branch pixels within this form one joint (mm)
 HUB_REACH = 3.0       # a chain end within this of a hub's ring + margin ends on the ring (mm)
 MIN_MEMBER = 2.0      # chains shorter than this between two joints are dropped (mm)
 SHORT_MEMBER = 5.0    # a member shorter than this merges its two joints (mm)
-RADII = {1: 1, 2: 1, 3: 2, 4: 3, 5: 0}      # bend radius classes by detail level (0: every bend its own)
-DIGITS = {1: 2, 2: 2, 3: 2, 4: 3, 5: 3}     # significant digits of the class radii
 HUB_BAND = 4.0        # a hub member whose chain lies mostly within this of the hub's face goes straight to it (mm)
 # mm as set on the CrankArm (bounding-box diagonal 162.4 mm), scaled to the part by size.set_size; SC: that factor
 # (S is the skeleton module here, so the factor is SC as in every module)
@@ -174,8 +172,9 @@ def S_circle(p, q, r):
     return ux, uy
 
 
-def members(shadow, hubs, to=None, axis=2, detail=3, pix=S.PIX):
-    tol = TOL[detail]
+def members(shadow, hubs, to=None, axis=2, T=1.0, pix=S.PIX):
+    from to2cad.to import target
+    tol = TOL
     sk, xy, edt, (x0, y0), region = _medial(shadow, hubs, pix)
     nodes, chains, deg = S._graph(sk)
     # joints: branch-pixel clusters (degree >= 3) merged within MERGE; free ends are joints too
@@ -193,10 +192,11 @@ def members(shadow, hubs, to=None, axis=2, detail=3, pix=S.PIX):
     for p, k in owner.items():
         acc.setdefault(k, []).append(xy(p))
     J = [np.mean(acc[k], axis=0) for k in range(len(J))]
-    # joints at the level's digits (the SolidWorks script links each joint coordinate to one global variable at
+    # joints at the digits from the target (the SolidWorks script links each joint coordinate to one global variable at
     # its exact value; rounding it there would move the geometry)
     from to2cad.solidworks import swbars
-    J = [np.array([swbars._sig(float(v), DIGITS[detail]) for v in c]) for c in J]
+    dg = target.digits(T, max(float(np.max(np.abs(c))) for c in J))
+    J = [np.array([swbars._sig(float(v), dg) for v in c]) for c in J]
     # ends near a hub go onto its ring
     hub_of = {}
     for k, c in enumerate(J):
@@ -329,17 +329,18 @@ def members(shadow, hubs, to=None, axis=2, detail=3, pix=S.PIX):
             m['d0'] = m['d1'] = float(np.mean(dz)) if dz else 1.0 * SC
             m['centre'] = float(np.mean(cz)) if cz else 0.0
     # paths again, with arcs no tighter than the section's half-width (and 0.2 mm)
-    # bend radii in classes (RADII by level; 0: each its own), rounded to the level's digits: equal radii are
+    # bend radii in the fewest classes within the target, rounded to the digits from T: equal radii are
     # linked to one global variable in SolidWorks
     for m in M:
         m['path'] = _fillet_path(m['V'], m['chain'], tol, 0.5 * max(m['w0'], m['w1']) + 0.2 * SC, m['aim'])
     rs = [(_arc_r(e), m) for m in M for e in m['path'] if e[0] == 'arc']
     rset = None
-    if RADII[detail] and rs:
+    if rs:                                   # the fewest classes that move no bend radius by more than the budget
         from to2cad.solidworks import swbars
         x = np.array([r for r, _ in rs])
-        cl = swbars.classes(x, np.ones(len(x)), RADII[detail])
-        rset = sorted({swbars._sig(v, DIGITS[detail]) for v in cl})
+        _, cl = target.fewest_classes(x, (target.CLASS + target.ROUND) * T,
+                                      lambda k: [swbars._sig(v, dg) for v in swbars.classes(x, np.ones(len(x)), k)])
+        rset = sorted(set(cl))
     for m in M:
         m['path'] = _fillet_path(m['V'], m['chain'], tol, 0.5 * max(m['w0'], m['w1']) + 0.2 * SC, m['aim'], rset)
         m['length'] = float(path_points(m['path'])[1][-1])
@@ -348,5 +349,5 @@ def members(shadow, hubs, to=None, axis=2, detail=3, pix=S.PIX):
     for m in M:
         for key in ('chain', 'ij', 'pts', 's', 'V', 'wrap', 'aim'):
             m.pop(key)
-    return dict(joints=[tuple(map(float, c)) for c in J], hub_of=hub_of, members=M, mid=mid,
+    return dict(joints=[tuple(map(float, c)) for c in J], hub_of=hub_of, members=M, mid=mid, digits=dg, T=T,
                 used=used, region=region)

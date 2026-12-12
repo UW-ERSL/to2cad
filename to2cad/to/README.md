@@ -9,7 +9,7 @@ without float noise), any other envelope its exact model (`to2cad.cli`, once, in
 an envelope the TO's bounding box grown by 0.005 x its diagonal. The holes of an exact envelope are the hubs of the
 frame and hub routes; a box has none, and members then end on its faces. Every route takes the same options:
 
-    python -m to2cad.<route module> CASE|DESIGN.stl [--envelope ENV.stl] [--name NAME] [--detail 1-5] [--sw-units mm|in|m]
+    python -m to2cad.<route module> CASE|DESIGN.stl [--envelope ENV.stl] [--name NAME] [--tol 1] [--sw-units mm|in|m]
 
 **Sizes:** every length a decision uses is a fraction of the bounding-box diagonal. The constants stay written in
 the mm of the part they were set on (`size.REF_CANTILEVER` 128.06 mm: plates, height fields, planar trusses;
@@ -22,6 +22,33 @@ radii, joint coordinates) scale by the power of ten nearest to L / REF, so round
 unit, so STEP files and CadQuery scripts are in mm, and the SolidWorks script shows that unit (`DOC_UNITS` and `MM`
 at its top, `swgen.with_units`; decimals: mm 2, in 3, m 5; dimensions rounded in the unit shown). The exact
 pipeline uses the same rule for its SolidWorks scripts (see the main README).
+
+**Target tolerance (`target.py`):** the detail levels 1-5 are gone. The TO's element size is estimated as
+e_est = the longest side of the bounding box / 100 (a TO mesh of about 100 elements across its longest side), and
+the target is T = `--tol` x e_est (default 1). T sets only what bounds the error by construction: the fewest
+classes of radii, widths and depths that move no value by more than (CLASS + ROUND) x T, the rounding (significant
+digits and the joint grid), and in the plate route the line fit tolerance (PATH x T) and the largest profile error
+(T). Settings that fit a skeleton (frame, truss, bars, swept members) and topology settings (spur length, smallest
+void, most sides per void, height-field plates) stay fixed at the former default level: near a junction the
+skeleton leaves the members' axes by about a radius, so a skeleton tolerance below that adds false joints and raises
+the error (rod frame, T = 1 mm: tolerance 1.24 mm gave p95 5.5 mm and 21 joints; 3 mm gave 0.88 mm and the 9 true
+joints). Nothing is retried: every route writes NAME_report.txt with e_est, T, the two-way surface distance to the TO
+mesh (p95 and max), the volume error and the independent parameters of the SolidWorks script, and the user decides.
+
+Results at --tol 1 (2026-12-12; p95 / max distance to the TO mesh, independent parameters):
+
+| case | route | T (mm) | p95 | max | volume | parameters |
+|---|---|---|---|---|---|---|
+| cantilever 1 | plates | 1.2 | 0.47 (met) | 1.53 | -1.9 % | 53 |
+| cantilever 2 | height field | 1.2 | 0.92 (met) | 4.13 | -1.1 % | 201 |
+| cantilever 7 | planar truss | 1.2 | 1.67 (not met) | 2.90 | -3.4 % | 32 |
+| knuckle 3 | 3D frame | 1.25 | 2.98 (not met) | 5.08 | +0.7 % | 22 |
+| rod frame, 100 across | 3D frame | 1.0 | 0.88 (met) | 1.96 | -0.5 % | 3 |
+
+Cantilever 1 over the target (plates): tol 0.5 / 1 / 2 / 4 gave 52 / 40 / 38 / 39 segments, 3 / 2 / 2 / 1 corner
+radii, p95 0.48 / 0.47 / 0.50 / 0.85 mm, 66 / 53 / 51 / 51 parameters. The rod frame gave the same 9 joints, 12
+members and one radius class for tol 0.25 to 4 (p95 0.81 to 1.14 mm): below about 2 e_est its error is the TO
+surface's and the model form's, not the settings'.
 
 Checks (2026-12-12): with the constants relative, cantilever Cases 1 and 2 and the knuckle Case 3 frame came out as
 before (the parts the constants were set on); then two changes made the fits independent of floating-point accidents
@@ -45,7 +72,7 @@ Modules (run from this folder; they import each other by name and need the to2ca
 |---|---|
 | run_plates.py | driver |
 | plates.py | plate detection (prism test, voxel run lengths), sections |
-| tofit.py | cuts of one plate section; detail levels 1-5 |
+| tofit.py | cuts of one plate section; fit settings from the target (set_target) |
 | lf2.py | side and fillet fitting primitives |
 | radii.py | global corner radii |
 | codegen3d.py | CadQuery reference model (checks) |
@@ -55,8 +82,8 @@ Usage, from this folder:
 
     python -m to2cad.to.run_plates data/to-casestudies/cantilever/case3 --name cantilever3_d4 --sw --plot
 
-Options: `--detail 1-5` (1: fewest independent dimensions, larger model error; 5: smallest model error;
-default 4), `--radii N` (global corner radii; 0 = one per corner; default from the detail level),
+Options: `--tol` (see above), `--radii N` (most global corner radii; 0 = one per corner; default: the fewest, up
+to 6, that keep each profile within T),
 `--fillet R` (radius on re-entrant edges where plates meet, default 1 mm on the cantilever's size), `--fit-only`.
 
 Outputs in the current folder: NAME_solidworks.py, NAME.py and NAME.step (reference), NAME_standin.log,
@@ -81,11 +108,11 @@ then built as a 3D frame:
 
 Usage (the envelope's exact model is built once, in out_<envelope>/):
 
-    python -m to2cad.solidworks.swframe data/to-casestudies/knuckle/case3 --name knuckle3_d3 --detail 3 --plot
+    python -m to2cad.solidworks.swframe data/to-casestudies/knuckle/case3 --name knuckle3 --plot
 
 Outputs: NAME_solidworks.py, NAME.step and NAME.stl (CadQuery model), NAME_standin.log, NAME_frame.png.
-`--detail 1-5` sets the Douglas-Peucker tolerance of the members, the spur length pruned, and the number of
-member and node radius classes (1: fewest dimensions ... 5: smallest model error).
+`--tol` sets the radius classes, the significant digits and the joint grid; the Douglas-Peucker tolerance
+(PATH_R x the member radius) and the spur length (SPUR x the junction radius) are fixed.
 
 Method (frame3d.fit): voxels of the TO; mirror planes through the original's box centre where the TO is
 symmetric (>= 95 % overlap), imposed exactly; the medial curves of the TO outside the hubs as a graph (spurs
@@ -115,7 +142,7 @@ Bars (frame3d.JUNCTION = 'bars'; 'spheres' gives the member and node model above
 members between junctions or hubs is one bar, a Loft along a 3D spline through its joints (CreateSpline2 with
 natural ends, in the skeleton sketch). Its sections are circles on planes normal to the spline at the two ends
 and at the interior joints where the radius departs from the linear change along the bar by more than a
-tolerance set by `--detail`; between sections the radius changes linearly with the arc length, as SolidWorks
+tolerance (CLASS x T); between sections the radius changes linearly with the arc length, as SolidWorks
 lofts it (`sw_probe_bars.py`: 0.03 % for two sections, 0.12 % for three). No spheres: the bars end at the
 junction points, and one fillet of radius R_FILLET (half the smallest section radius) covers every edge where
 bars and hubs meet. The reference volumes after each feature come from mesh Booleans (manifold3d) of the CadQuery
@@ -156,9 +183,10 @@ on both faces, the second face reusing the sketch) and sketch "Base" on the Top 
 dimensioned from the origin, member edges at "w"/2 from construction centerlines, chord edges at "w" from the
 outline, the trusses' bottom edge at "tb"; global variables t, tb, R, w1.., b1...
 
-    python -m to2cad.solidworks.swtruss data/to-casestudies/cantilever/case7 --name cantilever7_d4 --detail 4
+    python -m to2cad.solidworks.swtruss data/to-casestudies/cantilever/case7 --name cantilever7
 
-Cantilever 7 (stand-in: every feature agrees at every level, no relation or dimension fails):
+Cantilever 7 with the former detail levels (before the target tolerance; stand-in: every feature agrees at every
+level, no relation or dimension fails):
 
 | detail | t / tb (mm) | width scale | volume vs TO | independent parameters |
 |---|---|---|---|---|
@@ -410,7 +438,7 @@ elements e, the resolution of the TO. Inputs of the reconstruction go to `data/t
 frame.json, `<case>.step/.stl`, `<case>_solidworks.py`, `<case>_standin.log`, compare.json, `<case>_report.txt`,
 `<case>_stages.png` (one panel per stage).
 
-    python -m to2cad.testbed.to_workflow [TRUTH_CAD_PY] [--detail 3] [--per-t 3] [--sigma 0.8] [--noise 0.1] [--seed 0]
+    python -m to2cad.testbed.to_workflow [TRUTH_CAD_PY] [--tol 1] [--n-across 100 | --per-t 3] [--sigma 0.8] [--noise 0.1] [--seed 0]
 
 Rod frame (`07_rodframe/rodframe`, 9 joints, 12 rods r 3, element 1.72 mm, sigma 0.8 e, noise 0.1, detail 3,
 2026-12-11): type 7; 9/9 joints within 0.50 e (0.87 mm), 12/12 members, radii within 0.07 mm; model vs truth p95
@@ -419,3 +447,9 @@ case forced in `frame3d`: TO-only input (no hubs: the domain's boundary keeps th
 kept), joints moved to the least-squares point of their members' lines (before: the four bottom corners 2.4 e off,
 inside the domain, and 4 of 12 members matched), a member across a mirror plane kept when its midpoint lies on the
 high side by noise (two top members were lost), joint orbits by geometry (the top corners had three orbits).
+
+With the target tolerance (2026-12-12): `--n-across` sets the TO's resolution as elements across the domain box's
+longest side (default 100, the reconstruction's own assumption, so e = e_est), and the report adds the route's own
+report against the TO mesh (`<case>_route_report.txt`) and e_est against the true e. Rod frame at 100 across, tol
+1: 9/9 joints (max 1.04 mm), 12/12 members, one radius class 3.1 mm (truth 3.0), p95 0.88 mm against the TO
+(target met), 0.96 e against the truth, 3 independent parameters, volume -0.5 % against the TO.

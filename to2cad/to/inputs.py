@@ -135,13 +135,14 @@ def load(case_or_design, envelope=None, sw_units=None, work='.', log=print):
                 k=k, note=note, design=design, envelope=env_path)
 
 
-def add_args(ap, detail=3):
+def add_args(ap):
     """The arguments every TO route takes."""
     ap.add_argument('case', help='case folder (one *_design.stl, at most one envelope STL), or the design (TO) STL')
     ap.add_argument('--envelope', help='envelope STL, with a design STL (default: none: the TO\'s bounding box)')
-    ap.add_argument('--name', help='output name (default: the design STL\'s name without _design, and _dN)')
-    ap.add_argument('--detail', type=int, default=detail, choices=range(1, 6),
-                    help='1: fewest dimensions (larger model error) ... 5: smallest model error')
+    ap.add_argument('--name', help='output name (default: the design STL\'s name without _design)')
+    ap.add_argument('--tol', type=float, default=1.0,
+                    help='target tolerance as a multiple of the estimated element size e_est = the longest side of '
+                         'the bounding box / 100 (default 1); the error reached is measured and reported')
     ap.add_argument('--sw-units', choices=['mm', 'in', 'm'],
                     help='unit of the STL files and the SolidWorks script (default: guessed from the bounding-box '
                          'diagonal: below 1 m, 1 to 20 in, above 20 mm)')
@@ -150,8 +151,19 @@ def add_args(ap, detail=3):
 def from_args(a, log=print):
     """(inputs, output name) from add_args' arguments."""
     I = load(a.case, a.envelope, a.sw_units, log=log)
+    set_target(I, a.tol, log)
     stem = os.path.splitext(os.path.basename(I['design']))[0]
     for suf in ('_design', '_finalIsoBinary'):
         if stem.endswith(suf):
             stem = stem[:-len(suf)]
-    return I, a.name or '%s_d%d' % (stem, a.detail)
+    return I, a.name or stem
+
+
+def set_target(I, tol=1.0, log=print):
+    """The target tolerance T = tol x e_est (to2cad.to.target) into the inputs I."""
+    from to2cad.to import target
+    I['tol'] = tol
+    I['e_est'] = target.e_est(I['bounds'])
+    I['T'] = tol * I['e_est']
+    log('target: tol %g x e_est %.4g mm = %.4g mm' % (tol, I['e_est'], I['T']))
+    return I

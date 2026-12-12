@@ -26,7 +26,7 @@ SolidWorks (one sketch, both faces):
   Web n    rectangle on a plane at z = "t", Extruded Boss H - 2 "t" towards the other face.
 Global variables (Equation Manager): t, R, w_1 ... w_k.
 
-python -m to2cad.solidworks.swtruss CASE|DESIGN.stl [--envelope ENV.stl] [--name NAME] [--detail 4] [--sw-units mm|in|m]
+python -m to2cad.solidworks.swtruss CASE|DESIGN.stl [--envelope ENV.stl] [--name NAME] [--tol 1] [--sw-units mm|in|m]
 Writes NAME.py (CadQuery), NAME.step, NAME.stl, NAME_solidworks.py, NAME_standin.log, NAME_truss.txt.
 """
 import math
@@ -1086,11 +1086,11 @@ def main():
     import trimesh
     from to2cad.to import truss2d, inputs
     ap = argparse.ArgumentParser()
-    inputs.add_args(ap, 4)
+    inputs.add_args(ap)
     a = ap.parse_args()
     I, a.name = inputs.from_args(a)
     orig, to = I['env_mesh'], I['to']
-    R = truss2d.fit(to, orig, a.detail)
+    R = truss2d.fit(to, orig, I['T'])
     R['fillet'] = float('%.2g' % (truss2d.FILLET_SHARE * min(m[2] for S in R['structures'] for m in S['members'])))
     ob = orig.bounds
     P = params(R, ob[1][R['axis']] - ob[0][R['axis']])
@@ -1143,7 +1143,7 @@ def main():
     m = tm.load(a.name + '.stl')
     print('volume: TO %.0f, model %.0f mm^3 (%+.1f %%); %d solid(s); independent parameters %d'
           % (to.volume, m.volume, 100 * (m.volume / to.volume - 1), len(part.Solids()), npar))
-    L = ['%s: planar trusses (to/swtruss.py, detail %d); units mm; corner radius R = %.4g.' % (a.name, a.detail, P['R'])]
+    L = ['%s: planar trusses (to/swtruss.py, T %.4g mm); units mm; corner radius R = %.4g.' % (a.name, I['T'], P['R'])]
     for S in P['structures']:
         u, v = S['frame']
         L += ['', '%s: plane normal to %s (local u = %s, v = %s), outline %r; faces (start, direction) %r; depth %s = %.4f'
@@ -1155,6 +1155,8 @@ def main():
     L += ['', 'webs (u0, v0, u1, v1), between the truss faces:'] + ['  %r' % (w,) for w in P['webs']]
     open(a.name + '_truss.txt', 'w').write('\n'.join(L) + '\n')
     from to2cad.to import validate                                      # the gate against the TO (to/validate.py)
+    from to2cad.to import target
+    target.write_report(a.name + '_report.txt', I, m, to, log)
     r = validate.validate(a.name + '.step', I['design'], a.name + '_standin.log')
     print(validate.report(r))
     return r['ok']

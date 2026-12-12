@@ -21,8 +21,10 @@ Stages (files in out/to-generated/<NN_type>/<case>/, inputs of the reconstructio
                 two-way surface distance, voxel overlap). Lengths also in elements e: the TO cannot resolve less.
   report        <case>_report.txt and <case>_stages.png (one panel per stage).
 
-python -m to2cad.testbed.to_workflow [TRUTH_CAD_PY] [--name NAME] [--detail 3] [--per-t 3] [--sigma 0.8]
-       [--noise 0.1] [--seed 0] [--no-sw]
+python -m to2cad.testbed.to_workflow [TRUTH_CAD_PY] [--name NAME] [--tol 1] [--n-across 100 | --per-t 3]
+       [--sigma 0.8] [--noise 0.1] [--seed 0] [--no-sw]
+--n-across: elements of the TO across the domain box's longest side (the reconstruction assumes 100:
+to2cad.to.target); --per-t: elements across the thinnest member instead.
 Default truth: out/exact-generated/07_rodframe/rodframe/truth/rodframe_cad.py.
 """
 import argparse, json, math, os, runpy, shutil, time
@@ -297,8 +299,8 @@ def figure(path, truth_m, T, to_m, R, model_m, dev, e, cls, cmp_, noise_info):
         ax.plot(*np.c_[p, q], color='#b03030', lw=2.0)
     ax.scatter(*RJ.T, s=22, c='#b03030', depthshade=False)
     ax.scatter(*TJ.T, s=40, facecolors='none', edgecolors='k', depthshade=False)
-    setup(ax, lo, hi, '4. Fit (detail %d): %d joints, %d members\n(red: fit; circles: truth joints)'
-          % (R['detail'], len(RJ), len(R['members'])))
+    setup(ax, lo, hi, '4. Fit (T %.3g mm): %d joints, %d members\n(red: fit; circles: truth joints)'
+          % (R['T'], len(RJ), len(R['members'])))
     ax = fig.add_subplot(2, 3, 5, projection='3d')
     draw_mesh(ax, model_m, '#7fae8a')
     setup(ax, lo, hi, '5. CAD model (overlapping lofted members)\nSolidWorks script from the same frame')
@@ -317,8 +319,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('truth', nargs='?', default=os.path.join(OUT, 'exact-generated', '07_rodframe', 'rodframe', 'truth',
                                                            'rodframe_cad.py'))
-    ap.add_argument('--name'); ap.add_argument('--detail', type=int, default=3)
-    ap.add_argument('--per-t', type=float, default=3.0); ap.add_argument('--sigma', type=float, default=0.8)
+    ap.add_argument('--name'); ap.add_argument('--tol', type=float, default=1.0)
+    ap.add_argument('--n-across', type=float, default=100.0); ap.add_argument('--per-t', type=float)
+    ap.add_argument('--sigma', type=float, default=0.8)
     ap.add_argument('--noise', type=float, default=0.1); ap.add_argument('--seed', type=int, default=0)
     ap.add_argument('--no-sw', action='store_true')
     a = ap.parse_args()
@@ -354,7 +357,8 @@ def main():
     # 2. TO-like STL
     t = time.time()
     D, P = tris(env), tris(part)
-    kw = dict(per_t=a.per_t, sigma=a.sigma, iso='volume', taubin=10, noise=a.noise, seed=a.seed)
+    kw = dict(per_t=a.per_t, sigma=a.sigma, iso='volume', taubin=10, noise=a.noise, seed=a.seed,
+              n_across=None if a.per_t else a.n_across)
     TT, info = tonoise.to_like(D, P, **kw)
     to_m = mesh_of(TT)
     env_m = mesh_of(D)
@@ -371,8 +375,9 @@ def main():
     isl = [b for b in pieces if b is not to_main]
     floor = dist_stats(to_main, truth_m, e)
     ovl = overlap(truth_m, to_main, 0.5)
-    say('\n2. TO-like STL (%.1f s): element e = %.3f mm (thinnest member %.2f mm / %.1f), filter sigma %.1f e, noise %.2f,'
-        % (time.time() - t, e, info['t_min'], a.per_t, a.sigma, a.noise))
+    say('\n2. TO-like STL (%.1f s): element e = %.3f mm (%s; thinnest member %.2f mm = %.1f e), filter sigma %.1f e, noise %.2f,'
+        % (time.time() - t, e, '%g per thinnest member' % a.per_t if a.per_t else '%g across the longest side' % a.n_across,
+           info['t_min'], info['t_min'] / e, a.sigma, a.noise))
     say('   iso %.3f (volume kept: %.1f of %.1f mm^3), Taubin 10, %d faces; noise made symmetric about %s'
         % (info['iso'], info['volume'], info['target'], info['faces'], ', '.join('xyz'[k] for k in info['mirrors']) or 'none'))
     say('   pieces: %d (islands: %d, %.1f mm^3 in all; the density noise passes the iso level in the void)'
@@ -397,15 +402,16 @@ def main():
     from to2cad.to import inputs                      # the route's own inputs: the two STL files only
     I = inputs.load(os.path.join(din, name + '_design.stl'), os.path.join(din, name + '_envelope.stl'),
                     work=dout, log=flog_)
-    R = frame3d.fit(I['original'], I['to'], a.detail, log=flog_)
+    inputs.set_target(I, a.tol, log=flog_)
+    R = frame3d.fit(I['original'], I['to'], I['T'], log=flog_)
     S, union = frame3d.steps(R)
     mm = R['mesh'].to_mesh()
     model_m = trimesh.Trimesh(np.asarray(mm.vert_properties)[:, :3], np.asarray(mm.tri_verts))
     model_m.export(os.path.join(dout, name + '.stl'))
     cq.exporters.export(cq.Workplane().add(union), os.path.join(dout, name + '.step'))
-    json.dump({k: R[k] for k in ('joints', 'kind', 'members', 'sym', 'centre', 'orbit', 'detail', 'pitch', 'junction')},
+    json.dump({k: R[k] for k in ('joints', 'kind', 'members', 'sym', 'centre', 'orbit', 'T', 'digits', 'grid', 'pitch', 'junction')},
               open(os.path.join(dout, 'frame.json'), 'w'), indent=1, default=float)
-    say('\n4. fit (%.1f s), detail %d: %s' % (time.time() - t, a.detail, '; '.join(flog)))
+    say('\n4. fit (%.1f s), tol %g: %s' % (time.time() - t, a.tol, '; '.join(flog)))
     say('   %d joints, %d members (junction %s), radii %s; B-rep union by OCC: %s'
         % (len(R['joints']), len(R['members']), R['junction'],
            sorted({m['r0'] for m in R['members']} | {m['r1'] for m in R['members']}), 'yes' if R['occ_union'] else 'no'))
@@ -416,7 +422,7 @@ def main():
         from to2cad.solidworks import swframe, swsweep
         t = time.time()
         script = os.path.join(dout, name + '_solidworks.py')
-        inf = swframe.write(script, name + '_solidworks', R, a.detail, I['unit'])
+        inf = swframe.write(script, name + '_solidworks', R, I['unit'])
         ref = (float(inf['volume']), tuple(float(x) for x in inf['com']), tuple(model_m.bounds.reshape(-1)))
         ok, log = swsweep.verify(script, ref, timeout=1800, subs=[(r'^CHECK_EVERY = \d+', 'CHECK_EVERY = 1')])
         open(os.path.join(dout, name + '_standin.log'), 'w').write(log)
@@ -426,6 +432,15 @@ def main():
             % (time.time() - t, inf['steps'], 'ok' if ok else 'FAILED', sw['last']))
         for l in indep[-1:]:
             say('   ' + l.strip())
+
+    # the route's own report (what a user sees: the error against the TO mesh, no truth)
+    from to2cad.to import target
+    say('\n   report of the route (against the TO mesh only):')
+    tr = target.write_report(os.path.join(dout, name + '_route_report.txt'), I, model_m, I['to'],
+                             None if sw is None else open(os.path.join(dout, name + '_standin.log')).read(),
+                             echo=lambda l: say('   ' + l))
+    say('   e_est %.3f mm vs the true element %.3f mm (ratio %.2f); T = %.2f e'
+        % (I['e_est'], e, I['e_est'] / e, I['T'] / e))
 
     # 6. compare
     t = time.time()

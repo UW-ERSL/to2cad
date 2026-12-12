@@ -1,7 +1,7 @@
 """3D frame model of a TO result: hubs on any axis (hubs3d.py), straight tapered round members between joints,
 a sphere at every joint that is not on a hub, the original's holes cut last.
 
-fit(original, to, detail) works on voxels of the TO (pitch PITCH x the part size, at least MIN_PITCH):
+fit(original, to, T) works on voxels of the TO (pitch PITCH x the part size, at least MIN_PITCH):
   1. hubs (hubs3d.detect); the web = the TO voxels outside the hub cylinders. With no hub (TO-only input: the
      original is the design domain, which has no hole), the whole TO is web; the chain ends that touch the
      domain's boundary (supports, load points) are kept by the pruning, and of the pieces the largest is kept;
@@ -14,7 +14,7 @@ fit(original, to, detail) works on voxels of the TO (pitch PITCH x the part size
      that close elsewhere gets a joint there that ends on the hub; such a hub joint (anchor) is moved to the
      nearest point inside the hub at least ANCHOR_M x its inscribed radius from every face; anchors closer than
      ANCHOR_MERGE are one;
-  5. each chain is simplified to straight pieces (Douglas-Peucker, tolerance by detail level); a bend is a joint;
+  5. each chain is simplified to straight pieces (Douglas-Peucker, tolerance PATH_R x the radius); a bend is a joint;
      each free joint where members meet at an angle is moved to the point nearest (least squares) to the lines
      fitted to its members' skeleton points away from the joints (the medial axis is pulled off the members'
      axes at a junction, and inward where a joint meets the domain's boundary);
@@ -22,14 +22,14 @@ fit(original, to, detail) works on voxels of the TO (pitch PITCH x the part size
      fundamental domain kept and copied by the mirrors (orbits of joints share their dimensions in SolidWorks);
   7. member radii: the TO's distance transform along the piece, a straight-line fit giving the radius at each
      end, scaled so that the member's volume matches the TO voxels nearest to it (area-equivalent), capped at
-     the depth of the member's axis inside the original; radii in classes (detail level), mirror images equal;
+     the depth of the member's axis inside the original; radii in the fewest classes within the target, mirror images equal;
   8. sphere at each free joint: 1.1 x the widest member end there, at least the TO's own inscribed radius there
      (at most NODE_CAP x the widest end). Members stop TRIM_F x the node radius short of a joint's centre; at a
      hub they end at their anchor, a point inside the hub at least the member's end radius from every face of
      the hub (members sharing an anchor stop HUB_SHARE_F x its depth short of it), so no two member ends
      coincide and every end section lies inside a node or a hub.
 Returns dict(hubs, joints=[xyz], kind=['free'|'hub'], hub_of={joint: hub}, members=[dict(i, j, r0, r1, s0, s1)],
-nodes=[(joint, R)], sym=[axes], centre, orbit=[orbit id per joint], detail).
+nodes=[(joint, R)], sym=[axes], centre, orbit=[orbit id per joint], T, digits, grid).
 """
 import math
 import numpy as np
@@ -40,7 +40,7 @@ from skimage.morphology import skeletonize
 import cadquery as cq
 from cadquery import Vector
 
-from to2cad.to import hubs3d, size
+from to2cad.to import hubs3d, size, target
 
 PITCH = 1 / 200          # voxel pitch as a fraction of the box diagonal
 MIN_PITCH = 0.25         # mm
@@ -60,19 +60,21 @@ JUNCTION = 'overlap'     # 'overlap': straight tapered members that run past the
                          # 'bars': chains of members between junctions as one loft along a spline (SolidWorks:
                          # sections normal to the spline, junctions filleted); 'caps': each member a tapered
                          # capsule; 'spheres': members stop short of a sphere node at each joint
-BAR_TOL = {1: 0.25, 2: 0.2, 3: 0.12, 4: 0.08, 5: 0.04}   # an interior section is kept where the radius departs
-                                                         # from the linear change along the bar by this fraction
 HUB_SHARE_F = 0.25       # members sharing an anchor stop this x the anchor's depth in the hub short of it
 AREA_CAP = 2.0           # area-equivalent scaling of a member's radii at most this factor
 MIN_R = 0.6              # mm, thinnest member radius
 STUBBY, STUBBY_SHARE = 1.5, 0.5   # warn when over half the members are shorter than 1.5 x the sum of their end radii
-# detail level: Douglas-Peucker tolerance (x the mean member radius), spur length (x the junction radius),
-# member radius classes, node radius classes (0: every value its own), significant digits
-DETAIL = {1: dict(tol=2.0, spur=3.0, rclass=2, nclass=1, digits=2),
-          2: dict(tol=1.5, spur=2.5, rclass=3, nclass=2, digits=2),
-          3: dict(tol=1.0, spur=2.0, rclass=4, nclass=2, digits=3),
-          4: dict(tol=0.7, spur=1.5, rclass=5, nclass=3, digits=3),
-          5: dict(tol=0.4, spur=1.2, rclass=0, nclass=0, digits=3)}
+PATH_R = 1.0             # Douglas-Peucker tolerance of the skeleton, x the chain's mean radius. Not set from the
+                         # target: near a junction the medial axis leaves the member's axis by up to about a radius,
+                         # so a tolerance below that turns the skeleton's bends into joints and raises the error
+                         # (rod frame, 100 elements across, T = 1 mm: tolerance 1.24 mm gave p95 5.5 mm, 21 joints;
+                         # 3 mm gave p95 0.88 mm, the 9 true joints)
+SPUR = 2.0               # a spur shorter than this x the junction radius is pruned (a topology decision: its
+                         # effect on the error is measured, not controlled)
+# target tolerance T (to2cad.to.target): member and node radii in the
+# fewest classes that move no radius by more than (target.CLASS + target.ROUND) x T after rounding; joints on a grid
+# of target.grid(T); significant digits target.digits(T, largest radius); bar sections where the radius departs
+# from the linear change along the bar by more than target.CLASS x T
 
 # lengths in mm as set on the Knuckle (bounding-box diagonal 156.92 mm), scaled to the part by size.set_size
 REF = size.REF_KNUCKLE
@@ -875,10 +877,13 @@ def hub_depth(h, p):
     return min(h['ro'] - math.hypot(p[u] - h['c'][0], p[v] - h['c'][1]), p[k] - h['lo'], h['hi'] - p[k])
 
 
-def classes(vals, w, k, digits):
+def classes(vals, w, T, digits):
+    """vals (weights w) in the fewest classes (rounded to digits) that move no value by more than
+    (target.CLASS + target.ROUND) x T; returns (number of classes, class value of each entry)."""
     from to2cad.solidworks import swbars
-    x = swbars.classes(np.asarray(vals, float), np.asarray(w, float), k)
-    return [sig(v, digits) for v in x]
+    vals, w = np.asarray(vals, float), np.asarray(w, float)
+    return target.fewest_classes(vals, (target.CLASS + target.ROUND) * T,
+                                 lambda k: [sig(v, digits) for v in swbars.classes(vals, w, k)])
 
 
 def overlap_ext(P, members, m, k, r, digits):
@@ -898,9 +903,9 @@ def overlap_ext(P, members, m, k, r, digits):
     return sig(min(e, 0.4 * L), digits)
 
 
-def fit(original, to, detail=3, log=print, junction=None):
-    """The frame model of a TO result (see the module docstring)."""
-    DT = DETAIL[detail]
+def fit(original, to, T, log=print, junction=None):
+    """The frame model of a TO result (see the module docstring) for the target tolerance T (mm)."""
+    DT = dict(spur=SPUR, T=T)
     junction = junction or JUNCTION
     hubs = hubs3d.detect(original, to)
     log('hubs: none (members end on the domain boundary or at joints)' if not hubs else 'hubs: ' + '; '.join('axis %s at (%.2f, %.2f), r %.2f-%.2f, %.2f to %.2f mm' % (
@@ -936,14 +941,14 @@ def fit(original, to, detail=3, log=print, junction=None):
         prune(F, DT['spur'])
         merge_close(F)
     anchor(F, hubs)
-    members = straighten(F, DT['tol'], pitch)
+    members = straighten(F, PATH_R, pitch)
     contract_short(F, members)
     relocate_joints(F, members, log)
     tol = max(2.0 * SC, 3 * pitch)
     orb = mirror_regenerate(F, members, axes, centre, tol, hubs)
     # joints on a grid of round numbers: 0.1 (3 digits) or 0.5 (2 digits) mm, times the power of ten nearest to
     # the part's scale (1 for diagonals within a factor 3.16 of the Knuckle's)
-    grid = (0.5 if DT['digits'] <= 2 else 0.1) * size.p10(REF)
+    grid = target.grid(T)
     round_joints(F, orb, hubs, axes, centre, grid)
     coalesce(F, members, orb, 0.5 * grid + 1e-9)
     web_pts = o + np.argwhere(W) * pitch
@@ -956,10 +961,11 @@ def fit(original, to, detail=3, log=print, junction=None):
     symmetric_radii(F, members, orb, axes, centre)
     R0 = nodes(F, members, depth, D)
     symmetric_radii(F, members, orb, axes, centre)
+    DT['digits'] = target.digits(T, max(max(m['r0'], m['r1']) for m in members))
     # radius classes (length-weighted), then node radii from the class radii
     vals = [m[k] for m in members for k in ('r0', 'r1')]
     w = np.repeat([m['L'] for m in members], 2)
-    cv = classes(vals, w, DT['rclass'], DT['digits'])
+    nrc, cv = classes(vals, w, T, DT['digits'])
     for n, m in enumerate(members):
         m['r0'], m['r1'] = cv[2 * n], cv[2 * n + 1]
     req = {}
@@ -968,7 +974,7 @@ def fit(original, to, detail=3, log=print, junction=None):
         req[k] = NODE_F * max(ends)
     ks = sorted(R0)
     raw = [max(R0[k], req[k]) for k in ks]
-    cn = classes(raw, np.ones(len(raw)), DT['nclass'], DT['digits'])
+    nnc, cn = classes(raw, np.ones(len(raw)), T, DT['digits'])
     levels = sorted(set(cn))
     node_r = {}
     for k, v in zip(ks, cn):
@@ -1008,10 +1014,13 @@ def fit(original, to, detail=3, log=print, junction=None):
     if junction in ('caps', 'bars', 'overlap'):
         node_list = []
     R = dict(hubs=hubs, joints=joints, kind=kind, hub_of=hub_of, members=out_m, nodes=node_list, sym=axes, junction=junction,
-             centre=tuple(float(c) for c in centre), orbit=orbit, ops=[orb[k][1] for k in used], detail=detail,
-             pitch=pitch)
+             centre=tuple(float(c) for c in centre), orbit=orbit, ops=[orb[k][1] for k in used], T=T,
+             digits=DT['digits'], grid=grid, pitch=pitch)
     if junction == 'bars':
-        R['bars'] = make_bars(R, BAR_TOL[detail], DT)
+        R['bars'] = make_bars(R, target.CLASS * T, DT)
+    log('settings from T = %.4g mm: joint grid %g mm, %d significant digits, %d member radius classes, %d node radius '
+        'classes (path tolerance %g x the member radius, not from T)'
+        % (T, grid, DT['digits'], nrc, nnc if node_list else 0, PATH_R))
     log('frame: %d joints (%d on hubs), %d members, %d nodes, %d joint orbits%s' % (
         len(joints), len(hub_of), len(out_m), len(node_list), len(set(orbit)),
         '; %d bars, %d sections' % (len(R['bars']), sum(len(b['sec']) for b in R['bars'])) if junction == 'bars' else ''))
@@ -1093,13 +1102,13 @@ def make_bars(R, tol, DT):
             if b <= a + 1:
                 continue
             lin = lambda i: r[a] + (r[b] - r[a]) * (sk[i] - sk[a]) / max(sk[b] - sk[a], 1e-9)
-            dev = [(abs(r[i] - lin(i)) / max(r[i], 1e-9), i) for i in range(a + 1, b)]
+            dev = [(abs(r[i] - lin(i)), i) for i in range(a + 1, b)]
             e, i = max(dev)
             if e > tol:
                 keep.add(i); stack += [(a, i), (i, b)]
         out.append(dict(joints=[int(k) for k in ks], sec=[[i, float(r[i])] for i in sorted(keep)]))
     vals = [sc[1] for b in out for sc in b['sec']]
-    cv = classes(vals, np.ones(len(vals)), DT['rclass'], DT['digits'])
+    _, cv = classes(vals, np.ones(len(vals)), DT['T'], DT['digits'])
     k = 0
     for b in out:
         for sc in b['sec']:
