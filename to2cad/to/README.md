@@ -36,6 +36,17 @@ joints). Nothing is retried: every route writes NAME_report.txt with e_est, T, t
 mesh (p95 and max, each judged against T: a spike or a lost fillet covers too little surface to move the p95), the
 volume error and the independent parameters of the SolidWorks script, and the user decides.
 
+Every case study in one run (analyze, route, the route's reconstruction, a summary table in
+out/to-casestudies/summary.txt and summary.csv; one NAME_run.log per case):
+
+    python -m to2cad.to.run_cases [data/to-casestudies] [--tol 1] [--only cantilever1 stool1] [--skip-analyze]
+
+Run of 2026-12-12 (18 cases, --tol 1, cloud workspace): 12 reconstructed (plates: cantilever 1 and 3, circular
+plate; height field: cantilever 2, 4, 5, 6, 8; truss: cantilever 7; frame: knuckle 3, stool 1, torsion cylinder), 6
+with no route (cantilever 9, gegrabcad, knuckle 1: solid mass, class 7; knuckle 2: hybrid 7 + 3 + 6; stool 2 and 3:
+plates, class 3). The 8 plate and height-field cases meet T at p95 (0.47 to 0.92 mm) and miss it at the maximum
+(1.53 to 6.1 mm); the 4 frame and truss cases miss both (p95 1.67 to 5.47 mm); torsion cylinder: volume -18.9 %.
+
 Results at --tol 1 (2026-12-12; p95 / max distance to the TO mesh, independent parameters):
 
 | case | route | T (mm) | p95 | max | volume | parameters |
