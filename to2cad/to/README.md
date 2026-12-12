@@ -33,17 +33,19 @@ void, most sides per void, height-field plates) stay fixed at the former default
 skeleton leaves the members' axes by about a radius, so a skeleton tolerance below that adds false joints and raises
 the error (rod frame, T = 1 mm: tolerance 1.24 mm gave p95 5.5 mm and 21 joints; 3 mm gave 0.88 mm and the 9 true
 joints). Nothing is retried: every route writes NAME_report.txt with e_est, T, the two-way surface distance to the TO
-mesh (p95 and max), the volume error and the independent parameters of the SolidWorks script, and the user decides.
+mesh (p95 and max, each judged against T: a spike or a lost fillet covers too little surface to move the p95), the
+volume error and the independent parameters of the SolidWorks script, and the user decides.
 
 Results at --tol 1 (2026-12-12; p95 / max distance to the TO mesh, independent parameters):
 
 | case | route | T (mm) | p95 | max | volume | parameters |
 |---|---|---|---|---|---|---|
-| cantilever 1 | plates | 1.2 | 0.47 (met) | 1.53 | -1.9 % | 53 |
-| cantilever 2 | height field | 1.2 | 0.92 (met) | 4.13 | -1.1 % | 201 |
-| cantilever 7 | planar truss | 1.2 | 1.67 (not met) | 2.90 | -3.4 % | 32 |
-| knuckle 3 | 3D frame | 1.25 | 2.98 (not met) | 5.08 | +0.7 % | 22 |
-| rod frame, 100 across | 3D frame | 1.0 | 0.88 (met) | 1.96 | -0.5 % | 3 |
+| cantilever 1 | plates | 1.2 | 0.47 (met) | 1.53 (not met) | -1.9 % | 53 |
+| cantilever 2 | height field | 1.2 | 0.92 (met) | 4.13 (not met) | -1.1 % | 201 |
+| cantilever 7 | planar truss | 1.2 | 1.67 (not met) | 2.90 (not met) | -3.4 % | 32 |
+| knuckle 3 | 3D frame | 1.25 | 2.98 (not met) | 5.08 (not met) | +0.7 % | 22 |
+| stool 1 | 3D frame | 1.0 | 5.47 (not met) | 6.26 (not met) | -3.8 % | 10 |
+| rod frame, 100 across | 3D frame | 1.0 | 0.88 (met) | 1.96 (not met) | -0.5 % | 3 |
 
 Cantilever 1 over the target (plates): tol 0.5 / 1 / 2 / 4 gave 52 / 40 / 38 / 39 segments, 3 / 2 / 2 / 1 corner
 radii, p95 0.48 / 0.47 / 0.50 / 0.85 mm, 66 / 53 / 51 / 51 parameters. The rod frame gave the same 9 joints, 12

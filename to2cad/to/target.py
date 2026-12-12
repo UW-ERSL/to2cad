@@ -100,8 +100,9 @@ def report(I, m, params=None, extra=()):
          'model to TO p95 %.3g, TO to model p95 %.3g mm; volume %+.1f %%'
          % (m['p95'], m['p95'] / T, m['max'], m['max'] / T, m['model_to_TO']['p95'], m['TO_to_model']['p95'],
             m['volume_pct']),
-         'target %s at p95' % ('met' if m['p95'] <= T else 'NOT met (the program does not retry: lower or raise --tol, '
-                                                            'or accept)')]
+         'verdict against T: p95 %s, max %s%s'
+         % ('met' if m['p95'] <= T else 'NOT met', 'met' if m['max'] <= T else 'NOT met',
+            '' if max(m['p95'], m['max']) <= T else ' (the program does not retry: change --tol, or accept)')]
     if params is not None:
         L.append('independent parameters: %s' % params)
     L += list(extra)
