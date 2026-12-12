@@ -32,6 +32,24 @@ BUILD_FRAME = {
 }
 
 
+def unit_lines(unit, mm_per_unit=1.0):
+    """Lines that set a script's units: DOC_UNITS (shown by SolidWorks) and MM (metres per model unit: the numbers
+    in the script are model units of mm_per_unit mm)."""
+    return [f'DOC_UNITS = "{unit}"              # unit SolidWorks shows (to2cad\'s unit rule or --sw-units)',
+            f"MM = {mm_per_unit / 1000.0!r}              # metres per model unit (the numbers in this script)"]
+
+
+def with_units(code, unit, mm_per_unit=1.0):
+    """The script code with unit_lines inserted after its module docstring (before it when it has none)."""
+    ins = "\n".join(unit_lines(unit, mm_per_unit)) + "\n"
+    if code.startswith('"""'):
+        j = code.find('"""', 3)
+        if j > 0:
+            e = code.find("\n", j) + 1
+            return code[:e] + "\n" + ins + code[e:]
+    return ins + code
+
+
 def _f(x, nd=6):
     v = round(float(x), nd)
     return repr(0.0 if v == 0 else v)
@@ -308,14 +326,19 @@ import pythoncom
 import win32com.client
 from win32com.client import VARIANT
 
-MM = 0.001                        # SolidWorks API lengths are in metres
+# lengths: the numbers in this script are model units; MM is metres per model unit (the SolidWorks API works in
+# metres) and DOC_UNITS the unit SolidWorks shows; both set at the top of the script (to2cad's unit rule or the
+# user's choice), mm by default
+DOC_UNITS = globals().get("DOC_UNITS", "mm")
+MM = globals().get("MM", 0.001)
+DOC_M = {"mm": 0.001, "in": 0.0254, "m": 1.0}[DOC_UNITS]          # metres per shown unit
 NOTHING = VARIANT(pythoncom.VT_DISPATCH, None)
 ROUND_DIGITS = globals().get("ROUND_DIGITS", 3)   # significant digits of the final dimensions (0: as fitted)
 # a feature's check: volume within VOL_TOL of the expected, centre of mass within COM_TOL x SIZE (scripts with
 # scaled ellipsoids set them larger: SolidWorks' mass properties of a scaled sphere came 7e-5 and 4e-3 mm off)
 VOL_TOL = globals().get("VOL_TOL", 1e-4)
 COM_TOL = globals().get("COM_TOL", 1e-5)
-DIM_DECIMALS = globals().get("DIM_DECIMALS", 2)   # decimal places shown on length dimensions (mm)
+DIM_DECIMALS = globals().get("DIM_DECIMALS", {"mm": 2, "in": 3, "m": 5}[DOC_UNITS])   # decimals shown on lengths
 
 
 def sig(x, n=None):
@@ -1112,12 +1135,13 @@ class SW:
                 if kind == "J":
                     # exact: a coordinate is placed geometry (rounding it here moved hub centres 142.24 -> 142.2
                     # and changed the volume); the generator rounds joints before building
-                    val = round(jval[key], 6)
+                    val = round(jval[key] * MM / DOC_M, 6)            # in the shown unit
                     var = key.replace(" ", "_")                        # joint_7_x
                 else:
-                    val = sig(key)
+                    val = sig(key * MM / DOC_M)                        # rounded in the shown unit
                     var = f"{'radius' if kind == 'R' else 'dia'}_{val:g}".replace(".", "_").replace("-", "m")
-                em.Add2(-1, f'"{var}" = {val:g}mm', True)   # units explicit: the template may be in metres
+                # units explicit (mm: the template may be in metres); the value converted from the shown unit
+                em.Add2(-1, f'"{var}" = {val * DOC_M * 1000:g}mm', True)
                 for nm in names:
                     em.Add2(-1, f'"{nm}" = "{var}"', True)
                     n += 1
@@ -1131,7 +1155,7 @@ class SW:
 
     def round_dimensions(self, tol=0.02):
         """Every sketch dimension not driven by an equation set to ROUND_DIGITS significant digits
-        (lengths in mm, angles in degrees), one rebuild. If the rebuild fails or the volume changes by
+        (lengths in the shown unit DOC_UNITS, angles in degrees), one rebuild. If the rebuild fails or the volume changes by
         more than tol (relative), the values are restored."""
         if not ROUND_DIGITS:
             return "dimensions not rounded"
@@ -1140,10 +1164,10 @@ class SW:
         for nm, v, ang in self.alldims:
             if nm in linked or self.model.Parameter(nm) is None:   # none: its sketch was drawn again
                 continue
-            x = math.degrees(v) if ang else v / MM
+            x = math.degrees(v) if ang else v / DOC_M
             r = sig(x)
             if abs(r - x) > 1e-9 * max(1.0, abs(x)):
-                todo.append((nm, v, math.radians(r) if ang else r * MM))
+                todo.append((nm, v, math.radians(r) if ang else r * DOC_M))
         if not todo:
             return f"dimensions: all at {ROUND_DIGITS} significant digits already"
         v0 = self.mass()[0]
@@ -1866,27 +1890,34 @@ def sw_constant(app, enum, member):
 SW_UNITS_LINEAR, SW_UNITS_LINEAR_DECIMALS, SW_UNITS_ANGULAR_DECIMALS, SW_MM = 47, 49, 52, 0
 
 
+UNIT_SYSTEM = {"mm": "swUnitSystem_MMGS", "in": "swUnitSystem_IPS", "m": "swUnitSystem_MKS"}[DOC_UNITS]
+LENGTH_UNIT = {"mm": ("swMM", 0), "in": ("swINCHES", 3), "m": ("swMETER", 2)}[DOC_UNITS]   # swLengthUnit_e
+
+
 def set_units(sw):
-    """Document units mm, DIM_DECIMALS decimal places on lengths, 1 on angles: the template may be in
-    metres, which shows every dimension as 0.0x. The unit system is set to MMGS when swconst.tlb can be
-    read; the length unit and decimals are set either way."""
+    """Document units DOC_UNITS, DIM_DECIMALS decimal places on lengths, 1 on angles: the template may be in
+    other units (metres show every dimension as 0.0x). The unit system (MMGS, IPS or MKS) is set when
+    swconst.tlb can be read; the length unit and decimals are set either way."""
     ext = sw.model.Extension
     notes = []
     try:
         c = lambda m: sw_constant(sw.app, "swUserPreferenceIntegerValue_e", m)
         lin, dec, ang = c("swUnitsLinear"), c("swUnitsLinearDecimalPlaces"), c("swUnitsAngularDecimalPlaces")
-        ok = ext.SetUserPreferenceInteger(c("swUnitSystem"), 0,
-                                          sw_constant(sw.app, "swUnitSystem_e", "swUnitSystem_MMGS"))
-        notes.append("unit system MMGS" if ok else "unit system not set")
+        ok = ext.SetUserPreferenceInteger(c("swUnitSystem"), 0, sw_constant(sw.app, "swUnitSystem_e", UNIT_SYSTEM))
+        notes.append(f"unit system {UNIT_SYSTEM[13:]}" if ok else "unit system not set")
     except Exception as ex:
         lin, dec, ang = SW_UNITS_LINEAR, SW_UNITS_LINEAR_DECIMALS, SW_UNITS_ANGULAR_DECIMALS
         notes.append(f"swconst.tlb not read ({type(ex).__name__}: {ex})")
     try:
-        r = [ext.SetUserPreferenceInteger(lin, 0, SW_MM),
+        unit = sw_constant(sw.app, "swLengthUnit_e", LENGTH_UNIT[0])
+    except Exception:
+        unit = LENGTH_UNIT[1]
+    try:
+        r = [ext.SetUserPreferenceInteger(lin, 0, unit),
              ext.SetUserPreferenceInteger(dec, 0, DIM_DECIMALS),
              ext.SetUserPreferenceInteger(ang, 0, 1)]
         got = ext.GetUserPreferenceInteger(lin, 0)
-        notes.append(f"length unit {'mm' if got == SW_MM else got}, set {r}")
+        notes.append(f"length unit {DOC_UNITS if got == unit else got}, set {r}")
     except Exception as ex:
         notes.append(f"failed: {type(ex).__name__}: {ex}")
     print("units: " + "; ".join(notes))

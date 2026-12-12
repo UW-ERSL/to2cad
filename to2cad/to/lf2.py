@@ -5,9 +5,12 @@ from scipy.interpolate import splprep, splev
 from shapely.geometry import LinearRing, LineString, Point, Polygon
 import shapely
 from scipy.spatial import cKDTree
+from to2cad.to import size
+SC=1.0   # lengths below are mm on the cantilever (diagonal 128.06 mm) x SC, the part's scale (size.set_size)
 
-def dense(C, closed=True, h=0.02):
+def dense(C, closed=True, h=None):
     """Polyline resampled so that no step exceeds h (straight sides included)."""
+    h=0.02*SC if h is None else h
     P=np.vstack([C,C[:1]]) if closed else np.asarray(C)
     out=[]
     for a,b in zip(P[:-1],P[1:]):
@@ -22,9 +25,13 @@ def inside_depth(O_poly, X):
     X=np.asarray(X); d=shapely.distance(O_poly.exterior, shapely.points(X))
     return np.where(shapely.contains_xy(O_poly,X[:,0],X[:,1]),d,-d)
 
-def denoise(ring, step=0.25, rms=0.05):
+def denoise(ring, step=None, rms=None):
+    step=0.25*SC if step is None else step; rms=0.05*SC if rms is None else rms
     p=np.asarray(ring.coords)[:-1]
-    p=p[np.r_[True,np.linalg.norm(np.diff(p,axis=0),axis=1)>1e-6]]
+    p=p[np.r_[True,np.linalg.norm(np.diff(p,axis=0),axis=1)>1e-6*SC]]
+    # the ring starts at its lowest-x point (then lowest y): the greedy fits depend on the start, and shapely's start
+    # for a ring changed with the part's scale (a void of cantilever Case 1 x10 started 8 mm away)
+    p=np.roll(p,-int(np.lexsort((p[:,1],p[:,0]))[0]),axis=0)
     tck,_=splprep(p.T,s=len(p)*rms**2,per=1)
     n=int(LinearRing(p).length/step)
     return p, np.array(splev(np.linspace(0,1,n,endpoint=False),tck)).T
@@ -52,6 +59,7 @@ AMIN=8.0; TOLM=0.4
 R_MIN=1.0     # smallest corner radius (no sharp re-entrant corners in the material)
 MIN_FLAT=1.0  # shortest straight piece between two fillets
 TIP_LOSS=0.5  # ... reduced at acute corners so the fillet shortens the tip by at most this much
+size.register(globals(), size.REF_CANTILEVER, ('TOLM', 'R_MIN', 'MIN_FLAT', 'TIP_LOSS'))   # AMIN is an angle (deg)
 def merge(Q, runs, amin=None, tolm=None):
     amin=AMIN if amin is None else amin; tolm=TOLM if tolm is None else tolm
     changed=True
@@ -77,8 +85,9 @@ def isect(l1, l2):
     if abs(np.linalg.det(A))<1e-9: return None
     return c1+np.linalg.solve(A,c2-c1)[0]*d1
 
-def rounded(verts, closed=True, h=0.05):
+def rounded(verts, closed=True, h=None):
     """Dense polyline of a polygon whose vertices carry fillet radii: verts = [(x,y,r)]."""
+    h=0.05*SC if h is None else h
     V=np.array([v[:2] for v in verts]); R=[v[2] for v in verts]; n=len(V); out=[]
     idx=range(n) if closed else range(n)
     for k in idx:
@@ -114,11 +123,11 @@ def fit_radii_raw(Q, verts, closed):
         P=Q[cKDTree(legs).query(Q)[0]<win]
         if len(P)<3: continue
         def err(r):
-            loc=rounded([(*(b-win*u),0),(*b,r),(*(b+win*w),0)],closed=False,h=0.02)
+            loc=rounded([(*(b-win*u),0),(*b,r),(*(b+win*w),0)],closed=False,h=0.02*SC)
             return np.sqrt(np.mean(dist_to(loc,P,closed=False)**2))
         sa=np.sin((np.pi-th)/2)                        # sine of half the interior angle
         rlim=TIP_LOSS*sa/max(1e-9,1-sa)                # radius that shortens the tip by TIP_LOSS
-        R[k]=minimize_scalar(err,bounds=(min(R_MIN,rlim,rmax),rmax),method='bounded',options={'xatol':1e-3}).x
+        R[k]=minimize_scalar(err,bounds=(min(R_MIN,rlim,rmax),rmax),method='bounded',options={'xatol':1e-3*SC}).x
     return [(v[0],v[1],r) for v,r in zip(verts,R)]
 
 def _merge_flats(Q, out, closed):
@@ -137,7 +146,7 @@ def _merge_flats(Q, out, closed):
         if hit is None: break
         k,j=hit; a,b=P[k-1],P[k]; c,d=P[j],P[(j+1)%m]
         X=isect((a,(b-a)/np.linalg.norm(b-a)),(c,(d-c)/np.linalg.norm(d-c)))
-        if X is None or np.linalg.norm(X-b)>3*np.linalg.norm(c-b)+5: break
+        if X is None or np.linalg.norm(X-b)>3*np.linalg.norm(c-b)+5*SC: break
         new=[v for i,v in enumerate(out) if i not in (k,j)]
         new.insert(k if j>k else len(new),(X[0],X[1],0.0))
         if j<k: new=new[-1:]+new[:-1]
@@ -151,8 +160,8 @@ def corner_vertices(Q, runs, L, k_prev, k_next):
     e1=Q[runs[k_prev][1]%len(Q)]; s2=Q[runs[k_next][0]%len(Q)]
     p1=c1+((e1-c1)@d1)*d1; p2=c2+((s2-c2)@d2)*d2
     ang=np.degrees(np.arccos(np.clip(d1@d2,-1,1))); p=isect(L[k_prev],L[k_next])
-    reach=np.linalg.norm(p2-p1)+1.0
-    if p is None or ang<8 or np.linalg.norm(p-p1)>3*reach+2 or np.linalg.norm(p-p2)>3*reach+2 \
+    reach=np.linalg.norm(p2-p1)+1.0*SC
+    if p is None or ang<8 or np.linalg.norm(p-p1)>3*reach+2*SC or np.linalg.norm(p-p2)>3*reach+2*SC \
        or (p-p1)@d1<-reach or (p2-p)@d2<-reach:
         return [(p1[0],p1[1],0.0),(p2[0],p2[1],0.0)]
     return [(p[0],p[1],0.0)]
@@ -185,7 +194,8 @@ def outline_edge(O_poly, p):
     t=np.clip(((p-A)*D).sum(1)/np.maximum(L2,1e-12),0,1); d=np.linalg.norm(A+t[:,None]*D-p,axis=1)
     k=int(np.argmin(d)); return A[k], D[k]/np.sqrt(L2[k]), (A[k],B[k])
 
-def fit_open(Q, O_poly, tol=0.15, Lmin=2.0, out=1.5):
+def fit_open(Q, O_poly, tol=0.15, Lmin=2.0, out=None):
+    out=1.5*SC if out is None else out
     runs=merge(Q,runs_of(Q,tol,Lmin))
     if MERGE_PARALLEL: runs=merge(Q,runs,amin=20.0,tolm=2*TOLM)
     L=side_lines(Q,runs)
@@ -195,7 +205,7 @@ def fit_open(Q, O_poly, tol=0.15, Lmin=2.0, out=1.5):
         s=-1 if start else 1
         p0=Q[runs[0][0]] if start else Q[runs[-1][1]]
         base=c+((p0-c)@d)*d
-        T=np.arange(0,30,0.05); X=base+s*T[:,None]*d
+        T=np.arange(0,30,0.05)*SC; X=base+s*T[:,None]*d
         ok=np.nonzero(inside_depth(O_poly,X)<=-out)[0]
         return X[ok[0]] if len(ok) else X[-1]
     def end(start):
@@ -206,7 +216,7 @@ def fit_open(Q, O_poly, tol=0.15, Lmin=2.0, out=1.5):
         ce,de,(ea,eb)=outline_edge(O_poly,p0)
         # angle at which the TO curve itself meets the outline: its points within 3 mm of the outline
         dep=inside_depth(O_poly,Q); idx=np.arange(len(Q))
-        near=idx[(dep>0.02)&(dep<3.0)]; near=near[near<len(Q)//2] if start else near[near>=len(Q)//2]
+        near=idx[(dep>0.02*SC)&(dep<3.0*SC)]; near=near[near<len(Q)//2] if start else near[near>=len(Q)//2]
         if len(near)>=3:
             run=near[:np.argmax(np.diff(near)>1)+1] if start and np.any(np.diff(near)>1) else near
             if not start and np.any(np.diff(near)>1): run=near[np.nonzero(np.diff(near)>1)[0][-1]+1:]
@@ -220,12 +230,12 @@ def fit_open(Q, O_poly, tol=0.15, Lmin=2.0, out=1.5):
                 s=1 if start else -1          # travel direction of the notch, reversed at the start
                 de=de if (de@d)*(-s)>0 else -de
                 # along the edge, at most 10 mm and never past the end of that outline segment
-                reach=max((ea-V)@de,(eb-V)@de); Lx=max(0.5,min(20.0,reach))
+                reach=max((ea-V)@de,(eb-V)@de); Lx=max(0.5*SC,min(20.0*SC,reach))
                 # tilted slightly outward: the end leaves the outline instead of lying on it (a cut
                 # face lying in the part's face makes OCC imprint the face instead of cutting)
                 nrm=np.array([-de[1],de[0]])
-                if inside_depth(O_poly,(V+0.5*nrm)[None])[0]>0: nrm=-nrm
-                X=V+de*Lx+nrm*max(0.02,0.003*Lx)
+                if inside_depth(O_poly,(V+0.5*SC*nrm)[None])[0]>0: nrm=-nrm
+                X=V+de*Lx+nrm*max(0.02*SC,0.003*Lx)
                 pts=[(V[0],V[1],0.0),(X[0],X[1],0.0)]
                 return pts[::-1] if start else pts
         p=extend(c,d,start); return [(p[0],p[1],0.0)]
@@ -238,18 +248,18 @@ def report(raw, C, closed=True):
     g=LinearRing(C) if closed else LineString(C)
     d=dist_to(C,raw,closed)
     # the other way too: a spike of the fit lies far from every TO point
-    back=cKDTree(dense(raw,closed=closed,h=0.05)).query(dense(C,closed))[0]
-    if not closed: back=back[inside_depth(OUTLINE,dense(C,closed=False))>0.3] if OUTLINE is not None else back
+    back=cKDTree(dense(raw,closed=closed,h=0.05*SC)).query(dense(C,closed))[0]
+    if not closed: back=back[inside_depth(OUTLINE,dense(C,closed=False))>0.3*SC] if OUTLINE is not None else back
     return d.mean(), max(d.max(), back.max() if len(back) else 0), g.is_valid if closed else g.is_simple
 
 def circle_fit(P):
     A=np.c_[2*P,np.ones(len(P))]; b=(P**2).sum(1); x=np.linalg.lstsq(A,b,rcond=None)[0]
     c=x[:2]; r=np.sqrt(x[2]+c@c); return c,r
 
-def fit_open_arc(Q, O_poly, out=1.5):
+def fit_open_arc(Q, O_poly, out=None):
     """Single circular arc through the notch curve, extended past the outline at both ends.
     Returns (centre, radius, start angle, signed sweep) and the max deviation of the inner points."""
-    inner=Q[inside_depth(O_poly,Q)>0.3]
+    inner=Q[inside_depth(O_poly,Q)>0.3*SC]
     c,r=circle_fit(inner); dev=np.abs(np.linalg.norm(inner-c,axis=1)-r).max()
     ang=np.unwrap(np.arctan2(Q[:,1]-c[1],Q[:,0]-c[0])); a0,a1=ang[0],ang[-1]; s=np.sign(a1-a0)
     # arc over the inner stretch only, then out to where the circle first meets the outline

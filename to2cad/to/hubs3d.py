@@ -18,19 +18,24 @@ from OCP.BRepAdaptor import BRepAdaptor_Surface
 from OCP.GeomAbs import GeomAbs_Cylinder
 import cadquery as cq
 
-from to2cad.to import plates
+from to2cad.to import plates, size
 
 MIN_RING = 0.6       # the ring's outline covers at least this fraction of the directions round the hole
 FULL = 2 * math.pi - 1e-6
+GAP = 0.5            # mm: coaxial holes closer than this along the axis are one hole
+PROBE = 0.2          # mm: material is tested this far outside a hole
+RING_MIN = 0.5       # mm: a ring must stand at least this far outside its hole
+size.register(globals(), size.REF_KNUCKLE, ('GAP', 'PROBE', 'RING_MIN'))   # set on the Knuckle (diagonal 156.92 mm)
 
 
 def other(axis):
     return [i for i in range(3) if i != axis]
 
 
-def holes(original, gap=0.5):
+def holes(original, gap=None):
     """Full cylindrical holes of the original, one entry per stretch of material along the axis:
     list of dict(axis, c, r, lo, hi)."""
+    gap = GAP if gap is None else gap
     faces = []
     for f in original.Faces():
         ad = BRepAdaptor_Surface(f.wrapped)
@@ -64,7 +69,7 @@ def holes(original, gap=0.5):
         h = dict(axis=g[0]['axis'], c=g[0]['c'], r=g[0]['r'], lo=min(f['lo'] for f in g), hi=max(f['hi'] for f in g))
         k = h['axis']; u, v = other(k)
         # material outside the cylinder, half way along it
-        q = [0.0, 0.0, 0.0]; q[k] = 0.5 * (h['lo'] + h['hi']); q[u] = h['c'][0] + h['r'] + 0.2; q[v] = h['c'][1]
+        q = [0.0, 0.0, 0.0]; q[k] = 0.5 * (h['lo'] + h['hi']); q[u] = h['c'][0] + h['r'] + PROBE; q[v] = h['c'][1]
         if not original.isInside(cq.Vector(*q), 1e-6):
             continue
         out.append(h)
@@ -114,7 +119,7 @@ def detect(original, to):
     out = []
     for h in holes(original):
         r = ring(to, h)
-        if r is None or r[0] <= h['r'] + 0.5:
+        if r is None or r[0] <= h['r'] + RING_MIN:
             continue
         n = [0.0, 0.0, 0.0]; n[h['axis']] = 1.0
         out.append(dict(axis=h['axis'], c=h['c'], ri=h['r'], ro=r[0], lo=h['lo'], hi=h['hi'], n=tuple(n)))

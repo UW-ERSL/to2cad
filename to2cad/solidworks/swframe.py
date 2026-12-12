@@ -29,7 +29,10 @@ After every feature the volume and centre of mass are checked against to2cad's C
 API calls beyond swsweep's (3D sketch, point-to-plane dimensions, plane parallel to a plane through a point, loft
 without a centerline) are probed by sw_probe_frame.py; each has a fall-back in the script.
 
-python -m to2cad.solidworks.swframe ORIGINAL_EXACT.py TO.stl NAME [--units in] [--detail 1-5] [--plot]
+python -m to2cad.solidworks.swframe CASE|DESIGN.stl [--envelope ENV.stl] [--name NAME] [--detail 1-5] [--sw-units mm|in|m]
+       [--plot] [--no-verify]
+Inputs (to2cad.to.inputs): the STL files only; the original is the envelope (its holes are the hubs) or the TO's
+bounding box.
 """
 import argparse, math, os, sys
 import numpy as np
@@ -37,12 +40,12 @@ import cadquery as cq
 import trimesh
 
 from to2cad.solidworks import swgen
-from to2cad.to import frame3d
+from to2cad.to import frame3d, inputs
 from to2cad.solidworks import swplates
 from to2cad.solidworks import swsweep
 
 
-def write(path, name, R, detail):
+def write(path, name, R, detail, unit='mm'):
     S, union = frame3d.steps(R)
     size = union.BoundingBox().DiagonalLength
     t3 = lambda q: '(%.6f, %.6f, %.6f)' % tuple(float(x) for x in q)
@@ -69,7 +72,7 @@ def write(path, name, R, detail):
          'Needs: Windows, SolidWorks, Python with pywin32 (pip install pywin32).',
          'Run:   python %s.py [C:\\\\path\\\\part.SLDPRT]' % name, '"""', '',
          *([] if R.get('junction') in ('bars', 'overlap') else ['R_FILLET = 0.0']), 'ROUND_DIGITS = %d                # significant digits of the dimensions, set at the end (0: as fitted)' % dg,
-         'DEFER_ROUNDING = True', 'DIM_DECIMALS = 2',
+         'DEFER_ROUNDING = True',          # DIM_DECIMALS: by the unit shown (swgen)
          'DIMENSION = True                # relations and dimensions (False: geometry only)',
          'JOINT_DIMS = False              # joints dimensioned (x, y to planes; z by ZLevel planes); False: the joints are',
          '                                # 3D sketch points edited by their X, Y, Z parameters',
@@ -130,7 +133,7 @@ def write(path, name, R, detail):
     head, _ = swgen._RUNTIME.split('if __name__ == "__main__":')
     helpers = swsweep.SWEEP_CODE.split('def build_sweep():')[0]
     L.append(head + helpers + FRAME_CODE)
-    open(path, 'w').write('\n'.join(L) + '\n')
+    open(path, 'w').write(swgen.with_units('\n'.join(L) + '\n', unit))      # model in mm, shown in unit
     return dict(volume=S[-1]['volume'], com=S[-1]['com'], union=union, steps=len(S))
 
 
@@ -1117,16 +1120,14 @@ def plot(R, to, path):
 if __name__ == '__main__':
     import time
     ap = argparse.ArgumentParser()
-    ap.add_argument('base'); ap.add_argument('to'); ap.add_argument('name')
-    ap.add_argument('--units', default='in'); ap.add_argument('--detail', type=int, default=3, choices=range(1, 6))
+    inputs.add_args(ap, 3)
     ap.add_argument('--plot', action='store_true'); ap.add_argument('--no-verify', action='store_true')
     a = ap.parse_args()
     t0 = time.time()
-    ns = swplates._namespace(a.base)
-    to = trimesh.load(a.to); to.apply_scale({'m': 1000.0, 'mm': 1.0, 'in': 25.4}[a.units])
-    to = max(to.split(only_watertight=False), key=lambda b: len(b.faces))
-    R = frame3d.fit(ns['original'], to, a.detail)
-    info = write(a.name + '_solidworks.py', a.name + '_solidworks', R, a.detail)
+    I, a.name = inputs.from_args(a)
+    to = I['to']
+    R = frame3d.fit(I['original'], to, a.detail)
+    info = write(a.name + '_solidworks.py', a.name + '_solidworks', R, a.detail, I['unit'])
     s = info['union']
     cq.exporters.export(cq.Workplane().add(s), a.name + '.step')
     ref = s
@@ -1139,11 +1140,11 @@ if __name__ == '__main__':
     else:
         cq.exporters.export(cq.Workplane().add(s), a.name + '.stl', tolerance=0.02, angularTolerance=0.2)
         m = trimesh.load(a.name + '.stl')
-    from to2cad.to import sweepref
+    from to2cad.to import validate
     print('model valid %s, solids %d' % (s.isValid(), len(s.Solids())))
     print('volume: TO %.0f, model %.0f mm^3 (%+.1f %%)' % (to.volume, m.volume, 100 * (m.volume / to.volume - 1)))
     try:
-        print('voxel overlap: %.0f %% of the TO in the model, %.0f %% of the model in the TO' % sweepref.compare(to, m))
+        print('voxel overlap: %.0f %% of the TO in the model, %.0f %% of the model in the TO' % validate.overlap(to, m))
     except MemoryError:
         print('voxel overlap: not computed (out of memory)')
     print('SolidWorks script: %s_solidworks.py (%d steps)' % (a.name, info['steps']))

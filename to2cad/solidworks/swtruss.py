@@ -26,7 +26,7 @@ SolidWorks (one sketch, both faces):
   Web n    rectangle on a plane at z = "t", Extruded Boss H - 2 "t" towards the other face.
 Global variables (Equation Manager): t, R, w_1 ... w_k.
 
-python -m to2cad.solidworks.swtruss ORIGINAL.stl TO.stl NAME [--units m] [--detail 4]
+python -m to2cad.solidworks.swtruss CASE|DESIGN.stl [--envelope ENV.stl] [--name NAME] [--detail 4] [--sw-units mm|in|m]
 Writes NAME.py (CadQuery), NAME.step, NAME.stl, NAME_solidworks.py, NAME_standin.log, NAME_truss.txt.
 """
 import math
@@ -512,7 +512,8 @@ from win32com.client import VARIANT
 
 sys.stdout.reconfigure(line_buffering=True)
 NOTHING = VARIANT(pythoncom.VT_DISPATCH, None)
-MM = 0.001
+DOC_UNITS = globals().get("DOC_UNITS", "mm")   # unit SolidWorks shows
+MM = globals().get("MM", 0.001)                # metres per model unit (the numbers in this script)
 TOL = 2e-3                    # a feature's volume may differ from CadQuery's by this fraction
 @DATA@
 
@@ -564,7 +565,7 @@ def new_part():
     m = call0(app, "NewPart")
     try:
         m.Extension.SetUserPreferenceInteger(sw_constant(app, "swUserPreferenceIntegerValue_e", "swUnitSystem"),
-                                             0, sw_constant(app, "swUnitSystem_e", "swUnitSystem_MMGS"))
+                                             0, sw_constant(app, "swUnitSystem_e", {"mm": "swUnitSystem_MMGS", "in": "swUnitSystem_IPS", "m": "swUnitSystem_MKS"}[DOC_UNITS]))
     except Exception:
         pass
     return m
@@ -1022,7 +1023,7 @@ if __name__ == "__main__":
 '''
 
 
-def write_sw(path, P, loops, steps, title):
+def write_sw(path, P, loops, steps, title, unit='mm'):
     """loops: per structure (tag_edges). Returns the number of independent parameters."""
     structs, npar, notes = [], 0, []
     for S, lp in zip(P['structures'], loops):
@@ -1047,7 +1048,8 @@ def write_sw(path, P, loops, steps, title):
          'N_PARAMS = %d             # %s' % (npar, '; '.join(notes)),
          'STRUCTS = ['] + ['    %r,' % S for S in structs] + [']', 'STEPS = {'] + \
         ['    %r: (%.4f, %r),' % (nm, v, c) for nm, v, c in steps] + ['}']
-    open(path, 'w').write(SW.replace('@NAME@', title).replace('@DATA@', '\n'.join(D)))
+    from to2cad.solidworks.swgen import with_units
+    open(path, 'w').write(with_units(SW.replace('@NAME@', title).replace('@DATA@', '\n'.join(D)), unit))   # model in mm
     return npar
 
 
@@ -1082,15 +1084,12 @@ def verify(script, ref, timeout=900):
 def main():
     import argparse
     import trimesh
-    from to2cad.to import truss2d
+    from to2cad.to import truss2d, inputs
     ap = argparse.ArgumentParser()
-    ap.add_argument('original'); ap.add_argument('to'); ap.add_argument('name')
-    ap.add_argument('--units', default='m'); ap.add_argument('--detail', type=int, default=4, choices=range(1, 6))
+    inputs.add_args(ap, 4)
     a = ap.parse_args()
-    sc = {'m': 1000.0, 'mm': 1.0, 'in': 25.4}[a.units]
-    orig = trimesh.load(a.original); orig.apply_scale(sc)
-    to = trimesh.load(a.to); to.apply_scale(sc)
-    to = max(to.split(only_watertight=False), key=lambda b: len(b.faces))
+    I, a.name = inputs.from_args(a)
+    orig, to = I['env_mesh'], I['to']
     R = truss2d.fit(to, orig, a.detail)
     R['fillet'] = float('%.2g' % (truss2d.FILLET_SHARE * min(m[2] for S in R['structures'] for m in S['members'])))
     ob = orig.bounds
@@ -1134,7 +1133,7 @@ def main():
         print('%s section: %d loops, %d edges (%s)' % (S['name'], len(lp), len(tags),
               ', '.join('%s %d' % (t, tags.count(t)) for t in 'DMCEAB' if tags.count(t))))
     st = [(nm, s.Volume(), tuple(round(v, 4) for v in s.Center().toTuple())) for nm, s in steps]
-    npar = write_sw(a.name + '_solidworks.py', P, loops, st, a.name + '_solidworks')
+    npar = write_sw(a.name + '_solidworks.py', P, loops, st, a.name + '_solidworks', I['unit'])
     ok, log = verify(a.name + '_solidworks.py', part)
     open(a.name + '_standin.log', 'w').write(log)
     print('SolidWorks script: %s_solidworks.py; stand-in: %s; %s' % (a.name, 'ok' if ok else 'FAILED',
@@ -1156,7 +1155,7 @@ def main():
     L += ['', 'webs (u0, v0, u1, v1), between the truss faces:'] + ['  %r' % (w,) for w in P['webs']]
     open(a.name + '_truss.txt', 'w').write('\n'.join(L) + '\n')
     from to2cad.to import validate                                      # the gate against the TO (to/validate.py)
-    r = validate.validate(a.name + '.step', a.to, a.name + '_standin.log')
+    r = validate.validate(a.name + '.step', I['design'], a.name + '_standin.log')
     print(validate.report(r))
     return r['ok']
 

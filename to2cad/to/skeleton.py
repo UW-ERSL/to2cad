@@ -27,6 +27,10 @@ MIN_WIDTH = 1.0  # smallest bar width (mm)
 STRAIGHT = 1.0   # a two-bar joint within this of the line through its neighbours is removed (mm)
 SHORT = 4.0      # a bar shorter than this contracts into its better-connected end (mm)
 REACH = 8.0      # a free bar end connects to a hub or joint within this distance (mm)
+# mm as set on the CrankArm (bounding-box diagonal 162.4 mm), scaled to the part by size.set_size; SC: that factor
+from to2cad.to import size
+size.register(globals(), size.REF_CRANKARM, ('PIX', 'SPUR', 'SIMPLIFY', 'MERGE', 'HUB_MARGIN', 'OPEN', 'MIN_WIDTH', 'STRAIGHT',
+                                  'SHORT', 'REACH'))
 
 
 def _raster(region, pix):
@@ -156,7 +160,7 @@ def fit(shadow, hubs, to=None, axis=2, pix=PIX):
         for ch in chains:
             ends_free = [deg[ch[0]] == 1, deg[ch[-1]] == 1]
             L = len(ch) * pix
-            near_hub = any(min(Point(*xy(ch[k])).distance(d) for d in disks) < 2.0 for k in (0, -1)) if disks else False
+            near_hub = any(min(Point(*xy(ch[k])).distance(d) for d in disks) < 2.0 * SC for k in (0, -1)) if disks else False
             if any(ends_free) and not all(ends_free) and L < SPUR and not near_hub:
                 for p in (ch[:-1] if ends_free[0] else ch[1:]):
                     sk[p] = False

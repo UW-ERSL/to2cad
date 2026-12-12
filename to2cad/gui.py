@@ -45,7 +45,7 @@ class App(ttk.Frame):
         self.file_label = ttk.Label(top, text="no file", width=48)
         self.file_label.pack(side="left", padx=6)
         ttk.Label(top, text="Units").pack(side="left")
-        ttk.Combobox(top, textvariable=self._var("units", "s", "mm"), values=["mm", "cm", "m", "in"],
+        ttk.Combobox(top, textvariable=self._var("units", "s", "auto"), values=["auto", "mm", "cm", "m", "in"],
                      width=5, state="readonly").pack(side="left", padx=4)
         ttk.Label(top, text="Output folder").pack(side="left", padx=(12, 2))
         ttk.Entry(top, textvariable=self._var("out_dir", "s", os.path.expanduser("~")), width=34).pack(side="left")
@@ -176,6 +176,7 @@ class App(ttk.Frame):
         for k in ("tolerance", "snap_directions_deg", "snap_angle_step_deg", "grid", "pitch", "blur", "prune",
                   "min_copy_frac"):
             setattr(o, k, float(g(k)))
+        o.units = None if o.units == "auto" else o.units      # auto: the STL's numbers; SolidWorks unit guessed
         o.cyclic = int(g("cyclic"))
         o.surfaces = [k for k in ("plane", "cylinder", "cone", "sphere", "torus") if g(f"s_{k}")]
         o.out_dir = ""          # saving is explicit in the GUI
@@ -219,7 +220,8 @@ class App(ttk.Frame):
     def _load(self):
         from to2cad.core import load_mesh
         if self.mesh is None or getattr(self, "_mesh_units", None) != self.v["units"].get():
-            self.mesh = load_mesh(self.path, self.v["units"].get())
+            u = self.v["units"].get()
+            self.mesh = load_mesh(self.path, None if u == "auto" else u)
             self._mesh_units = self.v["units"].get()
         return self.mesh
 

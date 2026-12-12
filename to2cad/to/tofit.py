@@ -9,7 +9,7 @@ Coordinates are the 2D coordinates of the section plane (mm).
 import numpy as np
 from shapely.geometry import Polygon, Point, LinearRing
 from shapely.ops import unary_union
-from to2cad.to import lf2
+from to2cad.to import lf2, size
 from to2cad.to.lf2 import (denoise, fit_closed, fit_open, fit_open_arc, rounded, report, dist_to,
                  inside_depth)
 
@@ -60,6 +60,9 @@ def _line_x(p, q, r, t):
 
 CUT_WEIGHT = 4.0
 HOLE_WALL = 2.0         # mm: TO material this close to an original hole is kept by simplified cuts
+# lengths (mm) as set on the cantilever (bounding-box diagonal 128.06 mm), scaled to the part (size.set_size); SC is
+# that factor for the lengths written inline (areas: SC ** 2). COARSE and FINE come from DETAIL in set_detail.
+size.register(globals(), size.REF_CANTILEVER, ('HOLE_WALL',), {'DETAIL': ('tol', 'Lmin', 'accept', 'min_flat')})
 
 
 def reduce_sides(V, n, ref, closed=True, cap=np.inf, keep=None):
@@ -116,9 +119,9 @@ class Section:
         # the TO section is fitted unclipped (clipping puts corners on the outline that smoothing turns into notches)
         self.M, self.islands = _largest(M.buffer(0))
         orig = [Polygon(h) for h in self.O.interiors]
-        self.voids = [h for h in self.M.interiors if Polygon(h).area > max(1.0, 0.01 * CUT_MIN * self.Oout.area) and not any(
+        self.voids = [h for h in self.M.interiors if Polygon(h).area > max(1.0 * SC ** 2, 0.01 * CUT_MIN * self.Oout.area) and not any(
             Polygon(h).symmetric_difference(o).area < 0.5 * o.area for o in orig)]
-        self.R = self.Oout.buffer(4, join_style=2).exterior
+        self.R = self.Oout.buffer(4 * SC, join_style=2).exterior
         # TO material within HOLE_WALL of the original's holes: simplified cuts may not remove it
         holes = unary_union([Polygon(h) for h in self.O.interiors])
         self.keep = holes.buffer(HOLE_WALL).difference(holes).intersection(self.M) if not holes.is_empty else None
@@ -149,7 +152,7 @@ class Section:
             if n[0] == 'arc':
                 _, c, r, a0, a1 = n
                 body = c + r * np.c_[np.cos(np.linspace(a0, a1, 200)), np.sin(np.linspace(a0, a1, 200))]
-                ring = self.Oout.buffer(1.5, join_style=2).exterior
+                ring = self.Oout.buffer(1.5 * SC, join_style=2).exterior
                 x1 = np.array(ring.interpolate(ring.project(Point(body[-1]))).coords[0])
                 x0 = np.array(ring.interpolate(ring.project(Point(body[0]))).coords[0])
                 path = [x1] + self.closing(x1, x0, np.vstack([body, x1])) + [x0]
@@ -180,7 +183,7 @@ class Section:
         log = []
         for iv, h in enumerate(self.voids):
             st = FINE if ('v', iv) in fine else COARSE
-            lf2.AMIN = max(8.0, 30 * st['tol']); lf2.TOLM = 2 * st['tol']
+            lf2.AMIN = max(8.0, 30 * st['tol'] / SC); lf2.TOLM = 2 * st['tol']   # AMIN: deg (tol / SC: mm on the cantilever)
             best = None
             for lm in (st['Lmin'], 0.75 * st['Lmin'], 0.5 * st['Lmin'], None):
                 if lm is None:      # round or oval void: corners of a simplified outline, then fillets
@@ -209,7 +212,7 @@ class Section:
             res['voids'].append(best[5]); res['refs'].append(('closed', best[7], None, self.Oout)); segs += best[3]; worst = max(worst, best[6]); means.append(best[4])
             log.append('void: %d segments, mean %.3f max %.3f%s' % (best[3], best[4], best[6], '' if not best[0] else ' (INVALID)'))
         raw, Q = denoise(self.M.exterior)
-        ins = inside_depth(self.Oout, Q) > 0.05
+        ins = inside_depth(self.Oout, Q) > 0.05 * SC
         if ins.all():
             raise NotImplementedError('TO section does not reach the original outline: needs an outer cut')
         s0 = int(np.argmin(ins)); Q = np.roll(Q, -s0, 0); ins = np.roll(ins, -s0)
@@ -218,18 +221,18 @@ class Section:
             if not ins[k]: k += 1; continue
             a = k
             while k < n and ins[k]: k += 1
-            if inside_depth(self.Oout, Q[a:k]).max() < max(0.3, 2 * COARSE['tol']): continue   # shallower dips are surface noise
+            if inside_depth(self.Oout, Q[a:k]).max() < max(0.3 * SC, 2 * COARSE['tol']): continue   # shallower dips are surface noise
             if CUT_MIN:                          # small notch, below the detail level: not cut
                 gone = self.Oout.difference(Polygon(Q).buffer(0))
-                mid = Point(Q[(a + k) // 2]).buffer(0.5)
+                mid = Point(Q[(a + k) // 2]).buffer(0.5 * SC)
                 if sum(g.area for g in getattr(gone, 'geoms', [gone]) if g.intersects(mid)) < 0.01 * CUT_MIN * self.Oout.area:
                     continue
             seg = Q[max(0, a - 8):min(n, k + 8)]; jn += 1
             st = FINE if ('n', jn) in fine else COARSE
-            lf2.AMIN = max(8.0, 30 * st['tol']); lf2.TOLM = 2 * st['tol']
-            rs = raw[dist_to(seg, raw, closed=False) < 0.5]; inner = rs[inside_depth(self.Oout, rs) > 0.3]
+            lf2.AMIN = max(8.0, 30 * st['tol'] / SC); lf2.TOLM = 2 * st['tol']   # AMIN: deg (tol / SC: mm on the cantilever)
+            rs = raw[dist_to(seg, raw, closed=False) < 0.5 * SC]; inner = rs[inside_depth(self.Oout, rs) > 0.3 * SC]
             if len(inner) < 3:
-                inner = seg[inside_depth(self.Oout, seg) > 0.3]
+                inner = seg[inside_depth(self.Oout, seg) > 0.3 * SC]
             arc, adev = fit_open_arc(seg, self.Oout)
             best = None
             for lm in (st['Lmin'], 0.75 * st['Lmin'], 0.5 * st['Lmin']):
@@ -265,10 +268,11 @@ class Section:
             print('\n'.join('    ' + s for s in log))
         return res, segs, (np.mean(means) if means else 0.0), worst
 
-    def thin_strips(self, P, w=1.0, amin=0.05):
+    def thin_strips(self, P, w=None, amin=None):
         import shapely
-        P = shapely.set_precision(P.buffer(0), 1e-6)        # snapped: avoids GEOS non-noded intersections
-        t = P.difference(shapely.set_precision(P.buffer(-w / 2, join_style=2).buffer(w / 2, join_style=2), 1e-6))
+        w = 1.0 * SC if w is None else w; amin = 0.05 * SC ** 2 if amin is None else amin
+        P = shapely.set_precision(P.buffer(0), 1e-6 * SC)   # snapped: avoids GEOS non-noded intersections
+        t = P.difference(shapely.set_precision(P.buffer(-w / 2, join_style=2).buffer(w / 2, join_style=2), 1e-6 * SC))
         return [g for g in (t.geoms if hasattr(t, 'geoms') else [t]) if g.area > amin]
 
     def fit(self, verbose=False):
@@ -280,7 +284,7 @@ class Section:
             cuts = self.finalize(raw); self.refs = raw['refs']
             keys = [('v', i) for i in range(len(raw['voids']))] + [('n', j) for j in range(len(raw['notches']))]
             polys = [self.cut_polygon(c) for c in cuts]
-            strips = [g for g in self.thin_strips(self.material(cuts)) if not any(g.distance(h) < 0.5 for h in inTO)]
+            strips = [g for g in self.thin_strips(self.material(cuts)) if not any(g.distance(h) < 0.5 * SC for h in inTO)]
             new = {keys[int(np.argmin([p.boundary.distance(g) for p in polys]))] for g in strips} if polys else set()
             if not (new - fine): break
             fine |= new

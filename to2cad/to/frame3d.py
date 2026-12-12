@@ -2,7 +2,9 @@
 a sphere at every joint that is not on a hub, the original's holes cut last.
 
 fit(original, to, detail) works on voxels of the TO (pitch PITCH x the part size, at least MIN_PITCH):
-  1. hubs (hubs3d.detect); the web = the TO voxels outside the hub cylinders;
+  1. hubs (hubs3d.detect); the web = the TO voxels outside the hub cylinders. With no hub (TO-only input: the
+     original is the design domain, which has no hole), the whole TO is web; the chain ends that touch the
+     domain's boundary (supports, load points) are kept by the pruning, and of the pieces the largest is kept;
   2. mirror symmetry: each axis-aligned plane through the original's box centre about which the TO voxels are
      symmetric (overlap >= SYM); the voxels are made symmetric (majority over the mirror images);
   3. the web's medial curves (skimage skeletonize, 3D) as a graph: junction voxels in clusters are one joint,
@@ -13,6 +15,9 @@ fit(original, to, detail) works on voxels of the TO (pitch PITCH x the part size
      nearest point inside the hub at least ANCHOR_M x its inscribed radius from every face; anchors closer than
      ANCHOR_MERGE are one;
   5. each chain is simplified to straight pieces (Douglas-Peucker, tolerance by detail level); a bend is a joint;
+     each free joint where members meet at an angle is moved to the point nearest (least squares) to the lines
+     fitted to its members' skeleton points away from the joints (the medial axis is pulled off the members'
+     axes at a junction, and inward where a joint meets the domain's boundary);
   6. a symmetric part is made exactly symmetric: joints near a mirror plane put on it, the members in the
      fundamental domain kept and copied by the mirrors (orbits of joints share their dimensions in SolidWorks);
   7. member radii: the TO's distance transform along the piece, a straight-line fit giving the radius at each
@@ -35,7 +40,7 @@ from skimage.morphology import skeletonize
 import cadquery as cq
 from cadquery import Vector
 
-from to2cad.to import hubs3d
+from to2cad.to import hubs3d, size
 
 PITCH = 1 / 200          # voxel pitch as a fraction of the box diagonal
 MIN_PITCH = 0.25         # mm
@@ -68,6 +73,10 @@ DETAIL = {1: dict(tol=2.0, spur=3.0, rclass=2, nclass=1, digits=2),
           3: dict(tol=1.0, spur=2.0, rclass=4, nclass=2, digits=3),
           4: dict(tol=0.7, spur=1.5, rclass=5, nclass=3, digits=3),
           5: dict(tol=0.4, spur=1.2, rclass=0, nclass=0, digits=3)}
+
+# lengths in mm as set on the Knuckle (bounding-box diagonal 156.92 mm), scaled to the part by size.set_size
+REF = size.REF_KNUCKLE
+size.register(globals(), REF, ('MIN_PITCH', 'REACH', 'ANCHOR_MERGE', 'MIN_R'))
 
 OFFS = np.array([(a, b, c) for a in (-1, 0, 1) for b in (-1, 0, 1) for c in (-1, 0, 1) if (a, b, c) != (0, 0, 0)])
 
@@ -181,6 +190,7 @@ class Frame:
 
     def __init__(self):
         self.P, self.R, self.hub = {}, {}, {}
+        self.keep = set()                             # end joints kept by prune() (on the domain's boundary)
         self.E = {}                                   # edge id -> [a, b, points (n x 3), radii (n)]
         self._n = 0
         self._e = 0
@@ -300,7 +310,7 @@ def attach_hubs(F, hubs, reach):
     cylinder minus the inscribed radius): a chain end with g <= reach ends on the hub; a chain passing within
     reach elsewhere (the arms meeting under a boss) gets a joint at its closest point and a spoke to the hub."""
     for k in list(F.P):
-        if F.deg(k) != 1 or F.hub[k] is not None:
+        if F.deg(k) != 1 or F.hub[k] is not None or not hubs:
             continue
         g = [float(dist_cyl(h, F.P[k][None])[0]) - F.R[k] for h in hubs]
         n = int(np.argmin(g))
@@ -340,12 +350,13 @@ def prune(F, spur):
             a, b, pts, rr = F.E[e]
             L = F.length(pts)
             if a == b:
-                if L < 4 * math.pi * max(F.R[a], 1.0):
+                if L < 4 * math.pi * max(F.R[a], 1.0 * SC):
                     del F.E[e]; changed = True
                 continue
             for end, oth in ((a, b), (b, a)):
-                if F.deg(end) == 1 and F.hub[end] is None and (F.deg(oth) > 1 or F.hub[oth] is not None) \
-                        and L < spur * max(F.R[oth], 1.0):
+                if F.deg(end) == 1 and F.hub[end] is None and end not in F.keep \
+                        and (F.deg(oth) > 1 or F.hub[oth] is not None) \
+                        and L < spur * max(F.R[oth], 1.0 * SC):
                     del F.E[e]; F.drop_joint(end); changed = True
                     break
         for k in list(F.P):
@@ -355,7 +366,12 @@ def prune(F, spur):
     G = nx.Graph()
     G.add_nodes_from(F.P)
     G.add_edges_from((a, b) for a, b, _, _ in F.E.values())
-    for comp in list(nx.connected_components(G)):
+    comps = list(nx.connected_components(G))
+    if not any(h is not None for h in F.hub.values()) and comps:   # no hubs: the largest piece
+        size = lambda c: sum(F.length(v[2]) for v in F.E.values() if v[0] in c)
+        big = max(comps, key=size)
+        comps = [c for c in comps if c is not big]
+    for comp in comps:
         if not any(F.hub[k] is not None for k in comp):
             for e in [e for e, v in F.E.items() if v[0] in comp]:
                 del F.E[e]
@@ -405,7 +421,7 @@ def anchor(F, hubs):
         n = F.hub.get(k)
         if n is None:
             continue
-        F.P[k] = inner(hubs[n], F.P[k], ANCHOR_M * F.R[k] + 0.3)
+        F.P[k] = inner(hubs[n], F.P[k], ANCHOR_M * F.R[k] + 0.3 * SC)
         F.set_end(k)
     changed = True
     while changed:
@@ -508,6 +524,53 @@ def contract_short(F, members, f=MERGE):
     members[:] = list(out.values())
 
 
+JOINT_ANGLE = 15.0    # deg: lines meeting at less than this (nearly straight) leave a joint where the skeleton put it
+JOINT_MOVE = 2.0      # a joint moves at most this x its inscribed radius
+JOINT_AWAY = 1.5      # skeleton points within this x the end joint's inscribed radius are left out of a member's line
+
+
+def member_line(F, m):
+    """Line (point, unit direction) fitted to a member's skeleton points away from its two joints."""
+    P = np.asarray(m['pts'], float)
+    a, b = F.P[m['i']], F.P[m['j']]
+    ok = (np.linalg.norm(P - a, axis=1) > JOINT_AWAY * F.R[m['i']]) & \
+         (np.linalg.norm(P - b, axis=1) > JOINT_AWAY * F.R[m['j']])
+    Q = P[ok] if ok.sum() >= 3 else P[len(P) // 3: max(len(P) // 3 + 2, 2 * len(P) // 3)]
+    if len(Q) < 2:
+        return None
+    c = Q.mean(axis=0)
+    d = np.linalg.svd(Q - c)[2][0]
+    return c, d
+
+
+def relocate_joints(F, members, log=print):
+    """Free joints of two or more members meeting at an angle moved to the least-squares point of the members'
+    lines (see the module note); a move over JOINT_MOVE x the inscribed radius is not made."""
+    lines = {n: member_line(F, m) for n, m in enumerate(members)}
+    moved = []
+    for k in list(F.P):
+        if F.hub[k] is not None:
+            continue
+        L = [lines[n] for n, m in enumerate(members) if k in (m['i'], m['j']) and lines[n] is not None]
+        if len(L) < 2:
+            continue
+        A, rhs = np.zeros((3, 3)), np.zeros(3)
+        for c, d in L:
+            M = np.eye(3) - np.outer(d, d)
+            A += M; rhs += M @ c
+        w = np.linalg.eigvalsh(A)
+        if w[1] < len(L) * math.sin(math.radians(JOINT_ANGLE)) ** 2 / 2:    # lines nearly parallel: no fix in 2 directions
+            continue
+        p = np.linalg.lstsq(A, rhs, rcond=None)[0] if w[0] > 1e-6 else F.P[k] + np.linalg.pinv(A) @ (rhs - A @ F.P[k])
+        dmov = float(np.linalg.norm(p - F.P[k]))
+        if dmov <= JOINT_MOVE * F.R[k]:
+            F.P[k] = p
+            moved.append(dmov)
+    if moved:
+        log('joints moved onto their members\' lines: %d, by %.2f mm on average, at most %.2f mm'
+            % (len(moved), float(np.mean(moved)), max(moved)))
+
+
 def ops(axes):
     """Elements of the group the mirrors generate: tuples of the flipped axes (the identity first)."""
     return [tuple(ax for b, ax in enumerate(axes) if k >> b & 1) for k in range(2 ** len(axes))]
@@ -534,8 +597,15 @@ def mirror_regenerate(F, members, axes, centre, tol, hubs):
         for ax in axes:
             if abs(F.P[k][ax] - c[ax]) < tol:
                 F.P[k][ax] = c[ax]
-    low = lambda p: all(p[ax] <= c[ax] + 1e-6 for ax in axes)
-    keep = [m for m in members if low(0.5 * (F.P[m['i']] + F.P[m['j']]))]
+    def low(m):
+        """Midpoint on the low side of every mirror plane; a member crossing a plane counts as low on it when its
+        midpoint is within tol of the plane (its ends are made images below: before that, the midpoint of a
+        member across the plane lies on either side by noise, and one on the high side was lost with its image)."""
+        a, b = F.P[m['i']], F.P[m['j']]
+        p = 0.5 * (a + b)
+        return all(p[ax] <= c[ax] + 1e-6 or (p[ax] <= c[ax] + tol and (a[ax] - c[ax]) * (b[ax] - c[ax]) < 0)
+                   for ax in axes)
+    keep = [m for m in members if low(m)]
     for m in keep:                                    # a member crossing a plane: ends mirror images
         for ax in axes:
             a, b = F.P[m['i']], F.P[m['j']]
@@ -573,6 +643,16 @@ def mirror_regenerate(F, members, axes, centre, tol, hubs):
                 mm['extra'] = [(np.array([apply(g, p, c) for p in pts]), rr) for pts, rr in m['extra']]
             out.append(mm)
     members[:] = out
+    # a joint is in the orbit of the first representative it is an image of (a member made symmetric across a
+    # plane has its far end the image of its near end: two representatives of one orbit; a top corner of the rod
+    # frame got its own orbit, and its coordinates their own variables)
+    cand = sorted({r for r, _ in orb.values()})
+    for kk in orb:
+        for r in cand:
+            g = next((g for g in G if np.linalg.norm(apply(g, P0[r], c) - F.P[kk]) < 1e-6), None)
+            if g is not None:
+                orb[kk] = (r, g)
+                break
     # orbits numbered by their representative
     reps = sorted({r for r, _ in orb.values()})
     num = {r: n for n, r in enumerate(reps)}
@@ -635,8 +715,14 @@ def size_members(F, members, hubs, web_pts, vox_vol, depth, pitch):
         t = np.linspace(0, 1, max(2, int(L / (0.5 * pitch)) + 1))
         samp.append(A + t[:, None] * (B - A)); lab.append(np.full(len(t), n))
     samp, lab = np.vstack(samp), np.concatenate(lab)
-    _, nn = cKDTree(samp).query(web_pts)
-    vol = np.bincount(lab[nn], minlength=len(members)) * vox_vol
+    # each TO voxel to the member of its nearest sample; a voxel equally near two members (about 3 % of them: the
+    # voxels and the samples share the pitch) half to each, so the share does not depend on rounding (it did: the
+    # stool scaled by 10 moved up to 885 voxels between members)
+    d, nn = cKDTree(samp).query(web_pts, k=2)
+    a0, a1 = lab[nn[:, 0]], lab[nn[:, 1]]
+    w0 = np.where((d[:, 1] - d[:, 0] <= 1e-9 * pitch) & (a0 != a1), 0.5, 1.0)
+    vol = (np.bincount(a0, weights=w0, minlength=len(members))
+           + np.bincount(a1, weights=1.0 - w0, minlength=len(members))) * vox_vol
     for n, m in enumerate(members):
         A, B = F.P[m['i']], F.P[m['j']]
         L = float(np.linalg.norm(B - A)); t = (B - A) / L
@@ -698,10 +784,10 @@ def push_inside(F, members, orb, axes, centre, om, rounds=3):
             C, dist, tri = trimesh.proximity.closest_point(om, p[None])
             inside = om.contains(p[None])[0]
             dep = dist[0] if inside else -dist[0]
-            if dep >= need - 1e-3:
+            if dep >= need - 1e-3 * SC:
                 continue
             nin = -om.face_normals[tri[0]]
-            if inside and dist[0] > 1e-3:
+            if inside and dist[0] > 1e-3 * SC:
                 nin = (p - C[0]) / dist[0]
             for ax in axes:                           # a joint on a mirror plane stays on it
                 if abs(p[ax] - centre[ax]) < 1e-9:
@@ -817,12 +903,10 @@ def fit(original, to, detail=3, log=print, junction=None):
     DT = DETAIL[detail]
     junction = junction or JUNCTION
     hubs = hubs3d.detect(original, to)
-    if not hubs:
-        raise ValueError('no hubs: the original has no hole that the TO surrounds')
-    log('hubs: ' + '; '.join('axis %s at (%.2f, %.2f), r %.2f-%.2f, %.2f to %.2f mm' % (
+    log('hubs: none (members end on the domain boundary or at joints)' if not hubs else 'hubs: ' + '; '.join('axis %s at (%.2f, %.2f), r %.2f-%.2f, %.2f to %.2f mm' % (
         'xyz'[h['axis']], *h['c'], h['ri'], h['ro'], h['lo'], h['hi']) for h in hubs))
     diag = float(np.linalg.norm(np.ptp(to.bounds, axis=0)))
-    pitch = max(MIN_PITCH, round(diag * PITCH * 4) / 4)
+    pitch = max(MIN_PITCH, round(diag * PITCH * 4 / SC) / 4 * SC)     # a multiple of SC / 4 (0.25 mm on the Knuckle)
     M, o = voxelize(to, pitch)
     bb = original.BoundingBox()
     centre = np.array([(bb.xmin + bb.xmax) / 2, (bb.ymin + bb.ymax) / 2, (bb.zmin + bb.zmax) / 2])
@@ -839,22 +923,29 @@ def fit(original, to, detail=3, log=print, junction=None):
     F = build_frame(S, o, pitch, D)
     reach = max(REACH, 3 * pitch)
     attach_hubs(F, hubs, reach)
+    # depth inside the original, from a fine tessellation of it
+    import trimesh
+    vs, fs = original.tessellate(0.02 * SC, 0.1)
+    om = trimesh.Trimesh(np.array([v.toTuple() for v in vs]), np.array(fs))
+    depth = lambda Q: trimesh.proximity.signed_distance(om, np.asarray(Q, float))
+    ends = [k for k in F.P if F.deg(k) == 1 and F.hub[k] is None]
+    if ends:                              # chain ends on the domain's boundary: supports, kept by prune()
+        dk = depth([F.P[k] for k in ends])
+        F.keep = {k for k, d in zip(ends, dk) if d <= F.R[k] + reach}
     for _ in range(2):
         prune(F, DT['spur'])
         merge_close(F)
     anchor(F, hubs)
     members = straighten(F, DT['tol'], pitch)
     contract_short(F, members)
-    tol = max(2.0, 3 * pitch)
+    relocate_joints(F, members, log)
+    tol = max(2.0 * SC, 3 * pitch)
     orb = mirror_regenerate(F, members, axes, centre, tol, hubs)
-    grid = 0.5 if DT['digits'] <= 2 else 0.1
+    # joints on a grid of round numbers: 0.1 (3 digits) or 0.5 (2 digits) mm, times the power of ten nearest to
+    # the part's scale (1 for diagonals within a factor 3.16 of the Knuckle's)
+    grid = (0.5 if DT['digits'] <= 2 else 0.1) * size.p10(REF)
     round_joints(F, orb, hubs, axes, centre, grid)
     coalesce(F, members, orb, 0.5 * grid + 1e-9)
-    # depth inside the original, from a fine tessellation of it
-    import trimesh
-    vs, fs = original.tessellate(0.02, 0.1)
-    om = trimesh.Trimesh(np.array([v.toTuple() for v in vs]), np.array(fs))
-    depth = lambda Q: trimesh.proximity.signed_distance(om, np.asarray(Q, float))
     web_pts = o + np.argwhere(W) * pitch
     corr = to.volume / (Ms.sum() * pitch ** 3)       # filled voxels overstate the volume (boundary voxels)
     size_members(F, members, hubs, web_pts, pitch ** 3 * corr, None, pitch)
@@ -1139,12 +1230,13 @@ def node_solid(R, j, r):
     return cq.Solid.makeSphere(r, Vector(*R['joints'][j]), Vector(*NODE_AXIS), angleDegrees1=-90, angleDegrees2=90)
 
 
-MESH_TOL = (0.01, 0.1)   # mm, rad: tessellation of the mesh reference
+MESH_TOL = (0.01, 0.1)   # mm (x SC), rad: tessellation of the mesh reference
 
 
-def to_manifold(shape, tol=MESH_TOL):
+def to_manifold(shape, tol=None):
     import trimesh, manifold3d as mf
-    vs, fs = shape.tessellate(*tol)
+    tol = tol or MESH_TOL
+    vs, fs = shape.tessellate(tol[0] * SC, tol[1])           # the length tolerance scaled with the part
     t = trimesh.Trimesh(np.array([v.toTuple() for v in vs]), np.array(fs), process=True)
     t.merge_vertices(); t.fix_normals()
     return mf.Manifold(mf.Mesh(np.asarray(t.vertices, np.float32), np.asarray(t.faces, np.uint32)))
@@ -1174,7 +1266,7 @@ def fuse_pieces(pieces):
     return out
 
 
-FINE_TOL = (0.002, 0.02)   # mm, rad: tessellation of the overlaps in the reference volumes
+FINE_TOL = (0.002, 0.02)   # mm (x SC), rad: tessellation of the overlaps in the reference volumes
 
 
 def _overlap(a, b):
@@ -1240,7 +1332,7 @@ def steps_mesh(R):
             try:
                 s1 = pieces[0] if len(pieces) == 1 else fuse_pieces(pieces)
                 u = s1 if union is None else (union.cut(s1) if cut else union.fuse(s1)).clean()
-                occ_ok = u.isValid() and abs(u.Volume() - v) <= 1e-4 * v + 0.05
+                occ_ok = u.isValid() and abs(u.Volume() - v) <= 1e-4 * v + 0.05 * SC ** 3
                 union = u if occ_ok else union
             except Exception:
                 occ_ok = False
@@ -1267,14 +1359,14 @@ def steps(R):
             except Exception:
                 continue
             v = u.Volume()
-            e = 1e-4 * (v0 + vs) + 1e-2
+            e = 1e-4 * (v0 + vs) + 1e-2 * SC ** 3
             ok_v = (v0 - vs - e <= v <= v0 + e) if cut else (max(v0, vs) - e <= v <= v0 + vs + e)
             if ok_v and caps_check:
                 # the volume identity (a fuse that lost material passed the bounds: Knuckle level 1)
                 try:
                     common = union.intersect(solid, tol=tol).Volume() if tol else union.intersect(solid).Volume()
                     want = v0 - common if cut else v0 + vs - common
-                    ok_v = abs(v - want) <= 1e-4 * (v0 + vs) + 1e-2
+                    ok_v = abs(v - want) <= 1e-4 * (v0 + vs) + 1e-2 * SC ** 3
                 except Exception:
                     ok_v = False
             if u.isValid() and len(u.Solids()) <= n0 + (0 if cut else 1) and ok_v:

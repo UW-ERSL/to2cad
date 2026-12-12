@@ -51,6 +51,19 @@ def triangles(path):
     return [p.vertices[p.faces] for p in P], len(P), len(P)
 
 
+def overlap(a, b, pitch=None):
+    """Voxel overlap of two meshes in % (of a's voxels in b, of b's voxels in a), on one grid of pitch (default: the
+    diagonal of their joint box / RES); ray-parity voxels (analyze.voxelize), little memory."""
+    lo = np.minimum(a.bounds[0], b.bounds[0]); hi = np.maximum(a.bounds[1], b.bounds[1])
+    pitch = pitch or float(np.linalg.norm(hi - lo)) / RES
+    lo = lo - 2 * pitch
+    shape = tuple(int(x) for x in np.ceil((hi + 2 * pitch - lo) / pitch))
+    A, _ = analyze.voxelize(a.triangles, lo, shape, pitch)
+    B, _ = analyze.voxelize(b.triangles, lo, shape, pitch)
+    n = (A & B).sum()
+    return 100.0 * n / max(A.sum(), 1), 100.0 * n / max(B.sum(), 1)
+
+
 def tri_volume(T):
     return abs(float(np.sum(np.einsum('ij,ij->i', T[:, 0], np.cross(T[:, 1], T[:, 2]))) / 6))
 

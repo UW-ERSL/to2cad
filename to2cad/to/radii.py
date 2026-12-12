@@ -9,7 +9,7 @@ fitted radii + SLACK).
 """
 import itertools
 import numpy as np
-from to2cad.to import lf2
+from to2cad.to import lf2, size
 from to2cad.to.lf2 import rounded, report, dist_to, dense
 from scipy.spatial import cKDTree
 
@@ -19,6 +19,10 @@ R_ARC = 10.0     # fitted radii above this are curved sides of the shape, not fi
 TIP_LOSS = 0.5
 ACCEPT = 1.0
 SLACK = 0.25
+# mm as set on the cantilever (diagonal 128.06 mm), scaled to the part (size.set_size); GRID (round values) by the
+# power of ten nearest to that scale (size.p10)
+REF = size.REF_CANTILEVER
+size.register(globals(), REF, ('R_MIN', 'R_ARC', 'TIP_LOSS', 'ACCEPT', 'SLACK'))
 
 
 def _geom(V, k):
@@ -64,6 +68,7 @@ def quantize(plates, max_levels=3, verbose=True, accept=None):
                     corners.append((ip, ic, k, *_cap(cut[1], k), v[2]))
     if not corners:
         return dict(levels=[], counts={})
+    GRID = [g * size.p10(REF) for g in globals()['GRID']]
     E = np.full((len(corners), len(GRID)), np.inf)
     for i, (ip, ic, k, cap, rtip, r0) in enumerate(corners):
         verts, ref = plates[ip]['cuts'][ic][1], plates[ip]['refs'][ic]

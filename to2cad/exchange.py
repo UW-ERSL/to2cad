@@ -81,9 +81,10 @@ def log(msg):
 
 
 def parse_name(fn):
-    """(name, units) from an inbox file name: NAME.stl is mm, NAME__in.stl inches."""
+    """(name, units) from an inbox file name: NAME__in.stl inches (the units given); NAME.stl None (the SolidWorks
+    unit guessed from the part's size)."""
     stem = os.path.splitext(os.path.basename(fn))[0]
-    units = 'mm'
+    units = None
     m = re.match(r'^(.*)__(%s)$' % '|'.join(UNITS), stem, re.I)
     if m:
         stem, units = m.group(1), m.group(2).lower()
@@ -153,7 +154,8 @@ def summary(work, name):
 
 
 def result_text(name, src, units, s, seconds, script):
-    lines = ['part: ' + name, 'input: %s (units %s)' % (src, units), 'result: ' + s['result']]
+    lines = ['part: ' + name, 'input: %s (units %s)' % (src, units or 'guessed from the size; see the report'),
+             'result: ' + s['result']]
     if s['deviation'] is not None:
         lines.append('deviation: max %.4f mm between model and STL, volume %s %%' % (s['deviation'], s['volume']))
     if script:
@@ -191,9 +193,9 @@ def process(fn, folder, timeout, share_report, state, digest):
     for old in (name + '_solidworks.py', name + '_report.txt'):    # the watcher's own files of an earlier run
         if os.path.exists(os.path.join(outbox, old)):
             os.remove(os.path.join(outbox, old))
-    log('%s: %s, units %s%s ...' % (name, os.path.basename(fn), units, ', changed, run again' if again else ''))
+    log('%s: %s, units %s%s ...' % (name, os.path.basename(fn), units or 'guessed', ', changed, run again' if again else ''))
     t0 = time.time()
-    cmd = [sys.executable, '-m', 'to2cad.cli', stl, '--name', name, '--units', units, '-o', work]
+    cmd = [sys.executable, '-m', 'to2cad.cli', stl, '--name', name, '-o', work] + (['--units', units] if units else [])
     with open(os.path.join(work, name + '.log'), 'w') as f:
         try:
             rc = subprocess.run(cmd, stdout=f, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, cwd=REPO,

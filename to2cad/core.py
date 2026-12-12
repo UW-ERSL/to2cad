@@ -9,15 +9,55 @@ import trimesh
 UNITS_TO_MM = {"mm": 1.0, "cm": 10.0, "m": 1000.0, "in": 25.4}
 
 
+def unit_rule(d):
+    """Length unit of an STL whose bounding-box diagonal is d in its own units: below 1 m, 1 to 20 in, above 20 mm.
+    It decides only the unit of the SolidWorks scripts (the user overrides it with --sw-units)."""
+    return "m" if d < 1 else "in" if d <= 20 else "mm"
+
+
+def choose_unit(d, given=None):
+    """(unit, note): the unit given, else unit_rule(d)."""
+    if given:
+        return given, f"units {given} (given)"
+    u = unit_rule(d)
+    return u, (f"units {u} (guessed from the bounding-box diagonal {d:.4g}: below 1 m, 1 to 20 in, above 20 mm; "
+               f"override with --sw-units)")
+
+
+def unit_roundness(lengths_mm):
+    """Share of the lengths (mm) that are round in mm (multiples of 0.5 mm; metres alike) and in inches (multiples
+    of 1/16 in): dict(mm=share, in_=share, n=count). A drawn part's dimensions are round in the unit it was drawn
+    in."""
+    L = [float(x) for x in lengths_mm if x > 1e-9]
+    def share(step):
+        ok = [abs(x / step - round(x / step)) <= 0.02 and x >= step for x in L]
+        return sum(ok) / len(ok) if ok else 0.0
+    return dict(mm=share(0.5), in_=share(25.4 / 16), n=len(L))
+
+
+def unit_warning(unit, lengths_mm):
+    """A warning when the unit was guessed and the part's lengths (mm under that guess) are round in the other unit
+    (mm or inches) but not in the guessed one; else None."""
+    r = unit_roundness(lengths_mm)
+    if r["n"] < 3:
+        return None
+    mine, other, oname = (r["in_"], r["mm"], "mm") if unit == "in" else (r["mm"], r["in_"], "in")
+    if other >= 0.75 and mine < 0.5:
+        return (f"WARNING: units {unit} were guessed, but {100 * other:.0f} % of the part's {r['n']} main lengths are "
+                f"round in {oname} and {100 * mine:.0f} % in {unit}; if the STL is in {oname}, run again with "
+                f"--sw-units {oname}")
+    return None
+
+
 def load_mesh(path, units="mm"):
-    """Load an STL and return a cleaned trimesh in millimetres."""
+    """Load an STL and return a cleaned trimesh, scaled to mm when units are given (None: as it is)."""
     mesh = trimesh.load(path, force="mesh")
     mesh.merge_vertices()
     mesh.update_faces(mesh.nondegenerate_faces())
     mesh.update_faces(mesh.unique_faces())
     mesh.remove_unreferenced_vertices()
     trimesh.repair.fix_normals(mesh)
-    mesh.apply_scale(UNITS_TO_MM[units])
+    mesh.apply_scale(UNITS_TO_MM[units or "mm"])
     return mesh
 
 

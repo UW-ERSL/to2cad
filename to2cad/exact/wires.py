@@ -737,7 +737,8 @@ def solidworks_code(model, name):
         "from win32com.client import VARIANT",
         "",
         "NOTHING = VARIANT(pythoncom.VT_DISPATCH, None)",
-        "MM = 0.001",
+        "DOC_UNITS = globals().get(\"DOC_UNITS\", \"mm\")   # unit SolidWorks shows",
+        "MM = globals().get(\"MM\", 0.001)                # metres per model unit (the numbers in this script)",
         f"AXIS = ({_r(c[0])}, {_r(c[1])})          # axis point (x, y), mm",
         f"R = {_r(model.R)}                    # helix radius, mm",
         f"WIRE_D = {_r(2 * model.r)}               # wire diameter, mm",
@@ -809,7 +810,7 @@ class SW:
         try:
             self.model.Extension.SetUserPreferenceInteger(
                 sw_constant(self.app, "swUserPreferenceIntegerValue_e", "swUnitSystem"), 0,
-                sw_constant(self.app, "swUnitSystem_e", "swUnitSystem_MMGS"))
+                sw_constant(self.app, "swUnitSystem_e", {"mm": "swUnitSystem_MMGS", "in": "swUnitSystem_IPS", "m": "swUnitSystem_MKS"}[DOC_UNITS]))
         except Exception as ex:
             print(f"units: not set ({type(ex).__name__})")
         self.dims_ok, self.dims_failed, self.status = 0, [], []

@@ -100,13 +100,35 @@ def is_design(f):
 
 
 def find_pair(case):
-    """(envelope STL, design STL) of a case folder: one design STL (is_design) and one other STL."""
+    """(envelope STL or None, design STL) of a case folder: one design STL (is_design) and at most one other STL
+    (without one, the domain is the TO's bounding box: load_domain)."""
     fs = sorted(glob.glob(os.path.join(case, '*.[sS][tT][lL]')))
     to = [f for f in fs if is_design(f)]
     dom = [f for f in fs if f not in to]
-    if len(to) != 1 or len(dom) != 1:
-        raise ValueError('%s: expected one *_envelope.stl and one *_design.stl, found %s' % (case, fs))
-    return dom[0], to[0]
+    if len(to) != 1 or len(dom) > 1:
+        raise ValueError('%s: expected one *_design.stl and at most one envelope STL, found %s' % (case, fs))
+    return (dom[0] if dom else None), to[0]
+
+
+GROW = 0.005     # the domain of a TO without envelope: its bounding box grown by this x the diagonal (inputs.GROW)
+
+
+def box_triangles(lo, hi):
+    """The 12 triangles of an axis-aligned box."""
+    c = np.array([[lo[0], lo[1], lo[2]], [hi[0], lo[1], lo[2]], [hi[0], hi[1], lo[2]], [lo[0], hi[1], lo[2]],
+                  [lo[0], lo[1], hi[2]], [hi[0], lo[1], hi[2]], [hi[0], hi[1], hi[2]], [lo[0], hi[1], hi[2]]], float)
+    q = [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]     # outward
+    return np.array([c[[a, b, d]] for a, b, cc, d in q for (b, d) in ((b, cc), (cc, d))])
+
+
+def load_domain(fd, to):
+    """Domain triangles: the envelope STL fd, or (fd None) the bounding box of the TO triangles to, grown by GROW x
+    its diagonal."""
+    if fd:
+        return load_stl(fd)
+    p = to.reshape(-1, 3); lo, hi = p.min(0), p.max(0)
+    g = GROW * float(np.linalg.norm(hi - lo))
+    return box_triangles(lo - g, hi + g)
 
 
 def find_cases(root):
@@ -746,7 +768,8 @@ def analyze(case, res=RES, log=print):
     t0 = time.time()
     rng = np.random.default_rng(0)
     fd, ft = find_pair(case)
-    dom, to = load_stl(fd), load_stl(ft)
+    to = load_stl(ft)
+    dom = load_domain(fd, to)
     Rf, dev = frame(dom)
     dom, to = dom @ Rf, to @ Rf
     pd, pt = dom.reshape(-1, 3), to.reshape(-1, 3)

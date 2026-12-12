@@ -15,6 +15,8 @@ from shapely.ops import unary_union
 TMAX = 8.0      # thickest plate (mm)
 RATIO = 0.5     # thin run <= RATIO x the next shortest run
 MIN_FRAC = 0.03 # smallest plate, as a fraction of the TO volume
+from to2cad.to import size
+size.register(globals(), size.REF_CANTILEVER, ('TMAX',))    # mm as set on the cantilever (diagonal 128.06 mm), scaled to the part
 
 
 def runs(F, ax):

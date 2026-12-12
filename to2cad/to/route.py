@@ -19,8 +19,9 @@ Planar-truss test (what truss2d.fit assumes):
              within FACE_R x r + one voxel of a box face plane
 
 The voxel grid is analyze's (pitch = diagonal / 300), so every length above is relative to the part.
-Writes the case's output folder (out/to-casestudies/..., see to2cad.paths)/route.json. Units for the commands: m when the domain diagonal is below 1, else in
-(a guess from the size; check it).
+Writes the case's output folder (out/to-casestudies/..., see to2cad.paths)/route.json. Every route's command takes
+the case folder (its STL files only) and the same options (to2cad.to.inputs); sw_units_guess is the unit the
+SolidWorks script will use (core.unit_rule; --sw-units overrides it).
 
 Usage (from the repository root):  python -m to2cad.to.route CASE [CASE ...]      python -m to2cad.to.route --all data/to-casestudies
 """
@@ -44,7 +45,8 @@ def face_share(case, rep):
     and the share per plane (axis, side)."""
     fd, ft = analyze.find_pair(case)
     R = np.array(rep['frame']['R'])
-    dom, to = analyze.load_stl(fd) @ R, analyze.load_stl(ft) @ R
+    to = analyze.load_stl(ft)
+    dom, to = analyze.load_domain(fd, to) @ R, to @ R
     g = rep['grid']
     lo, h, shape = np.array(g['lo']), g['pitch'], tuple(g['shape'])
     D, _ = analyze.voxelize(dom, lo, shape, h)
@@ -84,12 +86,11 @@ def truss_test(case, rep):
 
 def route_case(case):
     rep = json.load(open(os.path.join(out_for(case), 'analysis.json')))
-    fd, ft = analyze.find_pair(case)
-    units = 'm' if np.linalg.norm(rep['domain']['size']) < 1 else 'in'
+    from to2cad.core import unit_rule
+    units = unit_rule(float(np.linalg.norm(rep['domain']['size'])))     # the SolidWorks scripts' unit (--sw-units)
     rt, cls = rep['route']['route'], rep['part_class']
-    name = os.path.basename(os.path.normpath(case)).lower()
-    args = '%s %s NAME --units %s' % (os.path.relpath(fd), os.path.relpath(ft), units)
-    out = dict(case=os.path.relpath(case), analyze_route=rt, part_class=cls, units_guess=units, truss_test=None)
+    args = '%s --name NAME' % os.path.relpath(case)                    # every route: the case folder's STL files
+    out = dict(case=os.path.relpath(case), analyze_route=rt, part_class=cls, sw_units_guess=units, truss_test=None)
     if rt == 'extrude':
         out.update(route='plates', command='python -m to2cad.to.run_plates ' + args)
     elif rt == 'height field':
@@ -100,10 +101,9 @@ def route_case(case):
         if ok:
             out.update(route='truss', command='python -m to2cad.solidworks.swtruss %s --detail 4' % args)
         elif any(k in cls.replace('(', ' ').replace('+', ' ').split() for k in ('4', '5')):
-            out.update(route='frame', command='python -m to2cad.solidworks.swframe EXACT_ORIGINAL.py %s %s --units %s --detail 3'
-                       % (os.path.relpath(ft), 'NAME', units),
-                       note='candidate: rods in the part class; swframe needs the exact model of the original '
-                            '(to2cad.cli) and hubs; not tested for applicability')
+            out.update(route='frame', command='python -m to2cad.solidworks.swframe %s --detail 3' % args,
+                       note='candidate: rods in the part class; hubs from the envelope\'s holes (none: members end on '
+                            'the domain\'s boundary); not tested for applicability')
         else:
             out.update(route='none', note='no reconstruction method applies (part class %s)' % cls)
     json.dump(out, open(os.path.join(out_for(case), 'route.json'), 'w'), indent=1)

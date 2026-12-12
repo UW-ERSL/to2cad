@@ -33,13 +33,20 @@ Python. On Debian or Ubuntu system Python, install it with
 
 ```
 to2cad                                   # GUI (or: python -m to2cad)
-to2cad-cli part.stl --units in -o out/   # command line, automatic everything
+to2cad-cli part.stl -o out/              # command line, automatic everything (the STL's numbers as they are)
+to2cad-cli part.stl --units in -o out/   # the STL in inches, scaled to mm
 to2cad-cli rotor.stl --units m --mode smooth --cyclic 6 -o out/
 to2cad-cli rotor.stl --units m --mode smooth --cyclic 6 --algebraic-only -o out/
 to2cad-cli bracket.stl --mode exact --mirror y --grid 0.5 -o out/
 ```
 
 `--name NAME` sets the output name (default: the STL file's stem).
+Units: without `--units` the STL's numbers are used as they are (as mm before); with it the STL is scaled to mm.
+The SolidWorks script's unit is `--sw-units`, else `--units`, else guessed from the bounding-box diagonal d in STL
+units: below 1 m, 1 to 20 in, above 20 mm (`core.unit_rule`). The script states it at its top (`DOC_UNITS`, `MM`)
+and the report gives the choice; when the unit was guessed and the part's main lengths (box extents, hole
+diameters) are round in the other unit (mm or in) but not in the guessed one, the report warns and names the
+`--sw-units` to use. The reconstruction itself does not depend on the unit.
 In exact mode each run writes `<name>.step`, a tessellated `<name>.stl` of the result, and
 `<name>_report.txt` with the deviation statistics, the options used, and the
 symmetry analysis; it also writes `<name>_cadquery.py`, a CadQuery script that rebuilds

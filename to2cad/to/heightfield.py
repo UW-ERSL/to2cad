@@ -22,15 +22,18 @@ since the cuts of one region's plate would remove the other regions of the same 
 import numpy as np
 import trimesh
 from to2cad.to import plates as _plates
+from to2cad.to import size
+SC = 1.0          # voxel pitch 1 mm on the cantilever (diagonal 128.06 mm) x SC, the part's scale
+size.register(globals(), size.REF_CANTILEVER)
 
 N_LEVELS = {1: 2, 2: 3, 3: 3, 4: 4, 5: 5}   # plates per detail level
 SAMPLES = 40                               # heights sampled between the mid-plane and the face
 MIN_AREA = 0.01                            # a layer whose section is below this x the footprint is dropped
 
 
-def draw_axis(to, bounds, pitch=1.0):
+def draw_axis(to, bounds, pitch=None):
     """The axis along which most TO columns hold one solid interval, and that fraction."""
-    F = to.voxelized(pitch).fill().matrix.astype(bool)
+    F = to.voxelized(pitch or 1.0 * SC).fill().matrix.astype(bool)
     best = None
     for a in range(3):
         W = np.moveaxis(F, a, -1).reshape(-1, F.shape[a])
@@ -102,8 +105,9 @@ def plates(to, bounds, detail, axis=None, log=print):
     return P
 
 
-def mirror_axis(to, bounds, pitch=1.0):
+def mirror_axis(to, bounds, pitch=None):
     """The axis whose mid-plane (of the original's box) mirrors the TO best (voxel overlap with its image)."""
+    pitch = pitch or 1.0 * SC
     g = to.voxelized(pitch).fill()
     pts = trimesh.transformations.transform_points(np.argwhere(g.matrix), g.transform)
     best = None

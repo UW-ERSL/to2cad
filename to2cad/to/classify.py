@@ -727,7 +727,8 @@ def classify(dom_tris, to_tris, res=RES):
 
 def classify_case(case, res=RES, write=True):
     fd, ft = analyze.find_pair(case)
-    r = classify(analyze.load_stl(fd), analyze.load_stl(ft), res)
+    to = analyze.load_stl(ft)
+    r = classify(analyze.load_domain(fd, to), to, res)
     r['case'] = os.path.relpath(case)
     if write:
         os.makedirs(os.path.join(out_for(case)), exist_ok=True)

@@ -2,7 +2,7 @@
 w x d normal to the path, w and d linear from start to end), a vertical cylinder at each joint that is not
 on a hub, the original's holes cut last.
 
-python -m to2cad.to.sweepref ORIGINAL_EXACT.py TO.stl NAME [--units in] [--detail 1-5]
+python -m to2cad.to.sweepref CASE|DESIGN.stl [--envelope ENV.stl] [--name NAME] [--detail 1-5] [--sw-units mm|in|m]
 """
 import argparse, math, sys
 import numpy as np
@@ -125,13 +125,13 @@ def compare(to, m, pitch=1.0):
 
 
 if __name__ == '__main__':
+    from to2cad.to import inputs
     ap = argparse.ArgumentParser()
-    ap.add_argument('base'); ap.add_argument('to'); ap.add_argument('name')
-    ap.add_argument('--units', default='in'); ap.add_argument('--detail', type=int, default=3)
+    inputs.add_args(ap, 3)
     a = ap.parse_args()
-    ns = swplates._namespace(a.base)
-    to = trimesh.load(a.to); to.apply_scale({'m': 1000.0, 'mm': 1.0, 'in': 25.4}[a.units])
-    hw = hubweb.detect(ns['original'], to)
+    I, a.name = inputs.from_args(a)
+    to = I['to']
+    hw = hubweb.detect(I['original'], to)
     R = members.members(hw['shadow'], hw['hubs'], to, hw['axis'], a.detail)
     s = build(R, hw['hubs'])
     cq.exporters.export(cq.Workplane().add(s), a.name + '.stl', tolerance=0.02, angularTolerance=0.2)

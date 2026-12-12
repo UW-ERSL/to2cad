@@ -21,6 +21,9 @@ from OCP.GeomAbs import GeomAbs_Cylinder
 from to2cad.to import plates
 
 MIN_RING = 0.6       # a hub needs TO material all round its hole over this fraction of the angles
+from to2cad.to import size
+SC = 1.0              # lengths inline are mm on the CrankArm (diagonal 162.4 mm) x SC, the part's scale
+size.register(globals(), size.REF_CRANKARM)
 
 
 def holes(original):
@@ -68,7 +71,7 @@ def _ring_radius(to, h, nlev=9):
         lvl = h['lo'] + t * (h['hi'] - h['lo'])
         sec = plates.section(to, k, lvl)
         for g in getattr(sec, 'geoms', [sec]):
-            if g.is_empty or not g.contains(Point(cu + h['r'] + 0.5, cv)) and not any(
+            if g.is_empty or not g.contains(Point(cu + h['r'] + 0.5 * SC, cv)) and not any(
                     Polygon(i).contains(Point(cu, cv)) for i in g.interiors):
                 continue
             ext = np.asarray(g.exterior.coords)
@@ -91,7 +94,7 @@ def shadow(to, axis):
     return unary_union(polys).buffer(0)
 
 
-def detect(original, to, pitch=0.5):
+def detect(original, to, pitch=None):
     """Hubs and web of a TO result, or None when the original has no hole the TO rings.
     Returns dict(axis, hubs=[dict(c, ri, ro, lo, hi)], web=(lo, hi), shadow=polygon)."""
     hs = holes(original)
@@ -103,18 +106,19 @@ def detect(original, to, pitch=0.5):
         if h['axis'] != axis:
             continue
         ro = _ring_radius(to, h)
-        if ro is not None and ro > h['r'] + 0.5:
+        if ro is not None and ro > h['r'] + 0.5 * SC:
             hubs.append(dict(c=h['c'], ri=h['r'], ro=ro, lo=h['lo'], hi=h['hi']))
     if not hubs:
         return None
     # web band: TO columns along the axis away from the hubs
+    pitch = 0.5 * SC if pitch is None else pitch
     V = to.voxelized(pitch).fill()
     idx = np.argwhere(V.matrix)
     pts = trimesh.transformations.transform_points(idx, V.transform)
     u, v = [i for i in range(3) if i != axis]
     far = np.ones(len(pts), bool)
     for hb in hubs:
-        far &= np.hypot(pts[:, u] - hb['c'][0], pts[:, v] - hb['c'][1]) > hb['ro'] + 2.0
+        far &= np.hypot(pts[:, u] - hb['c'][0], pts[:, v] - hb['c'][1]) > hb['ro'] + 2.0 * SC
     q = pts[far]
     if len(q) < 10:
         return None

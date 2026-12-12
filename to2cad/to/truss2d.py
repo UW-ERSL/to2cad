@@ -51,6 +51,10 @@ WEB_MIN = 0.002                                 # web regions below this share o
 FILLET_SHARE = 0.4                              # corner radius: this x the narrowest member
 COND = 0.1                                      # joint fit: a direction is fixed by the lines when its eigenvalue > this
 EDGE_REACH = 1.0                                # a joint within EDGE_REACH x its half-width of the outline goes on it
+# mm as set on cantilever Case 7 (bounding-box diagonal 128.06 mm), scaled to the part by size.set_size; SC is that
+# factor for the lengths written inline (HOLE_MIN, an area: SC ** 2)
+from to2cad.to import size
+size.register(globals(), size.REF_CANTILEVER, ('PITCH', 'DP_TOL', 'CHORD_GAP'))
 
 
 # ---------------------------------------------------------------- skeleton graph
@@ -154,8 +158,8 @@ def _outline(original, axis, level, cut=()):
     O = Polygon(np.round(np.array(O.exterior.coords), 3), [np.round(np.array(i.coords), 3) for i in O.interiors])
     for i, lo, hi in cut:
         x0, y0, x1, y1 = O.bounds
-        band = Polygon([(lo, y0 - 1), (hi, y0 - 1), (hi, y1 + 1), (lo, y1 + 1)]) if i == 0 else \
-            Polygon([(x0 - 1, lo), (x1 + 1, lo), (x1 + 1, hi), (x0 - 1, hi)])
+        band = Polygon([(lo, y0 - SC), (hi, y0 - SC), (hi, y1 + SC), (lo, y1 + SC)]) if i == 0 else \
+            Polygon([(x0 - SC, lo), (x1 + SC, lo), (x1 + SC, hi), (x0 - SC, hi)])
         O = O.difference(band)
         O = O if O.geom_type == 'Polygon' else max(O.geoms, key=lambda q: q.area)
         O = Polygon(np.round(np.array(O.exterior.coords), 3))
@@ -255,7 +259,7 @@ def _planar(proj, o2, O, detail, log, label):
     ring = O.exterior
     # skeleton graph in mm
     proj = ndimage.binary_opening(ndimage.binary_closing(proj, iterations=2), iterations=1)
-    proj = remove_small_holes(proj, max_size=int(HOLE_MIN / PITCH ** 2))   # pinholes of the TO, not openings
+    proj = remove_small_holes(proj, max_size=int(HOLE_MIN * SC ** 2 / PITCH ** 2))   # pinholes of the TO, not openings
     DT = ndimage.distance_transform_edt(proj) * PITCH
     S = skeletonize(proj)
     nodes, edges = _graph(S)
@@ -318,7 +322,7 @@ def _planar(proj, o2, O, detail, log, label):
     on_edge = set()
     deg = {q: sum(q in m[:2] for m in members) for q in J}
     for q in J:
-        if deg[q] == 1 and (ring.distance(Point(J[q])) < EDGE_REACH * 0.5 * wmax[q] + 0.5 or not O.contains(Point(J[q]))):
+        if deg[q] == 1 and (ring.distance(Point(J[q])) < EDGE_REACH * 0.5 * wmax[q] + 0.5 * SC or not O.contains(Point(J[q]))):
             J[q] = np.array(ring.interpolate(ring.project(Point(J[q]))).coords[0]); on_edge.add(q)
     # member lines: least-squares line through each member's skeleton pixels
     lines = {}
@@ -342,7 +346,7 @@ def _planar(proj, o2, O, detail, log, label):
         for j in ch:
             if i < j and set(members[i][:2]) & set(members[j][:2]):
                 (fi, ni), (fj, nj) = members[i][3], members[j][3]
-                if ni @ nj > 0.999 and abs((fj - fi) @ ni) < 0.1:
+                if ni @ nj > 0.999 and abs((fj - fi) @ ni) < 0.1 * SC:
                     grp[find(j)] = find(i)
     for r in {find(i) for i in ch}:
         g = [i for i in ch if find(i) == r]
@@ -405,8 +409,8 @@ def _planar(proj, o2, O, detail, log, label):
                 pts = [np.array(g.coords[0]) for g in getattr(hit, 'geoms', [hit]) if not g.is_empty]
                 if pts:
                     g = min(np.linalg.norm(p - x) for p in pts)
-                    if g < max(m[2], 1.0):
-                        ext[i] += g + 0.5
+                    if g < max(m[2], 1.0 * SC):
+                        ext[i] += g + 0.5 * SC
         m.append(tuple(ext))
     poly = section(J, members, O)
     log('%s: %d joints (%d on the outline), %d members, widths %s mm'
@@ -443,9 +447,9 @@ def _inward(O, x):
     """Foot of x on the outline of O and the unit inward normal there."""
     ring = O.exterior; s = ring.project(Point(x))
     f = np.array(ring.interpolate(s).coords[0])
-    t = np.array(ring.interpolate(s + 0.01).coords[0]) - np.array(ring.interpolate(s - 0.01).coords[0])
+    t = np.array(ring.interpolate(s + 0.01 * SC).coords[0]) - np.array(ring.interpolate(s - 0.01 * SC).coords[0])
     n = np.array([-t[1], t[0]]) / (np.linalg.norm(t) + 1e-12)
-    if not O.contains(Point(f + 0.05 * n)):
+    if not O.contains(Point(f + 0.05 * SC * n)):
         n = -n
     return f, n
 
@@ -456,9 +460,9 @@ def chord(A, C, w, edge, ext=(0.0, 0.0)):
     f, n = edge; t = np.array([n[1], -n[0]])
     sa, sc = (A - f) @ t, (C - f) @ t
     u = 1.0 if sc >= sa else -1.0
-    sa, sc = sa - u * (ext[0] + 0.02), sc + u * (ext[1] + 0.02)
+    sa, sc = sa - u * (ext[0] + 0.02 * SC), sc + u * (ext[1] + 0.02 * SC)
     fa, fc = f + sa * t, f + sc * t
-    return Polygon([fa - 0.05 * n, fc - 0.05 * n, fc + w * n, fa + w * n]), (fa, fa + w * n), (fc, fc + w * n)
+    return Polygon([fa - 0.05 * SC * n, fc - 0.05 * SC * n, fc + w * n, fa + w * n]), (fa, fa + w * n), (fc, fc + w * n)
 
 
 def section(J, members, O, log=None):
@@ -506,6 +510,6 @@ def web_strips(webm, o, O, v_web, vs, log=print):
         tt = np.array([nrm[1], -nrm[0]]); sv = (X - f) @ tt
         s0, s1 = sv.min() - PITCH / 2, sv.max() + PITCH / 2
         d = vol[i - 1] * vs / PITCH / webm.shape[2] / (s1 - s0)   # mean section area over the core, per length
-        strip = Polygon([f + s0 * tt - 0.05 * nrm, f + s1 * tt - 0.05 * nrm, f + s1 * tt + d * nrm, f + s0 * tt + d * nrm])
+        strip = Polygon([f + s0 * tt - 0.05 * SC * nrm, f + s1 * tt - 0.05 * SC * nrm, f + s1 * tt + d * nrm, f + s0 * tt + d * nrm])
         out.append((strip.intersection(Polygon(O.exterior)), vol[i - 1] / webm.sum()))
     return out

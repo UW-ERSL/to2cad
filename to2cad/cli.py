@@ -11,7 +11,11 @@ def main(argv=None):
     ap.add_argument("stl")
     ap.add_argument("-o", "--out-dir", default=".")
     ap.add_argument("--name", default="", help="output name (default: the STL file's stem)")
-    ap.add_argument("--units", default=o.units, choices=["mm", "cm", "m", "in"])
+    ap.add_argument("--units", default=o.units, choices=["mm", "cm", "m", "in"],
+                    help="the STL's unit, scaled to mm (default: its numbers as they are)")
+    ap.add_argument("--sw-units", default=None, choices=["mm", "in", "m"],
+                    help="unit of the SolidWorks script (default: --units, else guessed from the size: "
+                         "diagonal below 1 m, 1 to 20 in, above 20 mm)")
     ap.add_argument("--mode", default=o.mode, choices=["auto", "exact", "smooth"])
     ap.add_argument("--tol", type=float, default=0.0, help="fit tolerance in mm (0 = auto)")
     ap.add_argument("--symmetry", default=o.symmetry, choices=["off", "auto", "manual"])
@@ -59,7 +63,7 @@ def main(argv=None):
         from to2cad import core
         os.environ["TO2CAD_HIGH_MEMORY"] = "1"
         core.HIGH_MEMORY = True
-    o = Options(units=a.units, mode=a.mode, tolerance=a.tol, symmetry=a.symmetry,
+    o = Options(units=a.units, sw_units=a.sw_units, mode=a.mode, tolerance=a.tol, symmetry=a.symmetry,
                 mirror_x="x" in a.mirror, mirror_y="y" in a.mirror, mirror_z="z" in a.mirror,
                 cyclic=a.cyclic, cyclic_axis=a.axis, dihedral=a.dihedral,
                 surfaces=[s for s in a.surfaces.split(",") if s], algebraic_only=a.algebraic_only,

@@ -990,7 +990,7 @@ import win32com.client
 from win32com.client import VARIANT
 
 NOTHING = VARIANT(pythoncom.VT_DISPATCH, None)
-MM = 0.001
+MM = globals().get("MM", 0.001)   # metres per model unit (the numbers in this script)
 DATA = json.loads(DATA_JSON)
 FM_SWEEP = 17                    # swFeatureNameID_e.swFmSweep (SolidWorks 2025)
 BASE = {0: "Right Plane", 1: "Top Plane", 2: "Front Plane"}     # the plane normal to x, y, z

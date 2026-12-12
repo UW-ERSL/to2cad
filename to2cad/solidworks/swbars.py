@@ -11,7 +11,8 @@ Each bar is its own feature, so it can be suppressed. Bar widths and depths come
 detail level sets how many); equal end radii in different sketches are linked to one global variable by
 swgen's link_dimensions, so a width class is one parameter.
 
-python -m to2cad.solidworks.swbars ORIGINAL_EXACT.py TO.stl NAME [--units in] [--detail 1-5] [--plot]
+python -m to2cad.solidworks.swbars CASE|DESIGN.stl [--envelope ENV.stl] [--name NAME] [--detail 1-5] [--sw-units mm|in|m]
+       [--fillet R] [--plot] [--no-verify]   (inputs: to2cad.to.inputs; hubs from the envelope's holes)
 """
 import argparse, math, os, sys
 import numpy as np
@@ -32,6 +33,9 @@ DETAIL = {1: dict(widths=1, depths=1, straight=2.0, short=6.0, digits=2),
           4: dict(widths=3, depths=3, straight=1.0, short=4.0, digits=3),
           5: dict(widths=0, depths=0, straight=0.5, short=3.0, digits=3)}
 EPS = 1e-3      # mm: cut prisms reach this far past the faces (OCC leaves coplanar faces whole)
+# mm as set on the CrankArm (bounding-box diagonal 162.4 mm), scaled to the part by size.set_size; SC: that factor
+from to2cad.to import size, inputs
+size.register(globals(), size.REF_CRANKARM, (), {'DETAIL': ('straight', 'short')})
 
 
 def classes(x, w, k):
@@ -112,8 +116,8 @@ def slot_plan(loop, i, j):
     dims = []
     for k, e in ((i, a0), (j, a1)):
         c = cen(e)
-        dims += [('dim', 'H', [('SKETCHPOINT', c), ('ORIGIN', None)], (c[0] / 2, c[1] - 8.0), 'joint %d x' % k),
-                 ('dim', 'V', [('SKETCHPOINT', c), ('ORIGIN', None)], (c[0] - 8.0, c[1] / 2), 'joint %d y' % k)]
+        dims += [('dim', 'H', [('SKETCHPOINT', c), ('ORIGIN', None)], (c[0] / 2, c[1] - 8.0 * SC), 'joint %d x' % k),
+                 ('dim', 'V', [('SKETCHPOINT', c), ('ORIGIN', None)], (c[0] - 8.0 * SC, c[1] / 2), 'joint %d y' % k)]
     dims.append(('dim', 'any', [('SKETCHSEGMENT', a1[2])], tuple(np.array(a1[2]) + (np.array(a1[2]) - cen(a1))),
                  'radius of the bar end at joint %d' % j))
     return rels + dims
@@ -157,7 +161,7 @@ def features(M):
     return feats, union
 
 
-def write(path, name, M, r_fillet=1.0, nd=6, digits=3, detail=None):
+def write(path, name, M, r_fillet=1.0, nd=6, digits=3, detail=None, unit='mm'):
     feats, union = features(M)
     if M['axis'] != 2:
         raise NotImplementedError('hub axis along %s: only z for now' % 'xyz'[M['axis']])
@@ -195,7 +199,6 @@ def write(path, name, M, r_fillet=1.0, nd=6, digits=3, detail=None):
          'R_FILLET = %.2f                # mm, fillet radius on re-entrant edges (0: none)' % r_fillet,
          'ROUND_DIGITS = %d                # significant digits of the dimensions, set after the checks (0: as fitted)' % digits,
          'DEFER_ROUNDING = True           # rounding after the junction fillets',
-         'DIM_DECIMALS = 2                # decimal places shown on length dimensions (document units: mm)',
          '# detail level %s (1: fewest dimensions ... 5: smallest model error)' % detail, '',
          'AXIS_I, AXIS_J = %d, %d           # model axes of the sketch coordinates (a, b)' % (i0, j0),
          'PLANE_NAME = "Front Plane"', 'PLANE_INDEX = 0',
@@ -235,30 +238,29 @@ def write(path, name, M, r_fillet=1.0, nd=6, digits=3, detail=None):
     L += [']', '']
     head, _ = swgen._RUNTIME.split('if __name__ == "__main__":')
     L.append(head + swplates.FILLET_CODE)
-    open(path, 'w').write('\n'.join(L) + '\n')
+    open(path, 'w').write(swgen.with_units('\n'.join(L) + '\n', unit))      # model in mm, shown in unit
     return dict(volume=feats[-1]['volume'], concave=nj, union=union, features=len(feats))
 
 
 if __name__ == '__main__':
     import time
     ap = argparse.ArgumentParser()
-    ap.add_argument('base', help="to2cad's exact script of the original (out_NAME/NAME_cadquery.py)")
-    ap.add_argument('to'); ap.add_argument('name')
-    ap.add_argument('--units', default='in'); ap.add_argument('--detail', type=int, default=3, choices=range(1, 6))
-    ap.add_argument('--fillet', type=float, default=1.0)
+    inputs.add_args(ap, 3)
+    ap.add_argument('--fillet', type=float, default=None, help='junction fillet (default: 1.0 x the diagonal / 162.4)')
     ap.add_argument('--plot', action='store_true')
     ap.add_argument('--no-verify', action='store_true')
     a = ap.parse_args()
     t0 = time.time()
-    ns = swplates._namespace(a.base)
-    to = trimesh.load(a.to); to.apply_scale({'m': 1000.0, 'mm': 1.0, 'in': 25.4}[a.units])
-    to = max(to.split(only_watertight=False), key=lambda b: len(b.faces))
-    M = fit(ns['original'], to, a.detail)
+    I, a.name = inputs.from_args(a)
+    to = I['to']
+    a.fillet = 1.0 * SC if a.fillet is None else a.fillet
+    M = fit(I['original'], to, a.detail)
     D = DETAIL[a.detail]
     print('skeleton: %d joints (%d on hubs), %d bars; mid-plane %.3g mm; widths %s; depths %s'
           % (len(M['joints']), len(M['hub_of']), len(M['bars']), M['mid'],
              sorted({'%.3g' % b['w'] for b in M['bars']}), sorted({'%.3g' % b['d'] for b in M['bars']})))
-    info = write(a.name + '_solidworks.py', a.name + '_solidworks', M, a.fillet, digits=D['digits'], detail=a.detail)
+    info = write(a.name + '_solidworks.py', a.name + '_solidworks', M, a.fillet, digits=D['digits'], detail=a.detail,
+                 unit=I['unit'])
     s = info['union']
     cq.exporters.export(cq.Workplane().add(s), a.name + '.step')
     cq.exporters.export(cq.Workplane().add(s), a.name + '.stl', tolerance=0.02, angularTolerance=0.2)
@@ -267,17 +269,8 @@ if __name__ == '__main__':
           % (a.name, info['features'], info['concave']))
     print('model: valid %s, solids %d; volume: TO %.0f, model %.0f mm^3 (%+.1f %%)'
           % (s.isValid(), len(s.Solids()), to.volume, m.volume, 100 * (m.volume / to.volume - 1)))
-    lo = np.minimum(to.bounds[0], m.bounds[0]) - 1; pitch = 1.0
-    shape = tuple(np.ceil((np.maximum(to.bounds[1], m.bounds[1]) + 1 - lo) / pitch).astype(int) + 1)
-
-    def vox(mesh):
-        g = mesh.voxelized(pitch).fill(); idx = np.argwhere(g.matrix)
-        pts = trimesh.transformations.transform_points(idx, g.transform)
-        G = np.zeros(shape, bool); k = np.round((pts - lo) / pitch).astype(int); G[k[:, 0], k[:, 1], k[:, 2]] = True
-        return G
-    A, B = vox(to), vox(m); both = (A & B).sum()
-    print('voxel overlap (1 mm voxels): %.0f %% of the TO is in the model, %.0f %% of the model is in the TO'
-          % (100 * both / A.sum(), 100 * both / B.sum()))
+    from to2cad.to import validate
+    print('voxel overlap: %.0f %% of the TO is in the model, %.0f %% of the model is in the TO' % validate.overlap(to, m))
     if a.plot:
         import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
         from shapely.geometry import LineString

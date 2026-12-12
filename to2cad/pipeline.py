@@ -14,7 +14,8 @@ from to2cad.mesh.symmetry import detect, group_matrices, spec_from_options
 
 @dataclass
 class Options:
-    units: str = "mm"                  # mm, cm, m, in
+    units: str = None                  # mm, cm, m, in: the STL scaled to mm; None: its numbers as they are
+    sw_units: str = None               # unit of the SolidWorks scripts (mm, in, m); None: units, else core.unit_rule
     mode: str = "auto"                 # auto, exact, smooth
     tolerance: float = 0.0             # mm; 0 = automatic
     # symmetry
@@ -469,8 +470,36 @@ def _write_approx_script(res, approx, stem, log):
     res.report += "\n" + line
 
 
+def sw_units(path, o):
+    """(unit, mm per model unit, note) of the SolidWorks scripts: with --units the model is in mm and the scripts
+    show --sw-units or --units; without, the model keeps the STL's numbers and their unit is --sw-units or
+    core.unit_rule of the STL's bounding-box diagonal."""
+    from to2cad.core import UNITS_TO_MM, choose_unit
+    if o.units:
+        u = o.sw_units or (o.units if o.units in ("mm", "in", "m") else "mm")
+        return u, 1.0, f"units {u} ({'given' if o.sw_units else 'from --units ' + o.units}); model in mm"
+    import trimesh
+    d = float(np.linalg.norm(trimesh.load(path, force="mesh").extents))
+    u, note = choose_unit(d, o.sw_units)
+    return u, UNITS_TO_MM[u], note
+
+
+def main_lengths(shape):
+    """Lengths a designer would have drawn: the box extents and the diameters of cylindrical faces (model units)."""
+    bb = shape.BoundingBox()
+    L = [bb.xlen, bb.ylen, bb.zlen]
+    for f in shape.Faces():
+        if f.geomType() == "CYLINDER":
+            r = round(f._geomAdaptor().Cylinder().Radius(), 9)
+            if 2 * r not in L:
+                L.append(2 * r)
+    return L
+
+
 def save(res, path, o, log=print, out_dir=None):
     out_dir = out_dir or o.out_dir
+    from to2cad.solidworks.swgen import with_units
+    sw_unit, sw_mm, sw_note = sw_units(path, o) if o.export_solidworks else ("mm", 1.0, "")
     os.makedirs(out_dir, exist_ok=True)
     base = o.name or os.path.splitext(os.path.basename(path))[0]
     # exact: NAME.step, NAME.stl, NAME_cadquery.py, NAME_solidworks.py, NAME_report.txt; smooth: NAME_smooth.*
@@ -534,7 +563,7 @@ def save(res, path, o, log=print, out_dir=None):
                 code = solidworks_code(res.extras["wires"], swname)
                 f = os.path.join(out_dir, swname + ".py")
                 with open(f, "w") as fh:
-                    fh.write(code)
+                    fh.write(with_units(code, sw_unit, sw_mm))
                 files.append(f)
                 msg = "helix + circular-profile sweep per wire family, circular patterns, cuts (not stand-in checked)"
             except ValueError as e:
@@ -631,7 +660,7 @@ def save(res, path, o, log=print, out_dir=None):
                     fh.write("# CadQuery check failed: the CadQuery API stand-in's booleans failed for this part:\n"
                              f"# {failed}\n# The script checks volume and centre of mass after every feature in "
                              "SolidWorks.\n")
-                fh.write(code)
+                fh.write(with_units(code, sw_unit, sw_mm))   # checked as written in mm; the units only scale it
             files.append(f)
             msg = (f"written, CadQuery check failed ({failed})" if cq_failed else
                    "written, no stand-in check (the script checks each loft's volume in SolidWorks)" if no_check
@@ -640,6 +669,14 @@ def save(res, path, o, log=print, out_dir=None):
             msg = "not written: " + failed
         log("SolidWorks script: " + msg)
         res.report += "\nSolidWorks script: " + msg
+    if any(g.endswith("_solidworks.py") for g in files):
+        from to2cad.core import unit_warning
+        note = "SolidWorks " + sw_note
+        guessed = not o.units and not o.sw_units
+        w = unit_warning(sw_unit, [x * sw_mm for x in main_lengths(res.shape)]) if guessed and res.shape is not None else None
+        for line_ in [note] + ([w] if w else []):
+            log(line_)
+            res.report += "\n" + line_
     f = os.path.join(out_dir, stem + "_report.txt")
     with open(f, "w") as fh:
         fh.write(res.report + "\n\noptions:\n" + o.to_json() + "\n\nsymmetry analysis:\n" +

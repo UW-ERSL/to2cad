@@ -29,6 +29,10 @@ SHORT_MEMBER = 5.0    # a member shorter than this merges its two joints (mm)
 RADII = {1: 1, 2: 1, 3: 2, 4: 3, 5: 0}      # bend radius classes by detail level (0: every bend its own)
 DIGITS = {1: 2, 2: 2, 3: 2, 4: 3, 5: 3}     # significant digits of the class radii
 HUB_BAND = 4.0        # a hub member whose chain lies mostly within this of the hub's face goes straight to it (mm)
+# mm as set on the CrankArm (bounding-box diagonal 162.4 mm), scaled to the part by size.set_size; SC: that factor
+# (S is the skeleton module here, so the factor is SC as in every module)
+from to2cad.to import size
+size.register(globals(), size.REF_CRANKARM, ('TOL', 'MERGE', 'HUB_REACH', 'MIN_MEMBER', 'SHORT_MEMBER', 'HUB_BAND'))
 
 
 def _medial(shadow, hubs, pix):
@@ -46,7 +50,7 @@ def _medial(shadow, hubs, pix):
         cut = False
         for ch in chains:
             free = [deg[ch[0]] == 1, deg[ch[-1]] == 1]
-            near_hub = any(min(Point(*xy(ch[k])).distance(d) for d in disks) < 2.0 for k in (0, -1)) if disks else False
+            near_hub = any(min(Point(*xy(ch[k])).distance(d) for d in disks) < 2.0 * SC for k in (0, -1)) if disks else False
             if any(free) and not all(free) and len(ch) * pix < S.SPUR and not near_hub:
                 for p in (ch[:-1] if free[0] else ch[1:]):
                     sk[p] = False
@@ -136,8 +140,9 @@ def _arc_r(e):
     return float(np.linalg.norm(np.array(e[1]) - c))
 
 
-def path_points(path, h=0.25):
+def path_points(path, h=None):
     """Points along a path (mm), spacing about h, and their arc length."""
+    h = 0.25 * SC if h is None else h
     P = []
     for e in path:
         if e[0] == 'line':
@@ -321,13 +326,13 @@ def members(shadow, hubs, to=None, axis=2, detail=3, pix=S.PIX):
                                                            max(S.MIN_WIDTH, 0.6 * med), 1.6 * med))
             m['centre'] = float(np.mean(cz))
         else:
-            m['d0'] = m['d1'] = float(np.mean(dz)) if dz else 1.0
+            m['d0'] = m['d1'] = float(np.mean(dz)) if dz else 1.0 * SC
             m['centre'] = float(np.mean(cz)) if cz else 0.0
     # paths again, with arcs no tighter than the section's half-width (and 0.2 mm)
     # bend radii in classes (RADII by level; 0: each its own), rounded to the level's digits: equal radii are
     # linked to one global variable in SolidWorks
     for m in M:
-        m['path'] = _fillet_path(m['V'], m['chain'], tol, 0.5 * max(m['w0'], m['w1']) + 0.2, m['aim'])
+        m['path'] = _fillet_path(m['V'], m['chain'], tol, 0.5 * max(m['w0'], m['w1']) + 0.2 * SC, m['aim'])
     rs = [(_arc_r(e), m) for m in M for e in m['path'] if e[0] == 'arc']
     rset = None
     if RADII[detail] and rs:
@@ -336,7 +341,7 @@ def members(shadow, hubs, to=None, axis=2, detail=3, pix=S.PIX):
         cl = swbars.classes(x, np.ones(len(x)), RADII[detail])
         rset = sorted({swbars._sig(v, DIGITS[detail]) for v in cl})
     for m in M:
-        m['path'] = _fillet_path(m['V'], m['chain'], tol, 0.5 * max(m['w0'], m['w1']) + 0.2, m['aim'], rset)
+        m['path'] = _fillet_path(m['V'], m['chain'], tol, 0.5 * max(m['w0'], m['w1']) + 0.2 * SC, m['aim'], rset)
         m['length'] = float(path_points(m['path'])[1][-1])
     L = np.array([m['length'] for m in M])
     mid = float(np.average([m['centre'] for m in M], weights=L))

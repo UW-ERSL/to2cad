@@ -18,7 +18,8 @@ In SolidWorks (calls checked with sw_probe_sweep.py, SolidWorks 2025):
 Sketch points on the new planes come from each sketch's ModelToSketchTransform (read in the probe: rotation
 R applied as p R, then the translation), so no plane orientation is assumed.
 
-python -m to2cad.solidworks.swsweep ORIGINAL_EXACT.py TO.stl NAME [--units in] [--detail 1-5] [--plot]
+python -m to2cad.solidworks.swsweep CASE|DESIGN.stl [--envelope ENV.stl] [--name NAME] [--detail 1-5] [--sw-units mm|in|m]
+       [--plot] [--no-verify]   (inputs: to2cad.to.inputs; hubs from the envelope's holes)
 """
 import argparse, math, os, sys
 import numpy as np
@@ -45,6 +46,9 @@ HUB_END = 0.6    # widest member end on a hub, x the hub's outer radius
 HUB_FLARE = 1.25 # a member's end on a hub at most this x its other end (width and depth)
 TRIM = 0.5       # mm, members stop this short of a joint's centre, inside its node
 NODE_CAP = 2.5   # a node's radius at most this x the widest member end there
+# mm as set on the CrankArm (bounding-box diagonal 162.4 mm), scaled to the part by size.set_size; SC: that factor
+from to2cad.to import size
+size.register(globals(), size.REF_CRANKARM, ('TRIM',))
 # detail level: classes of section widths and depths (0: every member end its own), significant digits
 DETAIL = {1: dict(widths=1, depths=1, digits=2), 2: dict(widths=2, depths=1, digits=2),
           3: dict(widths=2, depths=2, digits=2), 4: dict(widths=3, depths=3, digits=3),
@@ -87,18 +91,19 @@ def sections(m, z):
     return out
 
 
-def node_sizes(R, hw, to, pix=0.25):
+def node_sizes(R, hw, to, pix=None):
     """The TO's size at each joint: radius of the largest disk in the shadow (outside the hub disks) within
     2 mm of the joint, and half the TO's thickness along the hub axis through it."""
     from scipy import ndimage
     from shapely.geometry import Point
     from to2cad.to import skeleton as K
+    pix = 0.25 * SC if pix is None else pix
     reg = hw['shadow']
     for h in hw['hubs']:
         reg = reg.difference(Point(*h['c']).buffer(h['ro']))
     mask, (x0, y0) = K._raster(reg, pix)
     edt = ndimage.distance_transform_edt(mask) * pix
-    w = int(round(2.0 / pix))
+    w = int(round(2.0 * SC / pix))
     out = {}
     for j, p in enumerate(R['joints']):
         i0, j0 = int((p[0] - x0) / pix), int((p[1] - y0) / pix)
@@ -117,12 +122,12 @@ def fit(original, to, detail):
     R['detail'] = detail
     R['node_to'] = node_sizes(R, hw, to)
     lo_h, hi_h = min(h['lo'] for h in hw['hubs']), max(h['hi'] for h in hw['hubs'])
-    R['c_max'] = min(R['mid'] - lo_h, hi_h - R['mid']) - 0.1
+    R['c_max'] = min(R['mid'] - lo_h, hi_h - R['mid']) - 0.1 * SC
     z = R['mid']
     lo_h, hi_h = min(h['lo'] for h in hw['hubs']), max(h['hi'] for h in hw['hubs'])
     for m in R['members']:
         for k in ('d0', 'd1'):
-            m[k] = min(m[k], 2 * min(z - lo_h, hi_h - z) - 0.2)
+            m[k] = min(m[k], 2 * min(z - lo_h, hi_h - z) - 0.2 * SC)
         # widest end on a hub: HUB_END x its outer radius (a wider end meeting the hub at a slant stuck out past it)
         # and no flare towards a hub: at most HUB_FLARE x the other end, in width and depth (the TO's fan at the
         # hub left wide flat end faces beside it in SolidWorks)
@@ -178,13 +183,20 @@ def fit(original, to, detail):
     for m in R['members']:
         for end, j in ((0, m['i']), (1, m['j'])):
             if j in rj:
-                m['path'] = trim(m['path'], end, TRIM if TRIM <= 0.3 * rj[j] else round(0.3 * rj[j], 1))
+                m['path'] = trim(m['path'], end, TRIM if TRIM <= 0.3 * rj[j] else _r01(0.3 * rj[j]))
     return R
 
 
-def into_hub(path, end, hub, w, margin=0.3):
+def _r01(x):
+    """x rounded to 0.1 mm times the power of ten of the part's scale (size.p10)."""
+    g = 0.1 * size.p10(size.REF_CRANKARM)
+    return round(x / g) * g
+
+
+def into_hub(path, end, hub, w, margin=None):
     """Path extended straight along its end direction into the hub until the end section's sides (w/2 either
     side of the path) are inside the hub's disk by margin; at most to the hub's centre."""
+    margin = 0.3 * SC if margin is None else margin
     t = tangent(path, end) * (1 if end == 1 else -1)          # outward at this end, i.e. into the hub
     p = np.array(path[-1][-1] if end == 1 else path[0][1], float)
     c, ro = np.asarray(hub['c'], float), hub['ro']
@@ -198,14 +210,14 @@ def into_hub(path, end, hub, w, margin=0.3):
     # cut's volume depend on the lofts' small differences)
     # first choice: halfway between the hole and the outer face, the same for every member on this hub (the end
     # distances are then one linked dimension)
-    D = round(0.5 * (hub['ri'] + ro), 1)
+    D = _r01(0.5 * (hub['ri'] + ro))
     u = (p - c) / np.linalg.norm(p - c)
     if abs(u @ t + 1) < 1e-6 and np.linalg.norm(p - c) > D:       # the end segment runs at the centre
         q = c + u * D
         if out(q) <= 0 and min(np.linalg.norm(q + k * 0.5 * w * n - c) for k in (-1, 1)) >= hub['ri'] + margin:
             s = float(np.linalg.norm(p - q))
             return _extend(path, end, p, q)
-    S = [x for x in np.arange(0.0, max(chord, 0.0), 0.1)
+    S = [x for x in np.arange(0.0, max(chord, 0.0), 0.1 * SC)
          if np.linalg.norm(p + x * t - c) >= hub['ri'] + margin
          and min(np.linalg.norm(p + x * t + k * 0.5 * w * n - c) for k in (-1, 1)) >= hub['ri'] + margin]
     if len(S) == 0:
@@ -252,7 +264,7 @@ def trim(path, end, s):
     unions of such lofts lost material)."""
     path = list(path)
     k = 0 if end == 0 else -1
-    while len(path) > 1 and edge_length(path[k]) < s + 0.5:
+    while len(path) > 1 and edge_length(path[k]) < s + 0.5 * SC:
         s -= edge_length(path[k])
         path.pop(k)
     if s <= 0:
@@ -267,7 +279,7 @@ def _trim_edge(path, end, s):
     if e[0] == 'line':
         p, q = np.array(e[1]), np.array(e[2])
         L = np.linalg.norm(q - p)
-        if L < s + 0.5:
+        if L < s + 0.5 * SC:
             return path
         u = (q - p) / L
         e = ('line', tuple(p + s * u), e[2]) if end == 0 else ('line', e[1], tuple(q - s * u))
@@ -279,7 +291,7 @@ def _trim_edge(path, end, s):
         sw = (a1 - a0) % (2 * math.pi)
         if not ((ang(m_) - a0) % (2 * math.pi) < sw):
             sw -= 2 * math.pi
-        if abs(sw) * r < s + 0.5:
+        if abs(sw) * r < s + 0.5 * SC:
             return path
         ds = math.copysign(s / r, sw)
         if end == 0:
@@ -364,7 +376,7 @@ def end_refs(R, m):
             c = np.array(members.S_circle(*e[1:]))
             off = abs(np.linalg.norm(q - c) - np.linalg.norm(np.array(e[1]) - c))
         p = np.array(e[1] if end == 0 else e[-1])
-        ok = off < 1e-6 and np.linalg.norm(p - q) > 0.05
+        ok = off < 1e-6 and np.linalg.norm(p - q) > 0.05 * SC
         out.append((kind, int(k), (float(q[0]), float(q[1]))) if ok else None)
     return out
 
@@ -427,7 +439,7 @@ def steps(R):
     return out, union
 
 
-def write(path, name, R, detail=None, nd=6):
+def write(path, name, R, detail=None, nd=6, unit='mm'):
     S, union = steps(R)
     z = R['mid']
     R0, back = swgen.BUILD_FRAME[2]
@@ -445,7 +457,7 @@ def write(path, name, R, detail=None, nd=6):
          'Needs: Windows, SolidWorks, Python with pywin32 (pip install pywin32).',
          'Run:   python %s.py [C:\\\\path\\\\part.SLDPRT]' % name, '"""', '',
          'R_FILLET = 0.0', 'ROUND_DIGITS = %d                # significant digits of the dimensions, set at the end (0: as fitted)' % DETAIL[detail or 3]['digits'],
-         'DEFER_ROUNDING = True', 'DIM_DECIMALS = 2',
+         'DEFER_ROUNDING = True',          # DIM_DECIMALS: by the unit shown (swgen)
          'DIMENSION = True                # relations and dimensions in the member sketches (False: geometry only)',
          '# detail level %s (1: fewest dimensions ... 5: smallest model error)' % detail, '',
          'AXIS_I, AXIS_J = 0, 1', 'PLANE_NAME = "Front Plane"', 'PLANE_INDEX = 0',
@@ -484,7 +496,7 @@ def write(path, name, R, detail=None, nd=6):
           'XCUTS = []', 'BLENDS = []', 'JUNCTIONS = []', '']
     head, _ = swgen._RUNTIME.split('if __name__ == "__main__":')
     L.append(head + SWEEP_CODE)
-    open(path, 'w').write('\n'.join(L) + '\n')
+    open(path, 'w').write(swgen.with_units('\n'.join(L) + '\n', unit))      # model in mm, shown in unit
     return dict(volume=S[-1]['volume'], union=union, steps=len(S))
 
 
@@ -522,7 +534,9 @@ def verify(script_path, ref, timeout=900, subs=()):
     db = max(abs(x - y) for x, y in zip((b.xmin, b.ymin, b.zmin, b.xmax, b.ymax, b.zmax), bb))
     dc = math.dist(c, cr)
     # 0.1 %: Booleans on lofted faces differ by a few mm^3 between runs of OCC; boxes of B-spline faces are loose
-    ok = abs(v - vr) <= 1e-3 * vr and dc <= 0.05 and db <= 0.5
+    # (centres within 0.05 mm and boxes within 0.5 mm on the CrankArm's diagonal of 162.4 mm: fractions of the box's)
+    dg = math.dist(bb[:3], bb[3:])
+    ok = abs(v - vr) <= 1e-3 * vr and dc <= 3e-4 * dg and db <= 3e-3 * dg
     return ok, log + '\nstand-in: volume %.3f, reference %.3f mm^3; centres of mass %.5f mm apart; bounding boxes %.5f mm' % (v, vr, dc, db)
 
 
@@ -1049,16 +1063,15 @@ if __name__ == "__main__":
 if __name__ == '__main__':
     import time
     ap = argparse.ArgumentParser()
-    ap.add_argument('base'); ap.add_argument('to'); ap.add_argument('name')
-    ap.add_argument('--units', default='in'); ap.add_argument('--detail', type=int, default=3, choices=range(1, 6))
+    from to2cad.to import inputs
+    inputs.add_args(ap, 3)
     ap.add_argument('--plot', action='store_true'); ap.add_argument('--no-verify', action='store_true')
     a = ap.parse_args()
     t0 = time.time()
-    ns = swplates._namespace(a.base)
-    to = trimesh.load(a.to); to.apply_scale({'m': 1000.0, 'mm': 1.0, 'in': 25.4}[a.units])
-    to = max(to.split(only_watertight=False), key=lambda b: len(b.faces))
-    R = fit(ns['original'], to, a.detail)
-    info = write(a.name + '_solidworks.py', a.name + '_solidworks', R, a.detail)
+    I, a.name = inputs.from_args(a)
+    to = I['to']
+    R = fit(I['original'], to, a.detail)
+    info = write(a.name + '_solidworks.py', a.name + '_solidworks', R, a.detail, unit=I['unit'])
     s = info['union']
     cq.exporters.export(cq.Workplane().add(s), a.name + '.step')
     cq.exporters.export(cq.Workplane().add(s), a.name + '.stl', tolerance=0.02, angularTolerance=0.2)
@@ -1068,7 +1081,8 @@ if __name__ == '__main__':
     print('%d members (%d arcs in the paths), %d joints; model valid %s, solids %d' % (
         len(R['members']), narc, len(joints_of(R)), s.isValid(), len(s.Solids())))
     print('volume: TO %.0f, model %.0f mm^3 (%+.1f %%)' % (to.volume, m.volume, 100 * (m.volume / to.volume - 1)))
-    print('voxel overlap: %.0f %% of the TO in the model, %.0f %% of the model in the TO' % sweepref.compare(to, m))
+    from to2cad.to import validate
+    print('voxel overlap: %.0f %% of the TO in the model, %.0f %% of the model in the TO' % validate.overlap(to, m))
     print('SolidWorks script: %s_solidworks.py (%d steps)' % (a.name, info['steps']))
     if not a.no_verify:
         ok, log = verify(a.name + '_solidworks.py', s)

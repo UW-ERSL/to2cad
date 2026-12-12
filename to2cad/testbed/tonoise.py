@@ -3,11 +3,17 @@
   1. Element densities: the part's volume fraction in each element of a grid of size e (supersampled 3^3).
   2. Density filter: a Gaussian of sigma x e, normalized within the domain (a TO filter does not erode the part
      where it meets the domain boundary), densities outside the domain 0.
-  3. Isosurface at level iso (marching cubes): iso < 0.5 grows the part, iso > 0.5 shrinks it.
+  3. Isosurface at level iso (marching cubes): iso < 0.5 grows the part, iso > 0.5 shrinks it. iso='volume':
+     the level at which the surface encloses the part's volume inside the domain (bisection on the level), as a
+     TO result meets its volume constraint; the filter at a fixed level 0.5 thins slender members (a rod of 3.5
+     elements across lost 15-30 % of its volume at sigma 0.5-0.8).
   4. Taubin smoothing (taubin iterations), as TO exports do.
   5. Density noise: a random field smoothed over one element, std `noise` in density units, added after the
      filter (TO densities vary at the element scale; independent vertex noise folds the surface, which a TO
-     export does not).
+     export does not). mirror_noise=True: when the element densities are mirror symmetric about a mid-plane of
+     the domain's box (the grid is symmetric about it), the noise field is made symmetric too, as a TO of a
+     symmetric problem gives a symmetric result; random noise on slender members otherwise breaks the voxel mirror
+     tests (rod frame, 6 elements across a rod: mirror overlap 0.97 without noise, 0.93 at noise 0.05, 0.87 at 0.1).
   6. Debris: islands (small balls outside the part, each debris x the part volume) and pinholes (small voids
      inside thick regions), n_debris of each.
 
@@ -16,7 +22,7 @@ thinnest member: e = t_min / per_t (per_t elements across it; a TO
 filter does not leave members thinner than about two elements). t_min: see thinnest().
 
   to_like(dom_tris, part_tris, per_t=3, sigma=0.8, iso=0.5, taubin=10, noise=0.1, n_debris=0, debris=1e-3, seed=0)
-  -> triangles (n, 3, 3) in the part's coordinates.
+  -> triangles (n, 3, 3) in the part's coordinates, and info (element size, t_min, faces, iso used, target volume).
 """
 import math, os, sys
 import numpy as np
@@ -40,7 +46,7 @@ def thinnest(dom, part, res=250):
 
 
 def to_like(dom, part, per_t=3.0, sigma=0.8, iso=0.5, taubin=10, noise=0.1, n_debris=0, debris=1e-3, seed=0,
-            t_min=None):
+            t_min=None, mirror_noise=True):
     import trimesh
     from skimage.measure import marching_cubes
     rng = np.random.default_rng(seed)
@@ -86,15 +92,36 @@ def to_like(dom, part, per_t=3.0, sigma=0.8, iso=0.5, taubin=10, noise=0.1, n_de
             d2 = np.sum((g - c) ** 2, 1).reshape(shape)
             rf = np.maximum(rf, np.clip(1.0 - np.sqrt(d2) / (2 * rb), 0, 1) * Dm)
     # 5. density noise: a random field smoothed over one element, std `noise` (in density units), in the domain
+    # symmetric densities: within 1 % of the material (the supersampled voxels differ by a sub-voxel at places)
+    mirrors = [ax for ax in range(3) if np.abs(rho - np.flip(rho, ax)).sum() <= 0.01 * rho.sum()
+               and (Dm == np.flip(Dm, ax)).all()] if mirror_noise else []
     if noise:
         z = ndi.gaussian_filter(rng.normal(0, 1, shape), 1.0)
+        for ax in mirrors:
+            z = 0.5 * (z + np.flip(z, ax))
         rf = np.where(Dm, np.clip(rf + noise * z / max(z.std(), 1e-9), 0, 1), 0.0)
-    # 3. isosurface
+    # 3. isosurface (iso='volume': bisection on the level, the volume measured after the smoothing)
     rf = np.pad(rf, 1)
-    v, f, _, _ = marching_cubes(rf, iso, spacing=tuple(ev))
-    v = v + lo - 0.5 * ev                 # padded index j: element j - 1, centred at lo + (j - 1/2) e
-    m = trimesh.Trimesh(v, f, process=True)
-    # 4. Taubin smoothing
-    if taubin:
-        trimesh.smoothing.filter_taubin(m, iterations=taubin)
-    return m.vertices[m.faces], dict(element=e, t_min=t_min, faces=len(m.faces))
+    target = float((Vf.reshape(shape[0], s, shape[1], s, shape[2], s) & Df.reshape(shape[0], s, shape[1], s,
+                    shape[2], s)).sum()) * float(np.prod(ev)) / s ** 3
+
+    def surface(level):
+        v, f, _, _ = marching_cubes(rf, level, spacing=tuple(ev))
+        v = v + lo - 0.5 * ev             # padded index j: element j - 1, centred at lo + (j - 1/2) e
+        m = trimesh.Trimesh(v, f, process=True)
+        # 4. Taubin smoothing
+        if taubin:
+            trimesh.smoothing.filter_taubin(m, iterations=taubin)
+        trimesh.repair.fix_normals(m)
+        return m
+
+    if iso == 'volume':
+        a, b = 0.2, 0.8                   # the enclosed volume falls as the level rises
+        for _ in range(12):
+            level = 0.5 * (a + b)
+            m = surface(level)
+            a, b = (level, b) if m.volume > target else (a, level)
+        iso = 0.5 * (a + b)
+    m = surface(iso)
+    return m.vertices[m.faces], dict(element=e, t_min=t_min, faces=len(m.faces), iso=float(iso), mirrors=mirrors,
+                                     volume=float(m.volume), target=target)

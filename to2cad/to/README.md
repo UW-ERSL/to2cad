@@ -1,5 +1,39 @@
 # TO reconstruction (topology-optimized parts)
 
+## Inputs, sizes and units (every route)
+
+Every route reads the STL files only: a case folder (one `*_design.stl` and at most one envelope STL) or a design
+STL with `--envelope`. `inputs.py` (shared by `run_plates`, `swtruss`, `swframe`, `swsweep`, `swbars`, `sweepref`)
+returns the TO (its largest piece) and the original: an envelope STL that is a box becomes that box (corners
+without float noise), any other envelope its exact model (`to2cad.cli`, once, in `out_<envelope>/`), and without
+an envelope the TO's bounding box grown by 0.005 x its diagonal. The holes of an exact envelope are the hubs of the
+frame and hub routes; a box has none, and members then end on its faces. Every route takes the same options:
+
+    python -m to2cad.<route module> CASE|DESIGN.stl [--envelope ENV.stl] [--name NAME] [--detail 1-5] [--sw-units mm|in|m]
+
+**Sizes:** every length a decision uses is a fraction of the bounding-box diagonal. The constants stay written in
+the mm of the part they were set on (`size.REF_CANTILEVER` 128.06 mm: plates, height fields, planar trusses;
+`size.REF_KNUCKLE` 156.92 mm: 3D frames; `size.REF_CRANKARM` 162.40 mm: hubs and web, swept members, slot bars),
+and `size.set_size(L)` scales them by L / REF. On those parts the results are unchanged. Grids of round values (corner
+radii, joint coordinates) scale by the power of ten nearest to L / REF, so rounded values stay round numbers.
+
+**Units:** they decide nothing. One STL unit is taken as m when the diagonal d (in STL units) is below 1, in for
+1 <= d <= 20, mm above 20 (`core.unit_rule`); `--sw-units` overrides it. The meshes are scaled to mm with that
+unit, so STEP files and CadQuery scripts are in mm, and the SolidWorks script shows that unit (`DOC_UNITS` and `MM`
+at its top, `swgen.with_units`; decimals: mm 2, in 3, m 5; dimensions rounded in the unit shown). The exact
+pipeline uses the same rule for its SolidWorks scripts (see the main README).
+
+Checks (2026-12-12): with the constants relative, cantilever Cases 1 and 2 and the knuckle Case 3 frame came out as
+before (the parts the constants were set on); then two changes made the fits independent of floating-point accidents
+of the scale, and changed them slightly: a void outline starts at its lowest-x point (`lf2.denoise`; shapely's start
+point moved with the scale and the greedy side fit followed it: Case 1 now 44 segments, max error 2.12 mm, was 40,
+2.21 mm), and a TO voxel equally near two members counts half to each (`frame3d.size_members`; 3 % of the voxels
+are such ties: knuckle volume +2.4 %, was +2.6 %). Scaled copies (`--sw-units m`): cantilever Case 1 x10 gives
+the same model x10 (segments, errors, radii 2.5/10 mm for 0.25/1 mm, volume -1.5 %); x0.1 differs in one void (42
+segments: the section plane at z = 10 passes through 130 mesh vertices, and the slice of the scaled mesh moves by
+4 um); stool Case 1 x10 gives the same frame x10 (joints to 5e-15, radii, volume -3.9 %). Open: the stand-in check of
+the stool x10 frame fails on the bounding box (34 mm on a 1732 mm part; volume and centre of mass agree).
+
 SolidWorks scripts for topology-optimized (TO) parts, given the original part and the TO result as STL
 (case 2). The part is built as plates of the original: each plate is the original between two levels along
 an axis, minus cuts (voids and outline notches) fitted to the TO section with straight sides and tangent
@@ -19,11 +53,11 @@ Modules (run from this folder; they import each other by name and need the to2ca
 
 Usage, from this folder:
 
-    python run_plates.py models/to/EdgeCantilever.STL models/to/EdgeCantilever_TO_3.stl cantilever3_to --units m --sw --plot
+    python -m to2cad.to.run_plates data/to-casestudies/cantilever/case3 --name cantilever3_d4 --sw --plot
 
 Options: `--detail 1-5` (1: fewest independent dimensions, larger model error; 5: smallest model error;
 default 4), `--radii N` (global corner radii; 0 = one per corner; default from the detail level),
-`--fillet R` (radius on re-entrant edges where plates meet, default 1 mm), `--fit-only`.
+`--fillet R` (radius on re-entrant edges where plates meet, default 1 mm on the cantilever's size), `--fit-only`.
 
 Outputs in the current folder: NAME_solidworks.py, NAME.py and NAME.step (reference), NAME_standin.log,
 NAME_sections.png.
@@ -45,10 +79,9 @@ then built as a 3D frame:
 | sw_probe_frame.py | probe of the SolidWorks calls swframe adds (3D sketch, point-to-plane dimensions, ...) |
 | sw_probe_bars.py | probe of the bar calls (3D spline, planes normal to it, lofts along it, fillet by CreateDefinition) |
 
-Usage, from this folder (the original's exact model first, once):
+Usage (the envelope's exact model is built once, in out_<envelope>/):
 
-    python -m to2cad.cli models/to/Knuckle.STL --units m --no-solidworks -o out_Knuckle
-    python swframe.py out_Knuckle/Knuckle_cadquery.py models/to/Knuckle_TO_1.stl knuckle_frame_d3 --units m --detail 3 --plot
+    python -m to2cad.solidworks.swframe data/to-casestudies/knuckle/case3 --name knuckle3_d3 --detail 3 --plot
 
 Outputs: NAME_solidworks.py, NAME.step and NAME.stl (CadQuery model), NAME_standin.log, NAME_frame.png.
 `--detail 1-5` sets the Douglas-Peucker tolerance of the members, the spur length pruned, and the number of
@@ -123,7 +156,7 @@ on both faces, the second face reusing the sketch) and sketch "Base" on the Top 
 dimensioned from the origin, member edges at "w"/2 from construction centerlines, chord edges at "w" from the
 outline, the trusses' bottom edge at "tb"; global variables t, tb, R, w1.., b1...
 
-    python -m to2cad.solidworks.swtruss data/to-casestudies/cantilever/case7/cantilever_envelope.stl data/to-casestudies/cantilever/case7/cantilever_design.stl cantilever7_d4 --units m --detail 4
+    python -m to2cad.solidworks.swtruss data/to-casestudies/cantilever/case7 --name cantilever7_d4 --detail 4
 
 Cantilever 7 (stand-in: every feature agrees at every level, no relation or dimension fails):
 
@@ -164,13 +197,13 @@ extrude / height-field / two-layer tests along each frame axis; retained regions
 ## Routing (`route.py`) and the validation gate (`validate.py`)
 
 `route.py` reads `analysis.json` and picks the method for a case: `plates` (extrude, class 1), `heightfield`
-(classes 2a, 2b), `truss` (the planar-truss test passes), `frame` (rods in the part class; a candidate only, since
-`swframe.py` also needs the original's exact model and hubs), or `none`. The planar-truss test checks what
+(classes 2a, 2b), `truss` (the planar-truss test passes), `frame` (rods in the part class; a candidate only), or
+`none`. The planar-truss test checks what
 `truss2d.fit` assumes: the domain is axis aligned (frame deviation below 1 deg), it fills at least 95 % of its box,
 the TO has an axis-aligned mirror plane (score at least 0.9), and at least 80 % of the TO's medial material (3D
 skeleton, weighted by the square of the local radius) lies within 1.5 local radii plus one voxel of a box face
 plane. Lengths are relative to analyze's voxel pitch (diagonal / 300). Writes `out/to-casestudies/<study>/<case>/route.json` with the
-command to run; the units in it are a guess from the size (m below a 1 m diagonal, else in).
+command to run (the case folder and the common options) and `sw_units_guess`, the unit rule's choice.
 
     python -m to2cad.to.route --all data/to-casestudies
 
@@ -364,3 +397,25 @@ chords merge with the roof edge into shell, and the nodes are joints. Plates com
 rod's ridge points sat one voxel inside the surface), a rod's share is at most 2 x its own volume pi r^2 L, a rod
 shorter than 2 diameters is a mass. Missing: a structure layer that groups coplanar rods and joints into a planar
 truss, connected flat plates into a plate assembly, and curved plates into a shell.
+
+### TO workflow on a generated case (`testbed/to_workflow.py`)
+
+One exact model through every stage with its answer known: truth (the exact model's CadQuery script; its frame
+read from the B-rep: cylinder axes, sphere nodes, joints where axes meet) -> TO-like STL (`tonoise.to_like` with
+`iso='volume'`: the iso level that keeps the part's volume inside the domain, as a TO meets its volume constraint;
+the density noise made mirror symmetric where the element densities are) -> classification -> `frame3d.fit` from
+the two STL files only -> SolidWorks script and stand-in check -> comparison with the truth. Lengths are also given in
+elements e, the resolution of the TO. Inputs of the reconstruction go to `data/to-generated/<NN_type>/<case>/`
+(envelope, design, truth.json); outputs to `out/to-generated/...`: truth.stl, truth_frame.json, classification.json,
+frame.json, `<case>.step/.stl`, `<case>_solidworks.py`, `<case>_standin.log`, compare.json, `<case>_report.txt`,
+`<case>_stages.png` (one panel per stage).
+
+    python -m to2cad.testbed.to_workflow [TRUTH_CAD_PY] [--detail 3] [--per-t 3] [--sigma 0.8] [--noise 0.1] [--seed 0]
+
+Rod frame (`07_rodframe/rodframe`, 9 joints, 12 rods r 3, element 1.72 mm, sigma 0.8 e, noise 0.1, detail 3,
+2026-12-11): type 7; 9/9 joints within 0.50 e (0.87 mm), 12/12 members, radii within 0.07 mm; model vs truth p95
+0.56 e, max 1.28 e (TO mesh vs truth, the noise floor: 0.50 e, 1.10 e); volume -0.5 %; stand-in ok. Changes this
+case forced in `frame3d`: TO-only input (no hubs: the domain's boundary keeps the support ends, the largest piece is
+kept), joints moved to the least-squares point of their members' lines (before: the four bottom corners 2.4 e off,
+inside the domain, and 4 of 12 members matched), a member across a mirror plane kept when its midpoint lies on the
+high side by noise (two top members were lost), joint orbits by geometry (the top corners had three orbits).
