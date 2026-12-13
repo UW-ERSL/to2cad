@@ -47,9 +47,13 @@ opening removes gets a shallower cut, its outline opened by 1/3 or 2/3 of the of
 
     python -m to2cad.to.hfpockets CASE [--name NAME] [--tol 1] [--plot] [--no-sw]
 
-At --tol 1 (T 1.2 mm; p95 / max to the TO, volume; 0057): cantilever 2: 3 cuts per face, draft 25 deg, floor
-fillet R 2.4, 0.94 / 2.40 mm, -2.7 %; cantilever 4: 9 cuts, draft 35 deg, no fillet, 0.70 / 4.73 mm, +0.0 %;
-cantilever 6: 3 cuts, draft 20 deg, R 3.6, 0.98 / 2.26 mm, -3.7 %. Footprint plates have 49 / 58 / 103 independent dimensions
+Features that change the part by less than T are left out and listed in the report: an outline fillet or floor
+fillet whose sag r (1/cos(turn/2) - 1) is within T (a sharp corner instead), and a tapered-end cut whose mean and
+largest change are within T, or that does not bring the part closer to the TO there.
+
+At --tol 1 (T 1.2 mm; p95 / max to the TO, volume; 0058): cantilever 2: 2 cuts per face, draft 25 deg, no
+fillet, 1.00 / 2.84 mm, -2.3 %; cantilever 4: 7 cuts, draft 35 deg, 0.73 / 4.73 mm, +0.0 %; cantilever 6: 2
+cuts, draft 20 deg, 1.01 / 3.13 mm, -3.4 %. Footprint plates have 49 / 58 / 103 independent dimensions
 (stand-in); SolidWorks prints the total with the pocket sketches. Not covered: struts thicker than the web inside a
 pocket (cantilever 5 and 8: cut away), depth axes other than z. The route table still sends height fields to the
 step model (run_plates --mode heightfield).

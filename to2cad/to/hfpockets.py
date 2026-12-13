@@ -31,6 +31,7 @@ import argparse, math, os, re, sys, time
 from functools import reduce
 
 import numpy as np
+import shapely
 import trimesh
 import cadquery as cq
 from cadquery import Solid, Vector, Face, Edge, Wire
@@ -183,6 +184,26 @@ def draftable(verts, d, region_left):
     return out
 
 
+def sag(r, turn):
+    """Largest gap between a fillet of radius r and its sharp corner, where the sides turn by angle turn (rad)."""
+    return r * (1 / math.cos(turn / 2) - 1)
+
+
+def sharpen(verts, T, what):
+    """Fillets whose sag is within T are left out (sharp corners): the TO does not require them; a sharp corner also
+    keeps a draft's offset."""
+    V = np.array([v[:2] for v in verts], float); n = len(V); out = []
+    for k in range(n):
+        x, y, r = verts[k]
+        if r > 0:
+            u = V[k] - V[k - 1]; w = V[(k + 1) % n] - V[k]
+            th = math.acos(float(np.clip(u @ w / np.linalg.norm(u) / np.linalg.norm(w), -1, 1)))
+            if sag(r, th) <= T:
+                SHARPENED[what] = SHARPENED.get(what, 0) + 1; r = 0.0
+        out.append((x, y, r))
+    return out
+
+
 def ring_left(verts):
     P = [v[:2] for v in verts]
     return sum(x0 * y1 - x1 * y0 for (x0, y0), (x1, y1) in zip(P, P[1:] + P[:1])) > 0
@@ -279,9 +300,14 @@ def to_mesh(s):
     return trimesh.Trimesh(np.array([v.toTuple() for v in vs]), np.array(fs))
 
 
+DROPPED = []       # features left out because they change the part by less than T (reported)
+SHARPENED = {}
+
+
 def fit(I, log=print):
     """The pocket model of a height-field TO. Returns dict(body, foot, cuts, sec, pockets, fillet, ...)."""
     to, orig, T, e = I['to'], I['env_mesh'], I['T'], I['e_est']
+    DROPPED.clear(); SHARPENED.clear()
     (x0, y0, z0), (x1, y1, z1) = I['bounds']
     H, zc = z1 - z0, 0.5 * (z0 + z1)
     p = PITCH * e
@@ -334,6 +360,22 @@ def fit(I, log=print):
                     gain = top.area if covered is None else top.difference(covered).area
                     if (k == LEVELS and top.area < MIN_SHARE * FOOT.area) or (k < LEVELS and gain < TAIL_MIN * T * T):
                         continue
+                    if k < LEVELS:                     # keep the cut only if it changes the part by more than T
+                        lv = max(H - 2 * o / ta, float(np.max(a + b * np.asarray(top.exterior.xy)[0] + c * np.asarray(top.exterior.xy)[1])))
+                        D = (H - lv) / 2                       # its depth from the face
+                        g = shapely.contains_xy(top, X, Y) & ~shapely.contains_xy(covered, X, Y) & foot
+                        ch = np.minimum(ndi.distance_transform_edt(shapely.contains_xy(top, X, Y)) * p / ta, D)[g]
+                        e0 = (np.abs(H - t) / 2)[g]; e1 = (np.abs(H - 2 * np.minimum(ndi.distance_transform_edt(
+                            shapely.contains_xy(top, X, Y)) * p / ta, D) - t) / 2)[g]
+                        why = None
+                        if not g.any():
+                            why = 'no area'
+                        elif ch.mean() <= T and ch.max() <= T:
+                            why = 'mean change %.2f, largest %.2f mm, both within T' % (ch.mean(), ch.max())
+                        elif e1.mean() >= e0.mean():
+                            why = 'mean distance to the TO there %.2f mm without it, %.2f with it' % (e0.mean(), e1.mean())
+                        if why:
+                            DROPPED.append('tapered-end cut (%.0f mm^2, %.2f mm deep): %s' % (gain, D, why)); continue
                     if k == LEVELS:
                         plane_k, f_k = (a, b, c), fmin
                     else:                                  # a level floor, not below the pocket's floor there
@@ -341,13 +383,14 @@ def fit(I, log=print):
                         lv = max(H - 2 * o / ta, float(np.max(a + b * xs_ + c * ys_)))
                         plane_k, f_k = (lv, 0.0, 0.0), lv
                     vo = lf2.fit_closed(top.exterior, tol=0.5 * T, Lmin=4.0 * e / 1.2)[1]
-                    outer = loop_edges(draftable(vo, o, ring_left(vo)))
+                    vo = sharpen(draftable(vo, o, ring_left(vo)), T, 'outline')
+                    outer = loop_edges(vo)
                     isl = []
                     for r in top.interiors:
                         if Polygon(r).area > 16 * p * p:
                             vi = lf2.fit_closed(r, tol=0.5 * T, Lmin=4.0 * e / 1.2)[1]
-                            isl.append(loop_edges(draftable(vi, o, not ring_left(vi))))
-                    dense = Polygon(lf2.rounded([tuple(v) for v in draftable(vo, o, ring_left(vo))]))
+                            isl.append(loop_edges(sharpen(draftable(vi, o, not ring_left(vi)), T, 'outline')))
+                    dense = Polygon(lf2.rounded([tuple(v) for v in vo]))
                     inner_ = dense.buffer(-o)
                     if getattr(inner_, 'geoms', None) is not None and len(inner_.geoms) > 1:
                         log('pocket: the outline offset by %.2f mm splits into %d pieces (a drafted cut may fail)' % (o, len(inner_.geoms)))
@@ -391,6 +434,9 @@ def build_solids(I, F, foot, log=print):
         best = None
         for k in FILLETS:
             r = k * I['e_est']
+            s_ = sag(r, math.radians(90 - alpha))   # floor and drafted wall meet at 90 + alpha: the sides turn by 90 - alpha
+            if s_ <= I['T']:                         # (a fillet's mean change is below its sag, so the sag decides)
+                DROPPED.append('floor fillet R %.3g: sag %.2f mm within T' % (r, s_)); continue
             ok = []
             for item in E:                       # OCC fails on some edges that SolidWorks fillets; the reference
                 try:                             # model takes the edges that build one by one
@@ -424,7 +470,8 @@ def build_solids(I, F, foot, log=print):
             fillet = dict(r=r, body=fb, junctions=J, n_occ=nok, n=len(E))
             body = fb
         else:
-            log('floor fillet: none (p95 without a fillet, %.3f mm, is the smallest)' % m0['p95'])
+            log('floor fillet: none (%s)' % ('every radius tried changes the part by less than T' if best is None
+                                             else 'p95 without a fillet, %.3f mm, is the smallest' % m0['p95']))
     return body, pocket_body, fillet
 
 
@@ -642,6 +689,10 @@ def main():
                                      % (fillet['r'], fillet['n'], fillet['n_occ']) if fillet else 'none')]
     extra += ['  pocket %d: %d-edge outline%s, floor t = %.3f %+.4f x %+.4f y' % (n, len(q['outer']),
               ' + %d island(s)' % len(q['islands']) if q['islands'] else '', *q['plane']) for n, q in enumerate(used, 1)]
+    if SHARPENED or DROPPED:
+        extra.append('left out (change to the part within T = %.3g mm):' % I['T'])
+        extra += ['  %d outline fillet(s), sag within T: sharp corners' % v for v in SHARPENED.values()]
+        extra += ['  ' + d for d in DROPPED]
     if not a.no_sw:
         extra.append('parameters: the stand-in counts the footprint plate only; SolidWorks prints the total')
     target.write_report(name + '_report.txt', I, model, I['to'], log_text, extra=extra)
