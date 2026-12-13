@@ -36,7 +36,9 @@ from to2cad.to.tofit import Section, set_target
 
 MIN_DRAFT = 2.0     # deg, least wall draft: the floor curve lies this far inside the top curve
 NMAX = 60           # most fit points of a curve
-BEND_W = 4.0        # fit points: length weighted by 1 + BEND_W x T x curvature
+BEND_W = 0.0        # fit points: length weighted by 1 + BEND_W x T x curvature (0: even spacing; SolidWorks
+                    # made no loft through unevenly spaced points: probe cantilever4_loft_variants)
+MAX_MIDS = 99       # most intermediate sections of a loft
 A_MIN = 16.0        # a basin needs at least A_MIN x T^2 of area (else it stays part of its parent's shelf)
 LOFT_TOL = 0.08     # SolidWorks: removed volume within this fraction of the reference (point pairing differs)
 
@@ -213,7 +215,7 @@ def fit(I, foot_body, log=print):
                     d_ = LineString(np.vstack([Q, Q[:1]])).hausdorff_distance(LineString(np.vstack([S, S[:1]])))
                     if d_ > worst[0]:
                         worst = (d_, m_i)
-            if worst[1] is None:
+            if worst[1] is None or len(chosen) - 2 >= MAX_MIDS:
                 break
             chosen = sorted(chosen + [worst[1]])
         secs = [chain[c] for c in chosen]

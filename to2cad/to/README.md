@@ -63,7 +63,7 @@ thickness map's merge tree. A depression (t < H - T) is followed down in steps o
 (a flat shelf at that level) or ends (its own floor plane, robust, possibly tilted). Each node is a loft cut through
 closed splines: its outline where its wall starts (the top face or its parent's shelf), its outline at its bottom,
 and intermediate level contours where the straight wall between two sections misses the TO's contour by more than T.
-Each curve is its own fit (fewest points within 0.5 T, more points where it bends sharply); the wall draft is the
+Each curve is its own fit (the fewest evenly spaced points within 0.5 T); the wall draft is the
 TO's (no global angle); each section lies inside the one above it within T. Depressions reaching an open edge run on
 outside the part. The reference model subtracts meshes (manifold3d): OCC's cuts with spline lofts are unreliable;
 `--step` writes a STEP file from OCC cuts when they agree with the mesh model.
@@ -74,12 +74,13 @@ In SolidWorks 2025 (findings 4, probes in patches\loft2_probe): a throwaway spli
 first spline of a part is put at z 0); level sections are closed splines in 3D sketches; a tilted floor is a closed
 spline in a 2D sketch on a plane through three of its points (a 3D-sketch spline on a tilted plane makes no loft);
 InsertCutBlend with the sections at mark 1, top down; each cut must remove within 8 % of the reference volume (the
-two programs pair the curves' points differently). Confirmed on cantilever 4 (5 pockets, both faces, -5.4 to +2.7 %)
-with two sections per pocket; intermediate sections are not yet confirmed in SolidWorks.
+two programs pair the curves' points differently). Fit points must be evenly spaced: through points bunched at
+sharp bends (0059) SolidWorks made no loft for 3 of 5 case 4 pockets. Confirmed on cantilever 4 (0060: 5 pockets
+with 0 to 3 intermediate sections, both faces, all 10 cuts within -0.2 to +4.2 % of the reference).
 
-At --tol 1 (p95 / max to the TO, volume): cantilever 2: 6 pockets, 0.50 / 2.23 mm, -0.4 %; cantilever 4: 5 pockets,
-0.51 / 4.73 mm, -0.1 %; cantilever 6: 5 pockets, 0.58 / 2.22 mm, +1.1 % (hfpockets 0058: 1.00 / 2.84, 0.73 / 4.73,
-1.01 / 3.13 mm). The spline fit points are not dimensioned (the stand-in counts the footprint plate only). Not
+At --tol 1 (p95 / max to the TO, volume; 0060): cantilever 2: 6 pockets, 0.49 / 2.15 mm, -0.2 %; cantilever 4: 5
+pockets, 0.50 / 4.73 mm, -0.0 %; cantilever 6: 5 pockets, 0.57 / 2.36 mm, +1.1 % (hfpockets 0058: 1.00 / 2.84,
+0.73 / 4.73, 1.01 / 3.13 mm). The spline fit points are not dimensioned (the stand-in counts the footprint plate only). Not
 covered: struts inside pockets (cantilever 5, 6, 8), fillets (a finish).
 
 Every case study in one run (analyze, route, the route's reconstruction, a summary table in
