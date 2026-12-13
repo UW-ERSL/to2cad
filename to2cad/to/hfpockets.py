@@ -210,7 +210,7 @@ def floor_edges(body, plane, zc, sign):
             continue
         for ed in fc.Edges():
             mid = np.array(ed.positionAt(0.5).toTuple())
-            others = [g for g in body.Faces() if g.wrapped is not fc.wrapped and any(ed.isSame(e2) for e2 in g.Edges())]
+            others = [g for g in body.Faces() if not g.isSame(fc) and any(ed.isSame(e2) for e2 in g.Edges())]
             if not others:
                 continue
             nw = np.array(others[0].normalAt(Vector(*mid)).toTuple())
