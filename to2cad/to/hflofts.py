@@ -40,7 +40,9 @@ NMAX = 60           # most fit points of a curve
 BEND_W = 0.0        # fit points: length weighted by 1 + BEND_W x T x curvature (0: even spacing; SolidWorks
                     # made no loft through unevenly spaced points: probe cantilever4_loft_variants)
 MAX_MIDS = 3        # most intermediate sections of a loft (case 2: 3 as accurate as 8)
-EDGE_OUT = 0.17     # x T: how far a section may run past the part's edge (not into narrow notches)
+EDGE_OUT = 0.75     # x T: how far a section runs past the part's edge (not into narrow notches); more than the curves'
+                    # fit tolerance (0.5 T), so a curve along the edge stays outside it (at 0.17 T it crossed the edge and
+                    # the cut left chips of the edge as separate bodies: case 6, 0072)
 EQUAL_N = True      # all sections of a loft: the same number of points, evenly spaced from aligned starts
 NEST = 'T'          # sections: 'strict' (each clipped inside the one above) or 'T' (may cross by up to T)
 TOL_DEFAULT = 1.0   # this route's default --tol (x e_est), as in the other routes (2 was tried in 0063 and set back)
@@ -144,7 +146,7 @@ def fit(I, foot_body, log=print):
     # where a depression reaches the part's edge, it takes in the thin band along the edge (the tree leaves it out)
     band = foot_full & ~ndi.binary_erosion(foot_full, iterations=2)       # the edge band the tree leaves out
 
-    # sections may run up to EDGE_OUT x T past the part's edge (so the curves need not follow the edge's corners),
+    # sections run EDGE_OUT x T past the part's edge (so the curves need not follow the edge's corners),
     # but not into a notch narrower than twice that: there the run-outs from its two sides met, the curve bridged
     # the notch and the loft left fins standing in it (case 2, 0060)
     d_out = EDGE_OUT * T
@@ -437,6 +439,10 @@ def fit(I, foot_body, log=print):
                                           'floor t = %.2f %+.3f x %+.3f y' % L['plane'], *L['draft'], L['removed']))
     bodies = mesh.split(only_watertight=False)          # mesh Booleans can leave zero-volume scraps on the faces
     keep = [b for b in bodies if abs(b.volume) >= T ** 3]
+    chips = sorted((abs(b.volume) for b in bodies if 1e-3 <= abs(b.volume) < T ** 3), reverse=True)
+    if chips:
+        log('chips dropped from the reference (separate bodies under T^3): %d, %s mm^3'
+            % (len(chips), ', '.join('%.3f' % v for v in chips[:6])))
     if len(keep) < len(bodies):
         mesh = trimesh.util.concatenate(keep)
     for k_ in V:
