@@ -41,13 +41,15 @@ the footprint plate (the mid-plane section, fitted as in the plate route) throug
 thin region from each face down to a tilted plane floor, and a floor fillet. In SolidWorks: a plane through three
 points of a 3D sketch for each floor, a Cut-Extrude with draft up to it from the top face, the same from the bottom
 face up to the mirrored plane (a Mirror of a cut up to a surface keeps the upper plane as its end), and the floor
-fillet as re-entrant-edge fillets. Confirmed in SolidWorks 2025 on cantilever 2.
+fillet as re-entrant-edge fillets. Confirmed in SolidWorks 2025 on cantilever 2. A drafted cut's outline is opened
+by the draft offset (SolidWorks makes no drafted cut whose offset changes shape); a tapered pocket end that the
+opening removes gets a shallower cut, its outline opened by 1/3 or 2/3 of the offset, down to a level plane.
 
     python -m to2cad.to.hfpockets CASE [--name NAME] [--tol 1] [--plot] [--no-sw]
 
-At --tol 1 (T 1.2 mm; p95 / max to the TO, volume): cantilever 2: 1 pocket, draft 25 deg, floor fillet R 2.4,
-0.98 / 3.58 mm, -3.0 %; cantilever 4: 3 pockets, draft 20 deg, R 1.2, 1.04 / 4.73 mm, +0.7 %; cantilever 6: 1
-pocket, draft 20 deg, R 3.6, 1.10 / 4.06 mm, -4.7 %. Footprint plates have 49 / 58 / 103 independent dimensions
+At --tol 1 (T 1.2 mm; p95 / max to the TO, volume; 0057): cantilever 2: 3 cuts per face, draft 25 deg, floor
+fillet R 2.4, 0.94 / 2.40 mm, -2.7 %; cantilever 4: 9 cuts, draft 35 deg, no fillet, 0.70 / 4.73 mm, +0.0 %;
+cantilever 6: 3 cuts, draft 20 deg, R 3.6, 0.98 / 2.26 mm, -3.7 %. Footprint plates have 49 / 58 / 103 independent dimensions
 (stand-in); SolidWorks prints the total with the pocket sketches. Not covered: struts thicker than the web inside a
 pocket (cantilever 5 and 8: cut away), depth axes other than z. The route table still sends height fields to the
 step model (run_plates --mode heightfield).

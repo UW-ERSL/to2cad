@@ -53,6 +53,8 @@ MIN_FLOOR = 1.0       # floors thinner than MIN_FLOOR x e_est are holes, left to
 ALPHAS = np.arange(0, 51, 5)     # draft angles tried (deg)
 FILLETS = (1.0, 2.0, 3.0)        # floor fillet radii tried (x e_est)
 PITCH = 1.0 / 3       # thickness map pitch (x e_est)
+LEVELS = 3            # tapered pocket ends: cuts at 1/3 and 2/3 of the draft offset
+TAIL_MIN = 4.0        # a shallower cut must add at least TAIL_MIN x T^2 of outline
 
 
 # ---- thickness map and pockets --------------------------------------------------------------------------------
@@ -313,28 +315,47 @@ def fit(I, log=print):
         for pg in mask_polygons(M, x, y, p):
             if pg.intersection(FOOT).area < 0.5 * pg.area or pg.area < MIN_SHARE * FOOT.area:
                 continue                              # beside an open edge (outside the part), or a sliver
-            top = pg.buffer(w, join_style=1)
+            pre = pg.buffer(w, join_style=1)
             dd = (H / 2 - fmin / 2) * ta                  # the draft's offset at the deepest floor point
             # SolidWorks makes no drafted cut when the inward offset changes the outline's shape (a neck pinches
             # off, an arc vanishes): the outline is opened by the offset (necks and slivers narrower than twice
-            # the offset are left as material, convex corners get at least that radius)
-            top = top.buffer(-dd, join_style=1).buffer(dd, join_style=1)
-            if top.is_empty:
-                log('pocket: nothing left after opening by the draft offset %.2f mm' % dd); continue
-            top = max(getattr(top, 'geoms', [top]), key=lambda g: g.area)
-            vo = lf2.fit_closed(top.exterior, tol=0.5 * T, Lmin=4.0 * e / 1.2)[1]
-            outer = loop_edges(draftable(vo, dd, ring_left(vo)))
-            isl = []
-            for r in top.interiors:
-                if Polygon(r).area > 16 * p * p:
-                    vi = lf2.fit_closed(r, tol=0.5 * T, Lmin=4.0 * e / 1.2)[1]
-                    isl.append(loop_edges(draftable(vi, dd, not ring_left(vi))))
-            dense = Polygon(lf2.rounded([tuple(v) for v in draftable(vo, dd, ring_left(vo))]))
-            inner_ = dense.buffer(-dd)
-            if getattr(inner_, 'geoms', None) is not None and len(inner_.geoms) > 1:
-                log('pocket: the outline offset by %.2f mm splits into %d pieces (a drafted cut may fail)' % (dd, len(inner_.geoms)))
-            pockets.append(dict(plane=(a, b, c), outer=outer, islands=isl, fmin=fmin, area=float(pg.area),
-                                parent=q.get('parent')))
+            # the offset are left as material, convex corners get at least that radius). A tapered end of the
+            # pocket that the opening removes (its walls meet above the floor) gets a shallower cut: the outline
+            # opened by a smaller offset o, down to the level H - 2 o / tan(alpha), where the walls are o apart.
+            covered = None
+            for k in range(LEVELS, 0, -1):
+                o = dd * k / LEVELS
+                if k < LEVELS and o / ta < T:
+                    break                                  # shallower than the target: left out
+                opened = pre.buffer(-o, join_style=1).buffer(o, join_style=1)
+                for top in sorted(getattr(opened, 'geoms', [opened]), key=lambda g: -g.area):
+                    if top.is_empty:
+                        continue
+                    gain = top.area if covered is None else top.difference(covered).area
+                    if (k == LEVELS and top.area < MIN_SHARE * FOOT.area) or (k < LEVELS and gain < TAIL_MIN * T * T):
+                        continue
+                    if k == LEVELS:
+                        plane_k, f_k = (a, b, c), fmin
+                    else:                                  # a level floor, not below the pocket's floor there
+                        xs_, ys_ = np.asarray(top.exterior.xy)
+                        lv = max(H - 2 * o / ta, float(np.max(a + b * xs_ + c * ys_)))
+                        plane_k, f_k = (lv, 0.0, 0.0), lv
+                    vo = lf2.fit_closed(top.exterior, tol=0.5 * T, Lmin=4.0 * e / 1.2)[1]
+                    outer = loop_edges(draftable(vo, o, ring_left(vo)))
+                    isl = []
+                    for r in top.interiors:
+                        if Polygon(r).area > 16 * p * p:
+                            vi = lf2.fit_closed(r, tol=0.5 * T, Lmin=4.0 * e / 1.2)[1]
+                            isl.append(loop_edges(draftable(vi, o, not ring_left(vi))))
+                    dense = Polygon(lf2.rounded([tuple(v) for v in draftable(vo, o, ring_left(vo))]))
+                    inner_ = dense.buffer(-o)
+                    if getattr(inner_, 'geoms', None) is not None and len(inner_.geoms) > 1:
+                        log('pocket: the outline offset by %.2f mm splits into %d pieces (a drafted cut may fail)' % (o, len(inner_.geoms)))
+                    if k < LEVELS:
+                        log('pocket: tapered end, %.0f mm^2 more, cut %.2f mm deep (outline opened by %.2f mm)' % (gain, H / 2 - f_k / 2, o))
+                    pockets.append(dict(plane=plane_k, outer=outer, islands=isl, fmin=f_k, area=float(top.area),
+                                        parent=q.get('parent'), step=k < LEVELS))
+                    covered = top if covered is None else covered.union(top)
     return dict(t=t, x=x, y=y, alpha=alpha, cuts=cuts, sec=sec, pockets=pockets, H=H, zc=zc, z1=z1)
 
 
@@ -362,7 +383,7 @@ def build_solids(I, F, foot, log=print):
     pocket_body = body
     E = []
     for q in F['pockets']:
-        if not q.get('skip'):
+        if not q.get('skip') and not q.get('step'):
             E += floor_edges(pocket_body, q['plane'], zc, +1) + floor_edges(pocket_body, q['plane'], zc, -1)
     fillet = None
     if E:
