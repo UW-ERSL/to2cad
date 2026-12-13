@@ -277,8 +277,14 @@ def fit(I, log=print):
             if pg.intersection(FOOT).area < 0.5 * pg.area or pg.area < MIN_SHARE * FOOT.area:
                 continue                              # beside an open edge (outside the part), or a sliver
             top = pg.buffer(w, join_style=1)
-            top = max(getattr(top, 'geoms', [top]), key=lambda g: g.area)
             dd = (H / 2 - fmin / 2) * ta                  # the draft's offset at the deepest floor point
+            # SolidWorks makes no drafted cut when the inward offset changes the outline's shape (a neck pinches
+            # off, an arc vanishes): the outline is opened by the offset (necks and slivers narrower than twice
+            # the offset are left as material, convex corners get at least that radius)
+            top = top.buffer(-dd, join_style=1).buffer(dd, join_style=1)
+            if top.is_empty:
+                log('pocket: nothing left after opening by the draft offset %.2f mm' % dd); continue
+            top = max(getattr(top, 'geoms', [top]), key=lambda g: g.area)
             vo = lf2.fit_closed(top.exterior, tol=0.5 * T, Lmin=4.0 * e / 1.2)[1]
             outer = loop_edges(draftable(vo, dd, ring_left(vo)))
             isl = []
@@ -286,6 +292,10 @@ def fit(I, log=print):
                 if Polygon(r).area > 16 * p * p:
                     vi = lf2.fit_closed(r, tol=0.5 * T, Lmin=4.0 * e / 1.2)[1]
                     isl.append(loop_edges(draftable(vi, dd, not ring_left(vi))))
+            dense = Polygon(lf2.rounded([tuple(v) for v in draftable(vo, dd, ring_left(vo))]))
+            inner_ = dense.buffer(-dd)
+            if getattr(inner_, 'geoms', None) is not None and len(inner_.geoms) > 1:
+                log('pocket: the outline offset by %.2f mm splits into %d pieces (a drafted cut may fail)' % (dd, len(inner_.geoms)))
             pockets.append(dict(plane=(a, b, c), outer=outer, islands=isl, fmin=fmin, area=float(pg.area)))
     return dict(t=t, x=x, y=y, alpha=alpha, cuts=cuts, sec=sec, pockets=pockets, H=H, zc=zc, z1=z1)
 
