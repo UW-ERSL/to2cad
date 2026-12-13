@@ -321,7 +321,7 @@ def fit(I, foot_body, log=print):
         mesh = trimesh.util.concatenate(keep)
     for n_ in notes:
         log('left out: ' + n_)
-    return dict(lofts=lofts, mesh=mesh, nodes=nodes, notes=notes, zc=zc, H=H)
+    return dict(lofts=lofts, mesh=mesh, nodes=nodes, notes=notes, zc=zc, H=H, T=T)
 
 
 def occ_body(foot, F, log=print):
@@ -349,6 +349,7 @@ import pythoncom
 SKIP_LOFTS = False              # the API stand-in has no 3D sketches, reference planes or lofts
 ZC = __ZC__
 LOFT_TOL = __TOL__
+T_MM = __T__                    # the target T (mm)
 
 
 def _sw_point(p):
@@ -447,7 +448,7 @@ def spline_z_workaround(sw):
         m.ClearSelection2(True); f.Select2(False, 0); m.BlankSketch(); m.ClearSelection2(True)
 
 
-def loft_cut(sw, profiles, removed, name):
+def loft_cut(sw, profiles, removed, name, area):
     m, fm = sw.model, sw.model.FeatureManager
     v0 = sw.mass()[0]
     m.ClearSelection2(True)
@@ -457,10 +458,12 @@ def loft_cut(sw, profiles, removed, name):
     if f is None:
         print(f"  {name}: no loft cut"); return None
     v = sw.mass()[0]
-    print(f"{name}: loft cut removed {v0 - v:.3f} mm^3 (reference {removed:.3f}, {100 * (v0 - v - removed) / removed:+.2f} %)")
-    if abs(v0 - v - removed) > LOFT_TOL * removed:
+    dv = v0 - v - removed
+    print(f"{name}: loft cut removed {v0 - v:.3f} mm^3 (reference {removed:.3f}, {100 * dv / removed:+.2f} %; "
+          f"{dv / area:+.2f} mm mean depth over its {area:.0f} mm^2)")
+    if abs(dv) > LOFT_TOL * removed and abs(dv) > 0.5 * T_MM * area:   # a small pocket: its mean depth within 0.5 T
         m.ClearSelection2(True); f.Select2(False, 0); m.Extension.DeleteSelection2(0)
-        print(f"  {name}: outside {100 * LOFT_TOL:g} % of the reference; deleted")
+        print(f"  {name}: outside {100 * LOFT_TOL:g} % of the reference and its mean depth off by more than 0.5 T; deleted")
         return None
     f.Name = name
     return f
@@ -477,11 +480,11 @@ def loft_step(sw, lf):
         labels = ["top"] + [f"section {k}" for k in range(1, len(S) - 1)] + ["floor"]
         prof = [profile(sw, P, f"{name} {lab}") for P, lab in zip(S, labels)]
         sw.__dict__.setdefault("loft_refs", []).extend([("sketch", s_) for s_ in prof if s_ is not None])
-        if not any(p_ is None for p_ in prof) and loft_cut(sw, prof, rem, name) is not None:
+        if not any(p_ is None for p_ in prof) and loft_cut(sw, prof, rem, name, lf["area"]) is not None:
             continue
         if rem_fb and prof[0] is not None and prof[-1] is not None:     # the top and bottom sections only
             print(f"  {name}: trying the top and bottom sections only")
-            if loft_cut(sw, [prof[0], prof[-1]], rem_fb, name) is not None:
+            if loft_cut(sw, [prof[0], prof[-1]], rem_fb, name, lf["area"]) is not None:
                 print(f"  {name}: built with the top and bottom sections only")
                 continue
         print(f"POCKET NOT BUILT: {name}")
@@ -497,10 +500,12 @@ def write_sw(path, F):
     r = lambda P: [tuple(round(float(v), 5) for v in q) for q in P]
     LOFTS = [dict(name='Pocket %d' % n, top=r(L['top']), mids=[r(q) for q in L['mids']], floor=r(L['floor']), removed=round(L['removed'], 3),
                   removed2=round(L['removed2'], 3),
-                  fallback=None if L['fallback'] is None else [round(v, 3) for v in L['fallback']])
+                  fallback=None if L['fallback'] is None else [round(v, 3) for v in L['fallback']],
+                  area=round(float(L['area'][0]), 3))
              for n, L in enumerate(F['lofts'], 1)]
     src = open(path).read()
-    code = LOFT_CODE.replace('__ZC__', repr(round(float(F['zc']), 6))).replace('__TOL__', repr(LOFT_TOL))
+    code = (LOFT_CODE.replace('__ZC__', repr(round(float(F['zc']), 6))).replace('__TOL__', repr(LOFT_TOL))
+            .replace('__T__', repr(round(float(F['T']), 6))))
     src = src.replace('\ndef build():', code + '\n\ndef build():', 1)
     hook = '    for st in CUTS:                              # straight cuts across a revolved body'
     src = src.replace(hook, '    if not SKIP_LOFTS:\n        spline_z_workaround(sw)\n        for lf in LOFTS:\n'
