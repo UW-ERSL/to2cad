@@ -483,6 +483,9 @@ if "--lofts" in sys.argv:
     LOFT_LIMIT = int(sys.argv[_i + 1])
     del sys.argv[_i:_i + 2]
 LOFTS_MADE = 0
+TWO_SECTION = "--two-section" in sys.argv     # each pocket one loft from its top to its floor (no intermediate
+if TWO_SECTION:                               # sections); the volume check then reports and deletes nothing
+    sys.argv.remove("--two-section")
 ZC = __ZC__
 LOFT_TOL = __TOL__
 T_MM = __T__                    # the target T (mm)
@@ -600,7 +603,7 @@ def loft_cut(sw, profiles, removed, name, area):
     dv = v0 - v - removed
     print(f"{name}: loft cut removed {v0 - v:.3f} mm^3 (reference {removed:.3f}, {100 * dv / removed:+.2f} %; "
           f"{dv / area:+.2f} mm mean depth over its {area:.0f} mm^2)")
-    if abs(dv) > LOFT_TOL * removed and abs(dv) > 0.5 * T_MM * area:   # a small pocket: its mean depth within 0.5 T
+    if not TWO_SECTION and abs(dv) > LOFT_TOL * removed and abs(dv) > 0.5 * T_MM * area:   # a small pocket: its mean depth within 0.5 T
         m.ClearSelection2(True); f.Select2(False, 0); m.Extension.DeleteSelection2(0)
         print(f"  {name}: outside {100 * LOFT_TOL:g} % of the reference and its mean depth off by more than 0.5 T; deleted")
         return None
@@ -625,8 +628,8 @@ def loft_step(sw, lf, sides=("", " bottom")):
     more sections is one smooth surface in SolidWorks, which can cross itself; two-section lofts are straight).
     Returns the features made. The profiles and planes are hidden."""
     mirror = lambda P: [(x, y, 2 * ZC - z) for x, y, z in P]
-    secs = [lf["top"]] + lf["mids"] + [lf["floor"]]
-    bands = lf.get("bands")
+    secs = [lf["top"]] + ([] if TWO_SECTION else lf["mids"]) + [lf["floor"]]
+    bands = None if TWO_SECTION else lf.get("bands")
     made = []
     for side, S, rem, rem_b in (("", secs, lf["removed"], bands and bands[0]),
                                 (" bottom", [mirror(P) for P in secs], lf["removed2"], bands and bands[1])):
