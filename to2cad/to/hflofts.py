@@ -663,21 +663,29 @@ def mirror_pockets(sw, feats, removed):
         pl = make()
         if pl is None:
             print(f"  Mirror of the pockets: no {how}"); continue
-        m.ClearSelection2(True)
-        n_sel = sum(bool(f.Select2(True, 1)) for f in feats)    # Feature.Select2(append, mark): the cuts, mark 1
-        p_sel = bool(pl.Select2(True, 2))                          # the mirror plane, mark 2
-        print(f"  Mirror about the {how}: {n_sel} of {len(feats)} cuts and {'the' if p_sel else 'no'} plane selected")
-        f = fm.InsertMirrorFeature2(False, False, False, False, 0)
-        if f is None:
-            print(f"  Mirror of the pockets about the {how}: no feature")
-            m.ClearSelection2(True); pl.Select2(False, 0); m.BlankRefGeom(); continue
-        v = sw.mass()[0]
-        print(f"Pockets mirrored to the bottom face (about the {how}): removed {v0 - v:.3f} mm^3 "
-              f"(reference {removed:.3f}, {100 * (v0 - v - removed) / removed:+.2f} %)")
-        if abs(v0 - v - removed) > LOFT_TOL * removed:
-            m.ClearSelection2(True); f.Select2(False, 0); m.Extension.DeleteSelection2(0)
-            print("  Mirror outside the tolerance; deleted")
-            m.ClearSelection2(True); pl.Select2(False, 0); m.BlankRefGeom(); continue
+        for gp, scope in ((False, 1), (True, 1), (False, 3), (True, 3)):
+            # scope: swFeatureScope_e (1 all bodies, 3 selected bodies with auto-select); gp: geometry pattern
+            # (True copies the cuts' faces instead of solving each loft again)
+            m.ClearSelection2(True)
+            n_sel = sum(bool(f.Select2(True, 1)) for f in feats)    # Feature.Select2(append, mark): cuts, mark 1
+            p_sel = bool(pl.Select2(True, 2))                          # the mirror plane, mark 2
+            what = f"about the {how}, geometry pattern {gp}, scope {scope}"
+            f = fm.InsertMirrorFeature2(False, gp, False, False, scope)
+            if f is None:
+                print(f"  Mirror {what}: no feature ({n_sel} of {len(feats)} cuts and "
+                      f"{'the' if p_sel else 'no'} plane selected)")
+                continue
+            v = sw.mass()[0]
+            print(f"Pockets mirrored to the bottom face ({what}): removed {v0 - v:.3f} mm^3 "
+                  f"(reference {removed:.3f}, {100 * (v0 - v - removed) / removed:+.2f} %)")
+            if abs(v0 - v - removed) > LOFT_TOL * removed:
+                m.ClearSelection2(True); f.Select2(False, 0); m.Extension.DeleteSelection2(0)
+                print("  Mirror outside the tolerance; deleted")
+                continue
+            break
+        else:
+            m.ClearSelection2(True); pl.Select2(False, 0); m.BlankRefGeom()
+            continue
         f.Name = "Pockets mirrored"
         m.ClearSelection2(True); pl.Select2(False, 0); m.BlankRefGeom(); m.ClearSelection2(True)
         hide_loft_refs(sw)
