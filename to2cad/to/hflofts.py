@@ -607,8 +607,15 @@ def loft_cut(sw, profiles, removed, name, area):
     f.Name = name
     global LOFTS_MADE
     LOFTS_MADE += 1
-    nb = len(list(m.GetBodies2(0, False) or []))
-    print(f"  {name}: loft cut {LOFTS_MADE}; the part is {nb} bod{'y' if nb == 1 else 'ies'}")
+    bodies = list(m.GetBodies2(0, False) or [])
+    nf = []
+    for b in bodies:                                      # SolidWorks' own check of the body (Tools > Evaluate > Check)
+        try:
+            fe = call0(b, "Check3"); nf.append(fe.Count if fe is not None else 0)
+        except Exception:
+            nf.append(None)
+    fl = "not available" if None in nf else f"{sum(nf)} fault(s)"
+    print(f"  {name}: loft cut {LOFTS_MADE}; the part is {len(bodies)} bod{'y' if len(bodies) == 1 else 'ies'}; check: {fl}")
     return f
 
 
