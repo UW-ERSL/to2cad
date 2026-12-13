@@ -421,6 +421,7 @@ def floor_plane(sw, pts, name):
             if f is not None:
                 f.Name = name
                 sk.Name = name + " points"
+                sw.__dict__.setdefault("pocket_refs", []).extend([("plane", f), ("sketch", sk)])
                 return f
             print(f"  plane try {how}, marks {marks}: select {r}, {n} selected, no plane")
     raise RuntimeError(name + ": SolidWorks made no plane through the three points (tries above)")
@@ -467,6 +468,21 @@ def pocket_step(sw, pk):
     pl2 = floor_plane(sw, pts, pk["name"] + " bottom floor")
     sk2 = sw.sketch(pk["loops"], True, plans=pk["plans"])
     cut_to_plane(sw, sk2, pl2, 2 * zc - pk["top"], pk["volume2"], pk["centroid2"], pk["alpha"], pk["name"] + " bottom")
+    hide_refs(sw)
+
+
+def hide_refs(sw):
+    """Hide the floor planes and their 3D sketches of points (hidden, not suppressed: the cuts end on the planes,
+    so suppressing a plane would suppress its cut)."""
+    m = sw.model
+    for kind, f in sw.__dict__.pop("pocket_refs", []):
+        m.ClearSelection2(True)
+        f.Select2(False, 0)
+        if kind == "plane":
+            m.BlankRefGeom()
+        else:
+            m.BlankSketch()
+    m.ClearSelection2(True)
 '''
 
 
