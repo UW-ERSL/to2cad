@@ -742,9 +742,11 @@ def keep_largest_body(sw):
     v0 = sw.mass()[0]
     m.ClearSelection2(True)
     sm = m.SelectionManager
-    for k in small:
-        sd = call0(sm, "CreateSelectData"); sd.Mark = 0
-        bodies[k].Select2(True, sd)
+    for k in small:                                       # by name, as SolidWorks' own example (SOLIDBODY, mark 0)
+        if not m.Extension.SelectByID2(call0(bodies[k], "Name"), "SOLIDBODY", 0, 0, 0, True, 0, NOTHING, 0):
+            sd = call0(sm, "CreateSelectData"); sd.Mark = 0
+            bodies[k].Select2(True, sd)
+    print(f"  {sm.GetSelectedObjectCount2(-1)} of {len(small)} chip(s) selected")
     f = m.FeatureManager.InsertDeleteBody2(False)        # delete the selected bodies
     if f is None:
         print("  Delete Body: no feature"); m.ClearSelection2(True); return False
