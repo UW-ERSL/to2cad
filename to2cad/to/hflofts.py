@@ -583,35 +583,78 @@ def loft_cut(sw, profiles, removed, name, area):
     return f
 
 
-def loft_step(sw, lf):
-    """The pocket from the top face, then mirrored from the bottom face: one loft cut between its top and bottom
-    sections, or with intermediate sections one loft cut for each band between two neighbouring sections (a loft
-    through three or more sections is one smooth surface in SolidWorks, which can cross itself; two-section lofts
-    are straight). The profiles and planes are hidden."""
+def loft_step(sw, lf, sides=("", " bottom")):
+    """The pocket's cuts from the given faces: one loft cut between its top and bottom sections, or with
+    intermediate sections one loft cut for each band between two neighbouring sections (a loft through three or
+    more sections is one smooth surface in SolidWorks, which can cross itself; two-section lofts are straight).
+    Returns the features made. The profiles and planes are hidden."""
     mirror = lambda P: [(x, y, 2 * ZC - z) for x, y, z in P]
     secs = [lf["top"]] + lf["mids"] + [lf["floor"]]
     bands = lf.get("bands")
+    made = []
     for side, S, rem, rem_b in (("", secs, lf["removed"], bands and bands[0]),
                                 (" bottom", [mirror(P) for P in secs], lf["removed2"], bands and bands[1])):
+        if side not in sides:
+            continue
         name = lf["name"] + side
         labels = ["top"] + [f"section {k}" for k in range(1, len(S) - 1)] + ["floor"]
         if not rem_b:                                    # two sections: one loft cut
             prof = [profile(sw, P, f"{name} {lab}") for P, lab in zip(S, labels)]
             sw.__dict__.setdefault("loft_refs", []).extend([("sketch", s_) for s_ in prof if s_ is not None])
-            if any(p_ is None for p_ in prof) or loft_cut(sw, prof, rem, name, lf["area"]) is None:
+            f = None if any(p_ is None for p_ in prof) else loft_cut(sw, prof, rem, name, lf["area"])
+            if f is None:
                 print(f"POCKET NOT BUILT: {name}")
+            else:
+                made.append(f)
             continue
         for q in range(len(S) - 1):                      # one loft cut a band
             bname = f"{name} band {q + 1}"
             prof = [profile(sw, S[q], f"{bname} {labels[q]}"), profile(sw, S[q + 1], f"{bname} {labels[q + 1]}")]
             sw.__dict__.setdefault("loft_refs", []).extend([("sketch", s_) for s_ in prof if s_ is not None])
-            if any(p_ is None for p_ in prof) or loft_cut(sw, prof, rem_b[q], bname, lf["area"]) is None:
+            f = None if any(p_ is None for p_ in prof) else loft_cut(sw, prof, rem_b[q], bname, lf["area"])
+            if f is None:
                 print(f"POCKET NOT BUILT: {bname}")
+            else:
+                made.append(f)
+    hide_loft_refs(sw)
+    return made
+
+
+def hide_loft_refs(sw):
     m = sw.model
     for kind, f in sw.__dict__.pop("loft_refs", []):
         m.ClearSelection2(True); f.Select2(False, 0)
         m.BlankRefGeom() if kind == "plane" else m.BlankSketch()
     m.ClearSelection2(True)
+
+
+def mirror_pockets(sw, feats, removed):
+    """The top face's pocket cuts mirrored about the mid-plane to the bottom face (both faces then match by
+    construction: built separately, one band failed from the bottom face only, case 6). Returns True if the Mirror
+    removed its reference volume."""
+    m, fm = sw.model, sw.model.FeatureManager
+    pl = _plane_through(sw, [(0.0, 0.0, ZC), (10.0, 0.0, ZC), (0.0, 10.0, ZC)], "Mid-plane")
+    if pl is None or not feats:
+        return False
+    v0 = sw.mass()[0]
+    m.ClearSelection2(True)
+    for f in feats:
+        sd = call0(m.SelectionManager, "CreateSelectData"); sd.Mark = 1
+        f.Select2(True, sd)
+    sd2 = call0(m.SelectionManager, "CreateSelectData"); sd2.Mark = 2
+    pl.Select2(True, sd2)
+    f = fm.InsertMirrorFeature2(False, False, False, False, 0)
+    hide_loft_refs(sw)
+    if f is None:
+        print("  Mirror of the pockets: no feature"); return False
+    v = sw.mass()[0]
+    print(f"Pockets mirrored to the bottom face: removed {v0 - v:.3f} mm^3 (reference {removed:.3f}, "
+          f"{100 * (v0 - v - removed) / removed:+.2f} %)")
+    if abs(v0 - v - removed) > LOFT_TOL * removed:
+        m.ClearSelection2(True); f.Select2(False, 0); m.Extension.DeleteSelection2(0)
+        print("  Mirror outside the tolerance; deleted"); return False
+    f.Name = "Pockets mirrored"
+    return True
 '''
 
 
@@ -627,12 +670,15 @@ def write_sw(path, F):
             .replace('__T__', repr(round(float(F['T']), 6))))
     src = src.replace('\ndef build():', code + '\n\ndef build():', 1)
     hook = '    for st in CUTS:                              # straight cuts across a revolved body'
-    src = src.replace(hook, '    if not SKIP_LOFTS:\n        spline_z_workaround(sw)\n        for lf in LOFTS:\n'
-                            '            loft_step(sw, lf)\n' + hook, 1)
+    src = src.replace(hook, '    if not SKIP_LOFTS:\n        spline_z_workaround(sw)\n        feats = []\n'
+                            '        for lf in LOFTS:\n            feats += loft_step(sw, lf, ("",))\n'
+                            '        if not mirror_pockets(sw, feats, sum(lf["removed2"] for lf in LOFTS)):\n'
+                            '            print("cutting the bottom face pocket by pocket")\n'
+                            '            for lf in LOFTS:\n                loft_step(sw, lf, (" bottom",))\n' + hook, 1)
     src = src.replace('\nCYLINDERS = []', '\nLOFTS = %r\n\nCYLINDERS = []' % LOFTS, 1)
     src = src.replace('generated by to2cad (TO plates).', 'generated by to2cad (TO height field: footprint plate and '
                       'lofted pockets, to2cad.to.hflofts).', 1)
-    assert 'loft_step(sw, lf)' in src and 'LOFTS = [' in src
+    assert 'mirror_pockets(sw, feats' in src and 'LOFTS = [' in src
     open(path, 'w').write(src)
 
 
