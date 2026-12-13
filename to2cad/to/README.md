@@ -84,9 +84,7 @@ fit points, p95 and max: the tradeoff between model complexity and the target. T
 the other routes (0064; --tol 2 was tried in 0063). In SolidWorks each loft has the
 same number of points in every section, and a pocket with intermediate sections is cut one band (two neighbouring
 sections) at a time: through three or more sections SolidWorks fits one smooth surface, which crossed itself.
-The pockets are cut from the top face and mirrored about the mid-plane (a plane through three points inside the first pocket; failing that, the base plane offset to mid-depth) to the bottom
-face, so the two faces match by construction (0065: cut separately, one band of case 6 failed from the bottom face
-only); if the Mirror fails or misses its reference volume, the bottom face is cut pocket by pocket.
+When the footprint plate is cut straight through the depth only, SolidWorks builds the upper half (the plate from the mid-plane to the top face), cuts the pockets from the top face and mirrors the body about the mid-plane, merged: the bottom face is the top face's mirror image by construction, and no loft is solved from the bottom (0070; a Mirror of the loft cut features made no feature in case 6, while the same calls worked on a block, patches/mirror_probe). If the body Mirror fails, the script reports it and leaves the upper half. Otherwise the pocket cuts are mirrored as features, and failing that the bottom face is cut pocket by pocket. The API stand-in builds the full plate (lofts skipped).
 
 In SolidWorks 2025 (findings 4, probes in patches\loft2_probe): a throwaway spline is drawn first and hidden (the
 first spline of a part is put at z 0); level sections are closed splines in 3D sketches; a tilted floor is a closed

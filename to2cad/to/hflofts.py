@@ -470,6 +470,7 @@ LOFT_CODE = r'''
 from win32com.client import VARIANT
 import pythoncom
 SKIP_LOFTS = False              # the API stand-in has no 3D sketches, reference planes or lofts
+HALF = False                    # set in build(): the upper half built and mirrored as a body
 ZC = __ZC__
 LOFT_TOL = __TOL__
 T_MM = __T__                    # the target T (mm)
@@ -692,6 +693,77 @@ def mirror_pockets(sw, feats, removed):
         return True
     hide_loft_refs(sw)
     return False
+
+
+def half_plate():
+    """True when the footprint plate is cut straight through the depth only (every step from one level to the
+    other, the mid-plane halfway): the part is then built from the mid-plane up and mirrored as a body."""
+    if CUTS or XCUTS or REVOLVES or not FEATURES:
+        return False
+    lo, hi = FEATURES[0]["lo"], FEATURES[0]["hi"]
+    return (abs(ZC - 0.5 * (lo + hi)) < 1e-6 * max(1.0, hi - lo)
+            and all(st.get("op") in ("add", "cut") and abs(st["lo"] - lo) < 1e-9 and abs(st["hi"] - hi) < 1e-9
+                    and st.get("direction") is None for st in FEATURES))
+
+
+def half_steps():
+    """The plate's steps from the mid-plane to the top: each prism of half the depth (half the volume, the
+    centre of mass at mid-height of the upper half)."""
+    out = []
+    for st in FEATURES:
+        q = dict(st)
+        q["lo"] = ZC
+        q["volume"] = 0.5 * st["volume"]
+        c = st["centroid"]
+        q["centroid"] = (c[0], c[1], 0.5 * (ZC + st["hi"]))
+        if q["name"].startswith("Plate z "):
+            q["name"] = f"Plate z {ZC:g} to {st['hi']:g}"
+        out.append(q)
+    return out
+
+
+def mirror_body(sw):
+    """The upper half (plate and pockets) mirrored about the mid-plane and merged: the bottom face is the top
+    face's mirror image by construction. Kept if the volume doubles and the centre of mass moves to the
+    mid-plane. Returns True on success."""
+    m, fm = sw.model, sw.model.FeatureManager
+    v0, c0 = sw.mass()
+
+    def offset_plane():
+        sw.base_plane()
+        f_ = fm.InsertRefPlane(8, abs(ZC) * MM, 0, 0, 0, 0)
+        if f_ is not None:
+            f_.Name = "Mid-plane"
+        return f_
+    cx = sum(p[0] for p in LOFTS[0]["top"]) / len(LOFTS[0]["top"]) if LOFTS else c0[0]
+    cy = sum(p[1] for p in LOFTS[0]["top"]) / len(LOFTS[0]["top"]) if LOFTS else c0[1]
+    for how, make in (("base plane offset to the mid-plane", offset_plane),
+                      ("plane through three points at mid-depth",
+                       lambda: _plane_through(sw, [(cx, cy, ZC), (cx + 5.0, cy, ZC), (cx, cy + 5.0, ZC)], "Mid-plane"))):
+        pl = make()
+        if pl is None:
+            print(f"  Mirror of the body: no {how}"); continue
+        m.ClearSelection2(True)
+        sm = m.SelectionManager
+        for b in (m.GetBodies2(0, False) or []):           # swSolidBody; bodies to mirror: mark 256
+            sd = call0(sm, "CreateSelectData"); sd.Mark = 256
+            b.Select2(True, sd)
+        pl.Select2(True, 2)                                  # the mirror plane: mark 2
+        f = fm.InsertMirrorFeature2(True, False, True, False, 0)   # mirror body, merged
+        if f is None:
+            print(f"  Mirror of the body about the {how}: no feature")
+            m.ClearSelection2(True); pl.Select2(False, 0); m.BlankRefGeom(); continue
+        v, c = sw.mass()
+        print(f"Body mirrored about the {how}: volume {v:.3f} mm^3 (expected {2 * v0:.3f}), centre of mass z "
+              f"{c[2]:.3f} mm (mid-plane {ZC:.3f})")
+        if abs(v - 2 * v0) > 1e-3 * v0 or abs(c[2] - ZC) > 1e-3 * max(1.0, abs(ZC)):
+            m.ClearSelection2(True); f.Select2(False, 0); m.Extension.DeleteSelection2(0)
+            print("  Mirror of the body not as expected; deleted")
+            m.ClearSelection2(True); pl.Select2(False, 0); m.BlankRefGeom(); continue
+        f.Name = "Mirror of the upper half"
+        m.ClearSelection2(True); pl.Select2(False, 0); m.BlankRefGeom(); m.ClearSelection2(True)
+        return True
+    return False
 '''
 
 
@@ -709,13 +781,21 @@ def write_sw(path, F):
     hook = '    for st in CUTS:                              # straight cuts across a revolved body'
     src = src.replace(hook, '    if not SKIP_LOFTS:\n        spline_z_workaround(sw)\n        feats = []\n'
                             '        for lf in LOFTS:\n            feats += loft_step(sw, lf, ("",))\n'
-                            '        if not mirror_pockets(sw, feats, sum(lf["removed2"] for lf in LOFTS)):\n'
+                            '        if HALF:\n'
+                            '            if not mirror_body(sw):\n'
+                            '                print("MIRROR NOT BUILT: the part is the upper half (mid-plane to top face)")\n'
+                            '        elif not mirror_pockets(sw, feats, sum(lf["removed2"] for lf in LOFTS)):\n'
                             '            print("cutting the bottom face pocket by pocket")\n'
                             '            for lf in LOFTS:\n                loft_step(sw, lf, (" bottom",))\n' + hook, 1)
+    loop = '    for n, st in enumerate(FEATURES, 1):\n'
+    assert src.count(loop) == 1
+    src = src.replace(loop, '    global HALF\n    HALF = not SKIP_LOFTS and half_plate()\n'
+                            '    if HALF:\n        print(f"upper half built (mid-plane z {ZC:g} to the top face), then mirrored")\n'
+                            '    for n, st in enumerate(half_steps() if HALF else FEATURES, 1):\n', 1)
     src = src.replace('\nCYLINDERS = []', '\nLOFTS = %r\n\nCYLINDERS = []' % LOFTS, 1)
     src = src.replace('generated by to2cad (TO plates).', 'generated by to2cad (TO height field: footprint plate and '
                       'lofted pockets, to2cad.to.hflofts).', 1)
-    assert 'mirror_pockets(sw, feats' in src and 'LOFTS = [' in src
+    assert 'mirror_body(sw)' in src and 'half_steps() if HALF' in src and 'LOFTS = [' in src
     open(path, 'w').write(src)
 
 
