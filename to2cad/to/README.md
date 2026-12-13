@@ -74,7 +74,9 @@ outside the part. The reference model subtracts meshes (manifold3d): OCC's cuts 
 
     python -m to2cad.to.hflofts CASE [--name NAME] [--tol 1] [--plot] [--no-sw] [--step]
 
-Build-up (0063): the candidates are the tree's pockets (a child once its parent is in) and, for each, its
+Build-up (0063): the candidates are the tree's pockets that cover at least SHARE_MIN = 1 % of the TO's surface
+(both faces; 0066: p95 leaves out the worst 5 %, so a smaller feature can hardly move it), a child once its parent
+is in, and, for each, its
 intermediate sections in the order the rule picks them. From the footprint plate alone, each step adds the candidate
 that lowers the error most (ranked on the thickness map), until the part meets T at p95 (the surface distance to the
 TO); then it adds a candidate while it lowers the max by more than T. The report lists every step with its pockets,

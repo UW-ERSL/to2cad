@@ -44,6 +44,7 @@ EDGE_OUT = 0.17     # x T: how far a section may run past the part's edge (not i
 EQUAL_N = True      # all sections of a loft: the same number of points, evenly spaced from aligned starts
 NEST = 'T'          # sections: 'strict' (each clipped inside the one above) or 'T' (may cross by up to T)
 TOL_DEFAULT = 1.0   # this route's default --tol (x e_est), as in the other routes (2 was tried in 0063 and set back)
+SHARE_MIN = 0.01    # a pocket must cover this share of the TO's surface (both faces) to be a candidate
 A_MIN = 16.0        # a basin needs at least A_MIN x T^2 of area (else it stays part of its parent's shelf)
 LOFT_TOL = 0.08     # SolidWorks: removed volume within this fraction of the reference (point pairing differs)
 
@@ -319,6 +320,14 @@ def fit(I, foot_body, log=print):
             notes.append(r_)
         else:
             V[k] = r_
+    # a pocket is a candidate only if it covers at least SHARE_MIN of the TO's surface (both faces): p95 leaves out
+    # the worst 5 %, so a smaller feature can hardly move it, however wrong it is locally (approach 2)
+    S_to = float(I['to'].area)
+    for k_ in list(V):
+        sh = 2 * V[k_][0]['area'][0] / S_to
+        if sh < SHARE_MIN:
+            notes.append('node %d: %.1f %% of the surface (under %g %%)' % (k_, 100 * sh, 100 * SHARE_MIN))
+            del V[k_]
     # ---- selection: from the footprint plate alone, add the candidate that reduces the error most (a pocket whose
     # parent is in, or one more section of a pocket that is in), until the part meets T (judged on the thickness map;
     # each step then measured on the surface, for the report) ----
