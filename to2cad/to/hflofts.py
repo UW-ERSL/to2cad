@@ -43,8 +43,7 @@ MAX_MIDS = 3        # most intermediate sections of a loft (case 2: 3 as accurat
 EDGE_OUT = 0.17     # x T: how far a section may run past the part's edge (not into narrow notches)
 EQUAL_N = True      # all sections of a loft: the same number of points, evenly spaced from aligned starts
 NEST = 'T'          # sections: 'strict' (each clipped inside the one above) or 'T' (may cross by up to T)
-TOL_DEFAULT = 2.0   # this route's default --tol (x e_est): at 1 it built 4 times the features for p95 0.59
-                    # against 0.89 mm, both within the target (case 6)
+TOL_DEFAULT = 1.0   # this route's default --tol (x e_est), as in the other routes (2 was tried in 0063 and set back)
 A_MIN = 16.0        # a basin needs at least A_MIN x T^2 of area (else it stays part of its parent's shelf)
 LOFT_TOL = 0.08     # SolidWorks: removed volume within this fraction of the reference (point pairing differs)
 
