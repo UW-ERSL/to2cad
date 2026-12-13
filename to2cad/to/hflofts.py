@@ -664,11 +664,9 @@ def mirror_pockets(sw, feats, removed):
         if pl is None:
             print(f"  Mirror of the pockets: no {how}"); continue
         m.ClearSelection2(True)
-        for f in feats:
-            sd = call0(m.SelectionManager, "CreateSelectData"); sd.Mark = 1
-            f.Select2(True, sd)
-        sd2 = call0(m.SelectionManager, "CreateSelectData"); sd2.Mark = 2
-        pl.Select2(True, sd2)
+        n_sel = sum(bool(f.Select2(True, 1)) for f in feats)    # Feature.Select2(append, mark): the cuts, mark 1
+        p_sel = bool(pl.Select2(True, 2))                          # the mirror plane, mark 2
+        print(f"  Mirror about the {how}: {n_sel} of {len(feats)} cuts and {'the' if p_sel else 'no'} plane selected")
         f = fm.InsertMirrorFeature2(False, False, False, False, 0)
         if f is None:
             print(f"  Mirror of the pockets about the {how}: no feature")
