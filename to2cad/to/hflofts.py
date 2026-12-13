@@ -1,0 +1,512 @@
+"""Height-field TO as a footprint plate with lofted pockets (route hflofts).
+
+The footprint is the plate route's fit of the TO's mid-plane section, extruded through the depth (swplates writes
+these features). The pockets come from the thickness map's merge tree: the depressions of t < H - T, followed
+down the thickness levels (step T) until each divides into basins or ends. Each node is a loft cut between two
+independent closed splines: its outline where its wall starts (the top face, or its parent's shelf) and its
+outline at its bottom (a flat shelf where it divides, or its own floor plane, robust and possibly tilted). The wall
+draft is whatever the TO shows (no global draft angle); the floor curve lies inside the top curve with a least draft
+of MIN_DRAFT. Each pocket is cut from the top face and mirrored from the bottom face.
+
+The reference model subtracts meshes (trimesh with manifold3d): OCC's Boolean cuts with spline lofts were
+unreliable. With --step, a STEP file from OCC cuts is written when they agree with the mesh model's volume (OCC
+can need several GB on large pockets).
+
+SolidWorks (findings 4): the first spline of a part is put at z 0 (a throwaway spline is drawn first and hidden);
+level profiles are closed splines in 3D sketches; a tilted floor profile is a closed spline in a 2D sketch on a
+reference plane through three of its points (a 3D-sketch spline on a tilted plane makes no loft); the cut is
+InsertCutBlend with the two profiles at mark 1; each cut must remove within LOFT_TOL of the reference volume.
+
+    python -m to2cad.to.hflofts CASE [--envelope E] [--name N] [--tol 1] [--sw-units u] [--no-sw] [--plot] [--step]
+"""
+import argparse, math, sys, time
+
+import numpy as np
+import trimesh
+import cadquery as cq
+from cadquery import Solid, Vector, Edge, Wire
+from scipy import ndimage as ndi
+from scipy.interpolate import splprep, splev, CubicSpline
+from shapely.geometry import Polygon, LineString
+from shapely.geometry.polygon import orient
+from shapely.ops import unary_union
+
+from to2cad.to import hfpockets as hp, inputs, plates, target
+from to2cad.to.tofit import Section, set_target
+
+MIN_DRAFT = 2.0     # deg, least wall draft: the floor curve lies this far inside the top curve
+NMAX = 60           # most fit points of a curve
+BEND_W = 4.0        # fit points: length weighted by 1 + BEND_W x T x curvature
+A_MIN = 16.0        # a basin needs at least A_MIN x T^2 of area (else it stays part of its parent's shelf)
+LOFT_TOL = 0.08     # SolidWorks: removed volume within this fraction of the reference (point pairing differs)
+
+
+# ---- closed splines ----------------------------------------------------------------------------------------------
+def spline_cs(P):
+    """Periodic cubic spline through the points P (chord-length parameter)."""
+    Q = np.vstack([P, P[:1]]); u = np.r_[0, np.cumsum(np.linalg.norm(np.diff(Q, axis=0), axis=1))]
+    return CubicSpline(u, Q, bc_type='periodic'), u
+
+
+def ring_of(P, n=400):
+    cs, u = spline_cs(np.asarray(P)[:, :2]); return cs(np.linspace(0, u[-1], n, endpoint=False))
+
+
+def offset_points(P, d):
+    """Points moved by d to the left of the ring's direction (inside a counter-clockwise ring), along its normal."""
+    P = np.asarray(P, float); cs, u = spline_cs(P); t = cs(u[:-1], 1); t /= np.linalg.norm(t, axis=1)[:, None]
+    return P + d * np.c_[-t[:, 1], t[:, 0]]
+
+
+def smooth_pts(poly, tol):
+    """The fewest evenly spaced points on the smoothed outline whose closed spline stays within tol of the outline.
+    Returns (points, deviation, dense smoothed ring)."""
+    R = LineString(poly.exterior.coords); L = R.length
+    Q = np.array([R.interpolate(s).coords[0] for s in np.arange(0, L, 0.2)])
+    tck, _ = splprep([Q[:, 0], Q[:, 1]], s=len(Q) * 0.05 ** 2, per=1)
+    S = np.array(splev(np.linspace(0, 1, 3000, endpoint=False), tck)).T
+    # points evenly spaced in a length weighted by the curvature: more points where the outline bends sharply
+    d1 = np.array(splev(np.linspace(0, 1, 3000, endpoint=False), tck, der=1)).T
+    d2 = np.array(splev(np.linspace(0, 1, 3000, endpoint=False), tck, der=2)).T
+    kap = np.abs(d1[:, 0] * d2[:, 1] - d1[:, 1] * d2[:, 0]) / np.maximum(np.linalg.norm(d1, axis=1) ** 3, 1e-12)
+    ds = np.linalg.norm(np.diff(np.vstack([S, S[:1]]), axis=0), axis=1)
+    W = np.r_[0, np.cumsum(ds * (1 + BEND_W * 2 * tol * kap))]          # tol = 0.5 T
+    for n in range(6, NMAX + 1):
+        idx = np.unique(np.searchsorted(W, np.arange(n) * W[-1] / n) % len(S))   # distinct, in order
+        P = S[idx]
+        if len(P) < 6:
+            continue
+        C = ring_of(P, 40 * n)
+        dev = LineString(np.vstack([C, C[:1]])).hausdorff_distance(R)
+        if dev <= tol:
+            break
+    return P, dev, S
+
+
+def spline3(pts):
+    return Wire.assembleEdges([Edge.makeSpline([Vector(*q) for q in pts], periodic=True)])
+
+
+# ---- the merge tree ----------------------------------------------------------------------------------------------
+def tree(t, X, Y, H, foot_full, holes, p, e, T, log=print):
+    """Nodes dict(top, start, bottom, level, floor, parent): a depression's mask where its wall starts (thickness
+    level start), its mask at its bottom, and either a shelf level (it divides there) or a floor plane (a leaf)."""
+    step, Amin = T, A_MIN * T * T
+    inner = foot_full & ndi.binary_erosion(foot_full, iterations=2)
+    sig = lambda m: (m & ~holes).sum() * p * p >= Amin
+    nodes = []
+
+    def descend(C, L0, parent):
+        L, cur = L0, C
+        while True:
+            L1 = L - step
+            lab, n = ndi.label(cur & ((t < L1) | holes))
+            kids = [k for k in (lab == j for j in range(1, n + 1)) if sig(k)]
+            if len(kids) == 1 and L1 > 0:
+                L, cur = L1, kids[0]
+                continue
+            if len(kids) >= 2:                      # a shelf at level L; the basins start there
+                nodes.append(dict(top=C, start=L0, bottom=cur, level=L, floor=None, parent=parent))
+                k_ = len(nodes) - 1
+                for k in kids:
+                    descend(k, L1, k_)
+                return
+            fm = C & ~holes & (t <= np.percentile(t[C & ~holes], 50))      # a leaf: floor over its deeper half
+            nodes.append(dict(top=C, start=L0, bottom=cur, level=None,
+                              floor=hp._floor(t, X, Y, C, fm, foot_full, holes, p, e), parent=parent))
+            return
+
+    lab, n = ndi.label(inner & ((t < H - step) | holes))
+    for k in range(1, n + 1):
+        if sig(lab == k):
+            descend(lab == k, H - step, None)
+    return nodes
+
+
+# ---- the fit -----------------------------------------------------------------------------------------------------
+def fit(I, foot_body, log=print):
+    """The pockets: returns dict(lofts, mesh, nodes, notes, zc, H)."""
+    T, e = I['T'], I['e_est']
+    (x0, y0, z0), (x1, y1, z1) = I['bounds']; H, zc = z1 - z0, 0.5 * (z0 + z1); p = hp.PITCH * e
+    t, x, y = hp.thickness_map(I['to'], I['bounds'], p); X, Y = np.meshgrid(x, y, indexing='ij')
+    foot_full = ndi.binary_fill_holes(t > 0); holes = foot_full & ~(t > 0)
+    FOOT = unary_union(hp.mask_polygons(foot_full, x, y, p))
+    nodes = tree(t, X, Y, H, foot_full, holes, p, e, T, log)
+    big = lambda g: orient(Polygon(max(getattr(g, 'geoms', [g]), key=lambda q: q.area).exterior), 1.0)
+    # where a depression reaches the part's edge, its sections run on outside the part (cutting there removes
+    # nothing), so the curves need not follow the edge's corners
+    band = foot_full & ~ndi.binary_erosion(foot_full, iterations=2)       # the edge band the tree leaves out
+
+    def ext(m_, L_):
+        dil = ndi.binary_dilation(m_, iterations=max(2, int(2 * T / p)))
+        return m_ | (dil & ~foot_full) | (dil & band & ((t < L_) | holes))
+    mesh = hp.to_mesh(foot_body); lofts, notes = [], []
+    for k, nd in enumerate(nodes):
+        par = nodes[nd['parent']] if nd['parent'] is not None else None
+        if par is not None and not any(L['node'] == nd['parent'] for L in lofts):
+            notes.append('node %d: its parent was left out; left out' % k); continue
+        pt0 = big(unary_union(hp.mask_polygons(nd['top'], x, y, p)))
+        if par is None and (pt0.intersection(FOOT).area < 0.5 * pt0.area or pt0.area < hp.MIN_SHARE * FOOT.area):
+            notes.append('node %d: %.0f mm^2 depression beside an open edge or under %g of the footprint' % (k, pt0.area, hp.MIN_SHARE))
+            continue
+        pt = big(unary_union(hp.mask_polygons(ext(nd['top'], H - T) if par is None else nd['top'], x, y, p)))
+        tstart = H if par is None else par['level']                  # the thickness where its wall starts
+        if nd['floor'] is None:
+            lv = nd['level']; fz = lambda P, lv=lv: np.full(len(P), zc + lv / 2); fmin = lv; reg = nd['bottom']
+        else:
+            a_, b_, c_ = nd['floor']
+            fz = lambda P, a_=a_, b_=b_, c_=c_: zc + np.clip(a_ + b_ * P[:, 0] + c_ * P[:, 1], 0, H) / 2
+            f = np.clip(a_ + b_ * X + c_ * Y, 0, H); reg = nd['top'] & ((t < f + T) | holes)
+            fmin = float(np.min(f[nd['top'] & ~holes]))
+        depth = (tstart - fmin) / 2
+        if depth < T / 2:
+            notes.append('node %d: %.2f mm deep, within T' % (k, depth)); continue
+        gap = max(depth * math.tan(math.radians(MIN_DRAFT)), 2 * p)
+        Pt, dev, _ = smooth_pts(pt, 0.5 * T)
+        if dev > 0.5 * T:
+            log('node %d: top curve %d points, %.2f mm from the outline (more than 0.5 T)' % (k, len(Pt), dev))
+        z_of = lambda L: zc + L / 2
+        # the bottom section: the shelf's outline, or the floor's (the region within T of the floor plane)
+        inner = Polygon(ring_of(Pt)).buffer(-gap)
+        cand = [c for c in (g.intersection(inner) for g in hp.mask_polygons(reg, x, y, p) if g.intersects(inner))
+                if not c.is_empty and c.area > 4 * p * p]
+        if not cand:
+            notes.append('node %d: no floor inside its outline' % k); continue
+        pf = big(unary_union(cand))
+        # level contours between the top and the bottom (every T of thickness, above the floor everywhere)
+        if nd['floor'] is None:
+            lowest = nd['level']
+        else:
+            lowest = float(np.max(f[nd['top'] & ~holes]))
+        levels = list(np.arange(tstart - T, lowest + 0.5 * T, -T))
+        rings = []                                  # (level, fit points, dense contour) for each candidate level
+        for L_ in levels:
+            m_ = nd['top'] & ((t < L_) | holes)
+            gs = [g for g in hp.mask_polygons(ext(m_, L_) if par is None else m_, x, y, p) if g.area > 4 * p * p]
+            if gs and big(unary_union(gs)).length > 4 * T:
+                P_, _, S_ = smooth_pts(big(unary_union(gs)), 0.5 * T)
+                rings.append((L_, P_, S_))
+        Pf, _, Sf = smooth_pts(pf, 0.5 * T)
+        # each section its own fit, its first point the one nearest the top curve's first point (no twist)
+        start = lambda P_: np.roll(P_, -int(np.argmin(np.linalg.norm(P_ - Pt[0], axis=1))), axis=0)
+        chain = [(tstart, Pt, None)] + [(L_, start(P_), S_) for L_, P_, S_ in rings] + [(None, start(Pf), Sf)]
+        how = 'own fit'
+
+        def even(P_, m=240):                        # the section resampled evenly by length, from its first point
+            R_ = ring_of(P_, 4 * m); R_ = np.vstack([R_, R_[:1]])
+            c_ = np.r_[0, np.cumsum(np.linalg.norm(np.diff(R_, axis=0), axis=1))]
+            return np.c_[np.interp(np.linspace(0, c_[-1], m, endpoint=False), c_, R_[:, 0]),
+                         np.interp(np.linspace(0, c_[-1], m, endpoint=False), c_, R_[:, 1])]
+        E = [even(c[1]) for c in chain]
+        # sections: top and bottom, plus the intermediate level whose contour the straight wall misses most, while
+        # it misses by more than T (the rule of 0058)
+        zc_of = lambda c: np.mean(fz(c[1])) if c[0] is None else z_of(c[0])
+        chosen = [0, len(chain) - 1]
+        while True:
+            worst = (T, None)
+            for a_i, b_i in zip(chosen[:-1], chosen[1:]):
+                za, zb = zc_of(chain[a_i]), zc_of(chain[b_i])
+                for m_i in range(a_i + 1, b_i):
+                    w_ = (za - zc_of(chain[m_i])) / max(za - zb, 1e-9)
+                    Q = (1 - w_) * E[a_i] + w_ * E[b_i]
+                    S = chain[m_i][2]
+                    d_ = LineString(np.vstack([Q, Q[:1]])).hausdorff_distance(LineString(np.vstack([S, S[:1]])))
+                    if d_ > worst[0]:
+                        worst = (d_, m_i)
+            if worst[1] is None:
+                break
+            chosen = sorted(chosen + [worst[1]])
+        secs = [chain[c] for c in chosen]
+        # every section inside the one above it, within T (two fits, each within 0.5 T; no undercut beyond that), and not
+        # looping; else a shallow, steep wall (the top curve moved in) or left out
+        ok = True
+        for (La, Pa, _), (Lb, Pb, _) in zip(secs[:-1], secs[1:]):
+            ra, rb = ring_of(Pa), ring_of(Pb)
+            if not (LineString(np.vstack([rb, rb[:1]])).is_simple and Polygon(ra).buffer(T).contains(Polygon(rb))):
+                ok = False; break
+        if not ok:
+            if depth > 2 * T:
+                notes.append('node %d: its sections cross (an undercut); left out' % k); continue
+            Pf, how = offset_points(Pt, gap), None
+            secs = [(tstart, Pt, None), (None, Pf, None)]
+            fr = ring_of(Pf)
+            if not LineString(np.vstack([fr, fr[:1]])).is_simple:
+                notes.append('node %d: no floor curve inside the top curve' % k); continue
+        top3 = np.c_[Pt, np.full(len(Pt), zc + tstart / 2 + (0.01 if par is None else 0.1))]
+        mids = [np.c_[P_, np.full(len(P_), z_of(L_))] for L_, P_, _ in secs[1:-1]]
+        Pf = secs[-1][1]; flo3 = np.c_[Pf, fz(Pf)]
+        try:
+            up = top3.copy(); up[:, 2] = z1 + 5.0
+            cutter = Solid.makeLoft([spline3(up), spline3(top3)] + [spline3(q) for q in mids] + [spline3(flo3)], True)
+            mc = hp.to_mesh(cutter)
+            good = cutter.isValid() and mc.is_watertight and cutter.Volume() > 0
+        except Exception:
+            good = False
+        if not good:
+            notes.append('node %d: the loft is not a closed solid' % k); continue
+        mc2 = mc.copy(); mc2.vertices[:, 2] = 2 * zc - mc2.vertices[:, 2]; mc2.invert()
+        b1 = trimesh.boolean.difference([mesh, mc], engine='manifold')
+        b2 = trimesh.boolean.difference([b1, mc2], engine='manifold')
+        sec3 = [top3] + mids + [flo3]
+        dr = []
+        for A, B in zip(sec3[:-1], sec3[1:]):
+            Ea, Eb = even(A[:, :2], 60), even(B[:, :2], 60)
+            dz = float(np.mean(A[:, 2]) - np.mean(B[:, 2]))
+            dr += [math.degrees(math.atan2(np.linalg.norm(Ea[i] - Eb[i]), dz)) for i in range(60)]
+        L = dict(node=k, parent=nd['parent'], top=top3, floor=flo3, mids=mids, cutter=cutter, removed=float(mesh.volume - b1.volume),
+                 removed2=float(b1.volume - b2.volume), tstart=tstart, shelf=nd['level'], plane=nd['floor'],
+                 match={'own fit': 'each section its own fit', None: 'top curve moved in'}[how],
+                 draft=(min(dr), max(dr)), area=(pt.area, Polygon(ring_of(Pf)).area))
+        lofts.append(L); mesh = b2
+        log('pocket %d (node %d%s): top %d points, %.0f mm^2 at t %.1f; %d intermediate section(s); %s; draft %.0f-%.0f deg; '
+            'removed %.1f mm^3 a face' % (len(lofts), k, '' if par is None else ', inside pocket %d' % (1 + [q['node'] for q in lofts].index(nd['parent'])),
+               len(Pt), pt.area, tstart, len(mids), 'shelf t %.1f' % nd['level'] if nd['floor'] is None else
+               'floor t = %.2f %+.3f x %+.3f y' % nd['floor'], *L['draft'], L['removed']))
+    for n_ in notes:
+        log('left out: ' + n_)
+    return dict(lofts=lofts, mesh=mesh, nodes=nodes, notes=notes, zc=zc, H=H)
+
+
+def occ_body(foot, F, log=print):
+    """The same cuts in OCC, kept only when they agree with the mesh model (for the STEP file)."""
+    body = foot
+    try:
+        for L in F['lofts']:
+            c = L['cutter']
+            body = body.cut(c, tol=1e-3).cut(c.mirror('XY', (0, 0, F['zc'])), tol=1e-3).clean()
+        v, vm = body.Volume(), F['mesh'].volume
+        if body.isValid() and abs(v - vm) <= 5e-3 * vm:
+            return body
+        log('STEP: OCC cuts give %.1f mm^3, the mesh model %.1f; no STEP written' % (v, vm))
+    except Exception as ex:
+        log('STEP: OCC cuts failed (%s); no STEP written' % type(ex).__name__)
+    return None
+
+
+# ---- SolidWorks ----------------------------------------------------------------------------------------------------
+LOFT_CODE = r'''
+
+# ---- pockets as loft cuts between two closed splines (to2cad.to.hflofts) ------------------------------------------
+from win32com.client import VARIANT
+import pythoncom
+SKIP_LOFTS = False              # the API stand-in has no 3D sketches, reference planes or lofts
+ZC = __ZC__
+LOFT_TOL = __TOL__
+
+
+def _sw_point(p):
+    """Model point (mm) -> SolidWorks coordinates (m), with the build frame's turn."""
+    x = [v * MM for v in p]
+    return [sum(ROT[r][c] * x[c] for c in range(3)) for r in range(3)]
+
+
+def _last_feature(model):
+    f, last = call0(model, "FirstFeature"), None
+    while f is not None:
+        last = f
+        f = call0(f, "GetNextFeature")
+    return last
+
+
+def _arr(v):
+    return VARIANT(pythoncom.VT_ARRAY | pythoncom.VT_R8, [float(a) for a in v])
+
+
+def profile_3d(sw, pts, name):
+    """A closed spline through points of a level plane, in a 3D sketch."""
+    m = sw.model; skm = m.SketchManager
+    m.ClearSelection2(True)
+    skm.Insert3DSketch(True)
+    skm.AddToDB = True
+    q = [_sw_point(p) for p in pts]; q.append(q[0])
+    g = skm.CreateSpline2(_arr([v for p in q for v in p]), False)
+    skm.AddToDB = False
+    skm.Insert3DSketch(True)
+    sk = _last_feature(m); sk.Name = name
+    return sk if g is not None else None
+
+
+def _plane_through(sw, pts, name):
+    """Reference plane through three points of a 3D sketch (selected by name, marks 0, 1, 2)."""
+    m = sw.model; skm = m.SketchManager
+    m.ClearSelection2(True)
+    skm.Insert3DSketch(True)
+    for p in pts:
+        skm.CreatePoint(*_sw_point(p))
+    skm.Insert3DSketch(True)
+    sk = _last_feature(m); skname = sk.Name
+    m.ClearSelection2(True)
+    for k in range(3):
+        m.Extension.SelectByID2(f"Point{k + 1}@{skname}", "EXTSKETCHPOINT", 0, 0, 0, k > 0, k, NOTHING, 0)
+    f = m.FeatureManager.InsertRefPlane(4, 0, 4, 0, 4, 0)
+    if f is not None:
+        f.Name = name; sk.Name = name + " points"
+        sw.__dict__.setdefault("loft_refs", []).extend([("plane", f), ("sketch", sk)])
+    return f
+
+
+def _to_sketch(xf):
+    """Model point (m) -> sketch point (m) from the MathTransform's ArrayData: p R + t, times the scale."""
+    d = list(call0(xf, "ArrayData"))
+    R = [d[0:3], d[3:6], d[6:9]]; t = d[9:12]; s = d[12] if len(d) > 12 and d[12] else 1.0
+    return lambda p: [s * sum(p[i] * R[i][j] for i in range(3)) + t[j] for j in range(3)]
+
+
+def profile_on_plane(sw, pts, name):
+    """A closed spline in a 2D sketch on the plane through three of its points (a 3D-sketch spline on a tilted
+    plane makes no loft in SolidWorks 2025)."""
+    n = len(pts)
+    pl = _plane_through(sw, [pts[0], pts[n // 3], pts[(2 * n) // 3]], name + " plane")
+    if pl is None:
+        print(f"  {name}: no plane through three of its points"); return None
+    m = sw.model; skm = m.SketchManager
+    m.ClearSelection2(True); pl.Select2(False, 0)
+    skm.InsertSketch(True)
+    fn = _to_sketch(call0(call0(skm, "ActiveSketch"), "ModelToSketchTransform"))
+    q = [fn(_sw_point(p)) for p in pts]
+    zmax = max(abs(v[2]) for v in q) / MM
+    if zmax > 1e-3:
+        print(f"  {name}: points {zmax:.4f} mm off the sketch plane")
+    q = [[v[0], v[1], 0.0] for v in q]; q.append(q[0])
+    skm.AddToDB = True
+    g = skm.CreateSpline2(_arr([c for v in q for c in v]), False)
+    skm.AddToDB = False
+    skm.InsertSketch(True)
+    f = _last_feature(m); f.Name = name
+    return f if g is not None else None
+
+
+def profile(sw, pts, name):
+    zs = [p[2] for p in pts]
+    return profile_3d(sw, pts, name) if max(zs) - min(zs) < 1e-6 else profile_on_plane(sw, pts, name)
+
+
+def spline_z_workaround(sw):
+    """SolidWorks 2025 puts the first spline of a part at z 0 whatever its points: a throwaway spline is drawn
+    first (outside the part) and hidden."""
+    m = sw.model
+    f = profile_3d(sw, [(-5.0, -5.0, 1.0), (-4.0, -5.0, 1.0), (-4.0, -4.0, 1.0), (-5.0, -4.0, 1.0)], "Spline z workaround")
+    if f is not None:
+        m.ClearSelection2(True); f.Select2(False, 0); m.BlankSketch(); m.ClearSelection2(True)
+
+
+def loft_cut(sw, profiles, removed, name):
+    m, fm = sw.model, sw.model.FeatureManager
+    v0 = sw.mass()[0]
+    m.ClearSelection2(True)
+    for k, s_ in enumerate(profiles):          # the sections in order, top down, at mark 1
+        s_.Select2(k > 0, 1)
+    f = fm.InsertCutBlend(False, True, False, 1.0, 0, 0, False, 0.0, 0.0, 0, False, True)
+    if f is None:
+        print(f"  {name}: no loft cut"); return None
+    v = sw.mass()[0]
+    print(f"{name}: loft cut removed {v0 - v:.3f} mm^3 (reference {removed:.3f}, {100 * (v0 - v - removed) / removed:+.2f} %)")
+    if abs(v0 - v - removed) > LOFT_TOL * removed:
+        m.ClearSelection2(True); f.Select2(False, 0); m.Extension.DeleteSelection2(0)
+        print(f"  {name}: outside {100 * LOFT_TOL:g} % of the reference; deleted")
+        return None
+    f.Name = name
+    return f
+
+
+def loft_step(sw, lf):
+    """The pocket from the top face, then mirrored from the bottom face; the profiles and planes are hidden."""
+    mirror = lambda P: [(x, y, 2 * ZC - z) for x, y, z in P]
+    secs = [lf["top"]] + lf["mids"] + [lf["floor"]]
+    for side, S, rem in (("", secs, lf["removed"]), (" bottom", [mirror(P) for P in secs], lf["removed2"])):
+        name = lf["name"] + side
+        labels = ["top"] + [f"section {k}" for k in range(1, len(S) - 1)] + ["floor"]
+        prof = [profile(sw, P, f"{name} {lab}") for P, lab in zip(S, labels)]
+        if any(p_ is None for p_ in prof) or loft_cut(sw, prof, rem, name) is None:
+            print(f"POCKET NOT BUILT: {name}")
+        sw.__dict__.setdefault("loft_refs", []).extend([("sketch", s_) for s_ in prof if s_ is not None])
+    m = sw.model
+    for kind, f in sw.__dict__.pop("loft_refs", []):
+        m.ClearSelection2(True); f.Select2(False, 0)
+        m.BlankRefGeom() if kind == "plane" else m.BlankSketch()
+    m.ClearSelection2(True)
+'''
+
+
+def write_sw(path, F):
+    r = lambda P: [tuple(round(float(v), 5) for v in q) for q in P]
+    LOFTS = [dict(name='Pocket %d' % n, top=r(L['top']), mids=[r(q) for q in L['mids']], floor=r(L['floor']), removed=round(L['removed'], 3),
+                  removed2=round(L['removed2'], 3)) for n, L in enumerate(F['lofts'], 1)]
+    src = open(path).read()
+    code = LOFT_CODE.replace('__ZC__', repr(round(float(F['zc']), 6))).replace('__TOL__', repr(LOFT_TOL))
+    src = src.replace('\ndef build():', code + '\n\ndef build():', 1)
+    hook = '    for st in CUTS:                              # straight cuts across a revolved body'
+    src = src.replace(hook, '    if not SKIP_LOFTS:\n        spline_z_workaround(sw)\n        for lf in LOFTS:\n'
+                            '            loft_step(sw, lf)\n' + hook, 1)
+    src = src.replace('\nCYLINDERS = []', '\nLOFTS = %r\n\nCYLINDERS = []' % LOFTS, 1)
+    src = src.replace('generated by to2cad (TO plates).', 'generated by to2cad (TO height field: footprint plate and '
+                      'lofted pockets, to2cad.to.hflofts).', 1)
+    assert 'loft_step(sw, lf)' in src and 'LOFTS = [' in src
+    open(path, 'w').write(src)
+
+
+def plot(name, I, model):
+    import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
+    from matplotlib.colors import LightSource
+    b = I['bounds']; ls = LightSource(315, 45); p = 0.2 * I['e_est']
+    fig, ax = plt.subplots(2, 1, figsize=(10, 8))
+    for a, (m, ti) in zip(ax, [(I['to'], 'TO'), (model, 'footprint plate and lofted pockets')]):
+        t, x, y = hp.thickness_map(m, b, p)
+        a.imshow(ls.hillshade(t.T, vert_exag=3, dx=p, dy=p), cmap='gray', origin='lower', extent=[x[0], x[-1], y[0], y[-1]])
+        a.set_title(ti); a.set_aspect('equal')
+    plt.savefig(name + '_view.png', dpi=80, bbox_inches='tight'); plt.close(fig)
+
+
+def main():
+    from to2cad.solidworks import swplates, swsweep
+    ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
+    inputs.add_args(ap)
+    ap.add_argument('--no-sw', action='store_true'); ap.add_argument('--plot', action='store_true')
+    ap.add_argument('--step', action='store_true', help='also a STEP file from OCC cuts (written only when they agree '
+                    'with the mesh model; OCC can need several GB on large pockets)')
+    a = ap.parse_args()
+    t0 = time.time()
+    I, name = inputs.from_args(a)
+    (x0, y0, z0), (x1, y1, z1) = I['bounds']
+    if int(np.argmin(np.asarray(I['bounds'][1]) - np.asarray(I['bounds'][0]))) != 2:
+        sys.exit('hflofts: the depth axis (the shortest side of the box) must be z')
+    set_target(I['T'])
+    zc = 0.5 * (z0 + z1)
+    sec = Section(plates.section(I['env_mesh'], 2, zc), plates.section(I['to'], 2, zc)); cuts = sec.fit()
+    print('footprint: %d cut(s) through the depth' % len(cuts))
+    P = [dict(axis=2, lo=z0, hi=z1, kind='Plate', frac=1.0, cuts=cuts, refs=sec.refs, stats=sec.stats, sec=sec)]
+    info = swplates.write(name + '_solidworks.py', I['base'], name + '_solidworks', P, I['bounds'], 1.0,
+                          digits=target.digits(I['T'], I['diag']), T=I['T'], unit=I['unit'])
+    F = fit(I, info['union'])
+    model = F['mesh']; model.export(name + '.stl')
+    body = occ_body(info['union'], F) if a.step else None
+    if body is not None:
+        cq.exporters.export(body, name + '.step')
+    log_text = None
+    if not a.no_sw:
+        write_sw(name + '_solidworks.py', F)
+        ok, log_text = swsweep.verify(name + '_solidworks.py', info['union'], subs=[(r'^SKIP_LOFTS = False', 'SKIP_LOFTS = True')])
+        open(name + '_standin.log', 'w').write(log_text)
+        print('API stand-in (footprint plate only): %s; %s' % ('ok' if ok else 'FAILED', log_text.strip().splitlines()[-1]))
+    extra = ['form: footprint plate (%d cuts), %d lofted pocket(s) from each face (the walls\' draft as the TO\'s; '
+             'least %g deg)' % (len(cuts), len(F['lofts']), MIN_DRAFT)]
+    for n, L in enumerate(F['lofts'], 1):
+        par = '' if L['parent'] is None else ', inside pocket %d' % (1 + [q['node'] for q in F['lofts']].index(L['parent']))
+        extra.append('  pocket %d%s: top curve %d points at t %.1f, %d intermediate section(s), %s%s(%s); draft %.0f-%.0f deg; '
+                     'removed %.1f mm^3 a face' % (n, par, len(L['top']), L['tstart'], len(L['mids']), 'shelf at t %.1f ' % L['shelf'] if L['plane'] is None else 'floor ',
+                        '' if L['plane'] is None else 't = %.2f %+.3f x %+.3f y ' % L['plane'], L['match'], *L['draft'], L['removed']))
+    if F['notes']:
+        extra.append('left out:')
+        extra += ['  ' + n_ for n_ in F['notes']]
+    extra.append('reference model: mesh Booleans (%s.stl); STEP %s' % (name, 'written (OCC agrees)' if body is not None else
+                 'not written' + ('' if a.step else ' (--step)')))
+    if not a.no_sw:
+        extra.append('parameters: the stand-in counts the footprint plate only; the pockets are splines through fit points')
+    target.write_report(name + '_report.txt', I, model, I['to'], log_text, extra=extra)
+    if a.plot:
+        plot(name, I, model)
+    print('time %.0f s' % (time.time() - t0))
+
+
+if __name__ == '__main__':
+    main()
