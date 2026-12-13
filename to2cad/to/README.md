@@ -72,7 +72,16 @@ reference volume). Depressions reaching an open edge run on
 outside the part. The reference model subtracts meshes (manifold3d): OCC's cuts with spline lofts are unreliable;
 `--step` writes a STEP file from OCC cuts when they agree with the mesh model.
 
-    python -m to2cad.to.hflofts CASE [--name NAME] [--tol 1] [--plot] [--no-sw] [--step]
+    python -m to2cad.to.hflofts CASE [--name NAME] [--tol 2] [--plot] [--no-sw] [--step]
+
+Build-up (0063): the candidates are the tree's pockets (a child once its parent is in) and, for each, its
+intermediate sections in the order the rule picks them. From the footprint plate alone, each step adds the candidate
+that lowers the error most (ranked on the thickness map), until the part meets T at p95 (the surface distance to the
+TO); then it adds a candidate while it lowers the max by more than T. The report lists every step with its pockets,
+fit points, p95 and max: the tradeoff between model complexity and the target. The default target is --tol 2 (at 1
+the route built four times the features for p95 0.59 against 0.89 mm on case 6). In SolidWorks each loft has the
+same number of points in every section, and a pocket with intermediate sections is cut one band (two neighbouring
+sections) at a time: through three or more sections SolidWorks fits one smooth surface, which crossed itself.
 
 In SolidWorks 2025 (findings 4, probes in patches\loft2_probe): a throwaway spline is drawn first and hidden (the
 first spline of a part is put at z 0); level sections are closed splines in 3D sketches; a tilted floor is a closed

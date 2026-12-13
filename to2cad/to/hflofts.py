@@ -41,7 +41,10 @@ BEND_W = 0.0        # fit points: length weighted by 1 + BEND_W x T x curvature 
                     # made no loft through unevenly spaced points: probe cantilever4_loft_variants)
 MAX_MIDS = 3        # most intermediate sections of a loft (case 2: 3 as accurate as 8)
 EDGE_OUT = 0.17     # x T: how far a section may run past the part's edge (not into narrow notches)
+EQUAL_N = True      # all sections of a loft: the same number of points, evenly spaced from aligned starts
 NEST = 'T'          # sections: 'strict' (each clipped inside the one above) or 'T' (may cross by up to T)
+TOL_DEFAULT = 2.0   # this route's default --tol (x e_est): at 1 it built 4 times the features for p95 0.59
+                    # against 0.89 mm, both within the target (case 6)
 A_MIN = 16.0        # a basin needs at least A_MIN x T^2 of area (else it stays part of its parent's shelf)
 LOFT_TOL = 0.08     # SolidWorks: removed volume within this fraction of the reference (point pairing differs)
 
@@ -159,15 +162,14 @@ def fit(I, foot_body, log=print):
     def ext(m_, L_):
         dil = ndi.binary_dilation(m_, iterations=max(2, int(2 * T / p)))
         return m_ | (dil & ~foot_full) | (dil & band & ((t < L_) | holes))
-    mesh = hp.to_mesh(foot_body); lofts, notes = [], []
-    for k, nd in enumerate(nodes):
+    lofts, notes = [], []
+    def node_variants(k, nd):
+        """The node's versions with 0, 1, ... intermediate sections (added in the order the rule of 0058 picks
+        them), each dict(top3, mids, flo3, ...); or a string: why the node has none."""
         par = nodes[nd['parent']] if nd['parent'] is not None else None
-        if par is not None and not any(L['node'] == nd['parent'] for L in lofts):
-            notes.append('node %d: its parent was left out; left out' % k); continue
         pt0 = big(unary_union(hp.mask_polygons(nd['top'], x, y, p)))
         if par is None and (pt0.intersection(FOOT).area < 0.5 * pt0.area or pt0.area < hp.MIN_SHARE * FOOT.area):
-            notes.append('node %d: %.0f mm^2 depression beside an open edge or under %g of the footprint' % (k, pt0.area, hp.MIN_SHARE))
-            continue
+            return 'node %d: %.0f mm^2 depression beside an open edge or under %g of the footprint' % (k, pt0.area, hp.MIN_SHARE)
         pt = big(clip_part(unary_union(hp.mask_polygons(ext(nd['top'], H - T) if par is None else nd['top'], x, y, p))))
         tstart = H if par is None else par['level']                  # the thickness where its wall starts
         if nd['floor'] is None:
@@ -179,7 +181,7 @@ def fit(I, foot_body, log=print):
             fmin = float(np.min(f[nd['top'] & ~holes]))
         depth = (tstart - fmin) / 2
         if depth < T / 2:
-            notes.append('node %d: %.2f mm deep, within T' % (k, depth)); continue
+            return 'node %d: %.2f mm deep, within T' % (k, depth)
         gap = max(depth * math.tan(math.radians(MIN_DRAFT)), 2 * p)
         Pt, dev, _ = smooth_pts(pt, 0.5 * T)
         if dev > 0.5 * T:
@@ -190,7 +192,7 @@ def fit(I, foot_body, log=print):
         cand = [c for c in (g.intersection(inner) for g in hp.mask_polygons(reg, x, y, p) if g.intersects(inner))
                 if not c.is_empty and c.area > 4 * p * p]
         if not cand:
-            notes.append('node %d: no floor inside its outline' % k); continue
+            return 'node %d: no floor inside its outline' % k
         pf = big(unary_union(cand))
         # level contours between the top and the bottom (every T of thickness, above the floor everywhere)
         if nd['floor'] is None:
@@ -220,7 +222,7 @@ def fit(I, foot_body, log=print):
         # sections: top and bottom, plus the intermediate level whose contour the straight wall misses most, while
         # it misses by more than T (the rule of 0058)
         zc_of = lambda c: np.mean(fz(c[1])) if c[0] is None else z_of(c[0])
-        chosen = [0, len(chain) - 1]
+        chosen = [0, len(chain) - 1]; order = []
         while True:
             worst = (T, None)
             for a_i, b_i in zip(chosen[:-1], chosen[1:]):
@@ -234,8 +236,8 @@ def fit(I, foot_body, log=print):
                         worst = (d_, m_i)
             if worst[1] is None or len(chosen) - 2 >= MAX_MIDS:
                 break
-            chosen = sorted(chosen + [worst[1]])
-        secs = [chain[c] for c in chosen]
+            chosen = sorted(chosen + [worst[1]]); order.append(worst[1])
+        secs = [chain[c] + (c,) for c in chosen]
         # every section strictly inside the one above it (SolidWorks made no loft where sections crossed by
         # 0.14-0.59 mm: case 2, 0060): a crossing section is clipped inside the one above and fitted again; one
         # that still crosses is dropped (an intermediate) or ends the try (the bottom)
@@ -247,7 +249,7 @@ def fit(I, foot_body, log=print):
                         if not A.contains(shapely.geometry.Point(q))), default=0.0)
         ok, out_ = True, [secs[0]]
         for sec in secs[1:]:
-            La, Pa, _ = out_[-1]; Lb, Pb, Sb = sec
+            La, Pa, _, _ = out_[-1]; Lb, Pb, Sb, cb = sec
             c_ = crossing(Pa, Pb); m_ = 0.5 * T + 0.05   # the refit may move out by its tolerance, 0.5 T
             if NEST == 'T' and c_ <= T:
                 out_.append(sec); continue
@@ -261,67 +263,180 @@ def fit(I, foot_body, log=print):
                 Pb_, _, Sb = smooth_pts(big(clip), 0.5 * T)
                 Pb = start(Pb_); c_ = crossing(Pa, Pb); m_ += 0.5 * T
             if c_ <= 0.02:
-                out_.append((Lb, Pb, Sb))
+                out_.append((Lb, Pb, Sb, cb))
             elif Lb is not None:
-                continue                                 # an intermediate section that still crosses: dropped
+                continue                                 # an intermediate section that still crosses: dropped (loop)
             else:
                 ok = False
         secs = out_
         if not ok:
             if depth > 2 * T:
-                notes.append('node %d: its floor section crosses the one above (an undercut); left out' % k); continue
+                return 'node %d: its floor section crosses the one above (an undercut); left out' % k
             Pf, how = offset_points(Pt, gap), None
-            secs = [(tstart, Pt, None), (None, Pf, None)]
+            secs = [(tstart, Pt, None, 0), (None, Pf, None, -1)]; order = []
             fr = ring_of(Pf)
             if not LineString(np.vstack([fr, fr[:1]])).is_simple:
-                notes.append('node %d: no floor curve inside the top curve' % k); continue
-        top3 = np.c_[Pt, np.full(len(Pt), zc + tstart / 2 + (0.01 if par is None else 0.1))]
-        mids = [np.c_[P_, np.full(len(P_), z_of(L_))] for L_, P_, _ in secs[1:-1]]
-        Pf = secs[-1][1]; flo3 = np.c_[Pf, fz(Pf)]
-        try:
+                return 'node %d: no floor curve inside the top curve' % k
+
+        out = []
+        rank = {c: r for r, c in enumerate(order)}
+        for nk in range(0, len([q for q in secs[1:-1]]) + 1):
+            keep = [sec for sec in secs if sec[3] in (secs[0][3], secs[-1][3]) or rank.get(sec[3], 99) < nk]
+            if len(keep) - 2 < nk and nk > 0:
+                break
+            if EQUAL_N and len(keep) > 1:
+                n_ = max(len(c[1]) for c in keep)
+                keep = [(L_, even(P_, n_), S_, c_i) for L_, P_, S_, c_i in keep]
+            P0 = keep[0][1]
+            top3 = np.c_[P0, np.full(len(P0), zc + tstart / 2 + (0.01 if par is None else 0.1))]
+            mids = [np.c_[P_, np.full(len(P_), z_of(L_))] for L_, P_, _, _ in keep[1:-1]]
+            Pf_ = keep[-1][1]; flo3 = np.c_[Pf_, fz(Pf_)]
             up = top3.copy(); up[:, 2] = z1 + 5.0
-            cutter = Solid.makeLoft([spline3(up), spline3(top3)] + [spline3(q) for q in mids] + [spline3(flo3)], True)
-            mc = hp.to_mesh(cutter)
-            good = cutter.isValid() and mc.is_watertight and cutter.Volume() > 0
-        except Exception:
-            good = False
-        if not good:
-            notes.append('node %d: the loft is not a closed solid' % k); continue
+            try:
+                cutter = Solid.makeLoft([spline3(up), spline3(top3)] + [spline3(q) for q in mids] + [spline3(flo3)], True)
+                mc = hp.to_mesh(cutter)
+                if not (cutter.isValid() and mc.is_watertight and cutter.Volume() > 0):
+                    continue
+            except Exception:
+                continue
+            dmap = hp.thickness_map(mc, I['bounds'], p)[0]        # its cut depth from the top face, on the grid
+            sec3 = [top3] + mids + [flo3]
+            dr = []
+            for A, B in zip(sec3[:-1], sec3[1:]):
+                Ea, Eb = even(A[:, :2], 60), even(B[:, :2], 60)
+                dz = float(np.mean(A[:, 2]) - np.mean(B[:, 2]))
+                dr += [math.degrees(math.atan2(np.linalg.norm(Ea[i_] - Eb[i_]), dz)) for i_ in range(60)]
+            out.append(dict(node=k, parent=nd['parent'], top=top3, floor=flo3, mids=mids, up=up, cutter=cutter, mesh=mc,
+                            dmap=dmap, tstart=tstart, shelf=nd['level'], plane=nd['floor'],
+                            match={'own fit': 'each section its own fit', None: 'top curve moved in'}[how],
+                            draft=(min(dr), max(dr)), area=(pt.area, Polygon(ring_of(Pf_)).area),
+                            points=sum(len(q) for q in sec3)))
+        return out or 'the loft is not a closed solid'
+
+    V = {}                                             # node -> its versions
+    for k, nd in enumerate(nodes):
+        r_ = node_variants(k, nd)
+        if isinstance(r_, str):
+            notes.append(r_)
+        else:
+            V[k] = r_
+    # ---- selection: from the footprint plate alone, add the candidate that reduces the error most (a pocket whose
+    # parent is in, or one more section of a pocket that is in), until the part meets T (judged on the thickness map;
+    # each step then measured on the surface, for the report) ----
+    fitmask = shapely.contains_xy(BASE, X, Y) | (t > 0)
+    t_fp = np.where(shapely.contains_xy(FIT, X, Y), H, 0.0)
+
+    def proxy(sel):
+        d = np.zeros_like(t)
+        for k_, v_ in sel.items():
+            d = np.maximum(d, V[k_][v_]['dmap'][:d.shape[0], :d.shape[1]])
+        tm = np.clip(t_fp - 2 * d, 0, None)
+        cells = fitmask & ((t > 0) | (tm > 0))
+        err = np.abs(tm - t)[cells] / 2
+        return float(np.percentile(err, 95)), float(err.mean())
+
+    foot_mesh = hp.to_mesh(foot_body)
+
+    def surface(sel):                                  # the true measure (surface distance to the TO), for stopping
+        m_ = foot_mesh
+        for k_ in [k for k in range(len(nodes)) if k in sel]:
+            mc = V[k_][sel[k_]]['mesh']
+            mc2 = mc.copy(); mc2.vertices[:, 2] = 2 * zc - mc2.vertices[:, 2]; mc2.invert()
+            m_ = trimesh.boolean.difference([m_, mc], engine='manifold')
+            m_ = trimesh.boolean.difference([m_, mc2], engine='manifold')
+        r_ = target.measure(m_, I['to'], n=4000)
+        return r_['p95'], r_['max']
+
+    sel, steps = {}, []
+    p95, mean_ = proxy(sel)
+    s95, smax = surface(sel)
+    steps.append(('footprint plate', dict(sel), s95, smax))
+    while s95 > T:
+        best = None
+        for k_ in V:
+            if k_ in sel:
+                cand_sel = dict(sel); cand_sel[k_] = sel[k_] + 1
+                if cand_sel[k_] >= len(V[k_]):
+                    continue
+                what = 'pocket from node %d: one more section' % k_
+            else:
+                par_ = nodes[k_]['parent']
+                if par_ is not None and par_ not in sel:
+                    continue
+                cand_sel = dict(sel); cand_sel[k_] = 0
+                what = 'pocket from node %d' % k_
+            q95, qm = proxy(cand_sel)
+            if best is None or qm < best[3]:
+                best = (what, cand_sel, q95, qm)
+        if best is None or best[3] >= mean_ - 1e-3:
+            break
+        sel, p95, mean_ = best[1], best[2], best[3]
+        s95, smax = surface(sel)
+        steps.append((best[0], dict(sel), s95, smax))
+    # then, with p95 met: add a candidate while it lowers the max by more than T (a feature that changes the part
+    # by more than T is kept: the rule of 0058); these are judged on the surface
+    while True:
+        best = None
+        for k_ in V:
+            if k_ in sel:
+                if sel[k_] + 1 >= len(V[k_]):
+                    continue
+                cand_sel = dict(sel); cand_sel[k_] = sel[k_] + 1; what = 'pocket from node %d: one more section' % k_
+            else:
+                par_ = nodes[k_]['parent']
+                if par_ is not None and par_ not in sel:
+                    continue
+                cand_sel = dict(sel); cand_sel[k_] = 0; what = 'pocket from node %d' % k_
+            c95, cmax = surface(cand_sel)
+            if best is None or cmax < best[3]:
+                best = (what + ' (max)', cand_sel, c95, cmax)
+        if best is None or best[3] > smax - T:
+            break
+        sel, s95, smax = best[1], best[2], best[3]
+        steps.append((best[0], dict(sel), s95, smax))
+    # ---- the final model: the selected versions, parents first, cut from both faces ----
+    order_k = [k_ for k_ in range(len(nodes)) if k_ in sel]
+    mesh = hp.to_mesh(foot_body); lofts = []
+    for k_ in order_k:
+        L = dict(V[k_][sel[k_]])
+        mc = L.pop('mesh'); L.pop('dmap'); up = L.pop('up')
         mc2 = mc.copy(); mc2.vertices[:, 2] = 2 * zc - mc2.vertices[:, 2]; mc2.invert()
         b1 = trimesh.boolean.difference([mesh, mc], engine='manifold')
         b2 = trimesh.boolean.difference([b1, mc2], engine='manifold')
-        fb = None                       # the SolidWorks fallback (top and bottom sections only): its reference volumes
-        if mids:
+        L['removed'], L['removed2'] = float(mesh.volume - b1.volume), float(b1.volume - b2.volume)
+        L['bands'] = None
+        if L['mids']:
             try:
-                m2 = hp.to_mesh(Solid.makeLoft([spline3(up), spline3(top3), spline3(flo3)], True))
-                m22 = m2.copy(); m22.vertices[:, 2] = 2 * zc - m22.vertices[:, 2]; m22.invert()
-                c1 = trimesh.boolean.difference([mesh, m2], engine='manifold')
-                c2 = trimesh.boolean.difference([c1, m22], engine='manifold')
-                fb = (float(mesh.volume - c1.volume), float(c1.volume - c2.volume))
+                S3 = [L['top']] + L['mids'] + [L['floor']]
+                cur, rt, rb, ms = mesh, [], [], []
+                for q_ in range(len(S3) - 1):
+                    w_ = ([spline3(up)] if q_ == 0 else []) + [spline3(S3[q_]), spline3(S3[q_ + 1])]
+                    mq = hp.to_mesh(Solid.makeLoft(w_, True)); ms.append(mq)
+                    nxt = trimesh.boolean.difference([cur, mq], engine='manifold'); rt.append(float(cur.volume - nxt.volume)); cur = nxt
+                for mq in ms:
+                    mm = mq.copy(); mm.vertices[:, 2] = 2 * zc - mm.vertices[:, 2]; mm.invert()
+                    nxt = trimesh.boolean.difference([cur, mm], engine='manifold'); rb.append(float(cur.volume - nxt.volume)); cur = nxt
+                L['bands'] = (rt, rb)
             except Exception:
-                fb = None
-        sec3 = [top3] + mids + [flo3]
-        dr = []
-        for A, B in zip(sec3[:-1], sec3[1:]):
-            Ea, Eb = even(A[:, :2], 60), even(B[:, :2], 60)
-            dz = float(np.mean(A[:, 2]) - np.mean(B[:, 2]))
-            dr += [math.degrees(math.atan2(np.linalg.norm(Ea[i] - Eb[i]), dz)) for i in range(60)]
-        L = dict(node=k, parent=nd['parent'], top=top3, floor=flo3, mids=mids, cutter=cutter, fallback=fb, removed=float(mesh.volume - b1.volume),
-                 removed2=float(b1.volume - b2.volume), tstart=tstart, shelf=nd['level'], plane=nd['floor'],
-                 match={'own fit': 'each section its own fit', None: 'top curve moved in'}[how],
-                 draft=(min(dr), max(dr)), area=(pt.area, Polygon(ring_of(Pf)).area))
+                L['bands'] = None
         lofts.append(L); mesh = b2
-        log('pocket %d (node %d%s): top %d points, %.0f mm^2 at t %.1f; %d intermediate section(s); %s; draft %.0f-%.0f deg; '
-            'removed %.1f mm^3 a face' % (len(lofts), k, '' if par is None else ', inside pocket %d' % (1 + [q['node'] for q in lofts].index(nd['parent'])),
-               len(Pt), pt.area, tstart, len(mids), 'shelf t %.1f' % nd['level'] if nd['floor'] is None else
-               'floor t = %.2f %+.3f x %+.3f y' % nd['floor'], *L['draft'], L['removed']))
+        par_ = L['parent']
+        log('pocket %d (node %d%s): %d points in %d section(s), top %.0f mm^2 at t %.1f; %s; draft %.0f-%.0f deg; '
+            'removed %.1f mm^3 a face' % (len(lofts), k_, '' if par_ is None else ', inside pocket %d'
+                                          % (1 + [q['node'] for q in lofts].index(par_)),
+                                          L['points'], 2 + len(L['mids']), L['area'][0], L['tstart'],
+                                          'shelf t %.1f' % L['shelf'] if L['plane'] is None else
+                                          'floor t = %.2f %+.3f x %+.3f y' % L['plane'], *L['draft'], L['removed']))
     bodies = mesh.split(only_watertight=False)          # mesh Booleans can leave zero-volume scraps on the faces
     keep = [b for b in bodies if abs(b.volume) >= T ** 3]
     if len(keep) < len(bodies):
         mesh = trimesh.util.concatenate(keep)
+    for k_ in V:
+        if k_ not in sel:
+            notes.append('node %d: not needed to meet T' % k_)
     for n_ in notes:
         log('left out: ' + n_)
-    return dict(lofts=lofts, mesh=mesh, nodes=nodes, notes=notes, zc=zc, H=H, T=T)
+    return dict(lofts=lofts, mesh=mesh, nodes=nodes, notes=notes, zc=zc, H=H, T=T, steps=steps, V=V, foot=foot_body)
 
 
 def occ_body(foot, F, log=print):
@@ -470,24 +585,29 @@ def loft_cut(sw, profiles, removed, name, area):
 
 
 def loft_step(sw, lf):
-    """The pocket from the top face, then mirrored from the bottom face; the profiles and planes are hidden."""
+    """The pocket from the top face, then mirrored from the bottom face: one loft cut between its top and bottom
+    sections, or with intermediate sections one loft cut for each band between two neighbouring sections (a loft
+    through three or more sections is one smooth surface in SolidWorks, which can cross itself; two-section lofts
+    are straight). The profiles and planes are hidden."""
     mirror = lambda P: [(x, y, 2 * ZC - z) for x, y, z in P]
     secs = [lf["top"]] + lf["mids"] + [lf["floor"]]
-    fb = lf.get("fallback")
-    for side, S, rem, rem_fb in (("", secs, lf["removed"], fb and fb[0]),
-                                 (" bottom", [mirror(P) for P in secs], lf["removed2"], fb and fb[1])):
+    bands = lf.get("bands")
+    for side, S, rem, rem_b in (("", secs, lf["removed"], bands and bands[0]),
+                                (" bottom", [mirror(P) for P in secs], lf["removed2"], bands and bands[1])):
         name = lf["name"] + side
         labels = ["top"] + [f"section {k}" for k in range(1, len(S) - 1)] + ["floor"]
-        prof = [profile(sw, P, f"{name} {lab}") for P, lab in zip(S, labels)]
-        sw.__dict__.setdefault("loft_refs", []).extend([("sketch", s_) for s_ in prof if s_ is not None])
-        if not any(p_ is None for p_ in prof) and loft_cut(sw, prof, rem, name, lf["area"]) is not None:
+        if not rem_b:                                    # two sections: one loft cut
+            prof = [profile(sw, P, f"{name} {lab}") for P, lab in zip(S, labels)]
+            sw.__dict__.setdefault("loft_refs", []).extend([("sketch", s_) for s_ in prof if s_ is not None])
+            if any(p_ is None for p_ in prof) or loft_cut(sw, prof, rem, name, lf["area"]) is None:
+                print(f"POCKET NOT BUILT: {name}")
             continue
-        if rem_fb and prof[0] is not None and prof[-1] is not None:     # the top and bottom sections only
-            print(f"  {name}: trying the top and bottom sections only")
-            if loft_cut(sw, [prof[0], prof[-1]], rem_fb, name, lf["area"]) is not None:
-                print(f"  {name}: built with the top and bottom sections only")
-                continue
-        print(f"POCKET NOT BUILT: {name}")
+        for q in range(len(S) - 1):                      # one loft cut a band
+            bname = f"{name} band {q + 1}"
+            prof = [profile(sw, S[q], f"{bname} {labels[q]}"), profile(sw, S[q + 1], f"{bname} {labels[q + 1]}")]
+            sw.__dict__.setdefault("loft_refs", []).extend([("sketch", s_) for s_ in prof if s_ is not None])
+            if any(p_ is None for p_ in prof) or loft_cut(sw, prof, rem_b[q], bname, lf["area"]) is None:
+                print(f"POCKET NOT BUILT: {bname}")
     m = sw.model
     for kind, f in sw.__dict__.pop("loft_refs", []):
         m.ClearSelection2(True); f.Select2(False, 0)
@@ -500,7 +620,7 @@ def write_sw(path, F):
     r = lambda P: [tuple(round(float(v), 5) for v in q) for q in P]
     LOFTS = [dict(name='Pocket %d' % n, top=r(L['top']), mids=[r(q) for q in L['mids']], floor=r(L['floor']), removed=round(L['removed'], 3),
                   removed2=round(L['removed2'], 3),
-                  fallback=None if L['fallback'] is None else [round(v, 3) for v in L['fallback']],
+                  bands=None if L['bands'] is None else [[round(v, 3) for v in b_] for b_ in L['bands']],
                   area=round(float(L['area'][0]), 3))
              for n, L in enumerate(F['lofts'], 1)]
     src = open(path).read()
@@ -534,6 +654,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     inputs.add_args(ap)
     ap.add_argument('--no-sw', action='store_true'); ap.add_argument('--plot', action='store_true')
+    ap.set_defaults(tol=TOL_DEFAULT)
     ap.add_argument('--step', action='store_true', help='also a STEP file from OCC cuts (written only when they agree '
                     'with the mesh model; OCC can need several GB on large pockets)')
     a = ap.parse_args()
@@ -564,9 +685,15 @@ def main():
              'least %g deg)' % (len(cuts), len(F['lofts']), MIN_DRAFT)]
     for n, L in enumerate(F['lofts'], 1):
         par = '' if L['parent'] is None else ', inside pocket %d' % (1 + [q['node'] for q in F['lofts']].index(L['parent']))
-        extra.append('  pocket %d%s: top curve %d points at t %.1f, %d intermediate section(s), %s%s(%s); draft %.0f-%.0f deg; '
-                     'removed %.1f mm^3 a face' % (n, par, len(L['top']), L['tstart'], len(L['mids']), 'shelf at t %.1f ' % L['shelf'] if L['plane'] is None else 'floor ',
+        extra.append('  pocket %d%s: %d points in %d sections from t %.1f, %d intermediate, %s%s(%s); draft %.0f-%.0f deg; '
+                     'removed %.1f mm^3 a face' % (n, par, L['points'], 2 + len(L['mids']), L['tstart'], len(L['mids']), 'shelf at t %.1f ' % L['shelf'] if L['plane'] is None else 'floor ',
                         '' if L['plane'] is None else 't = %.2f %+.3f x %+.3f y ' % L['plane'], L['match'], *L['draft'], L['removed']))
+    extra.append('build-up (each step adds the candidate that lowers the error most, until the part meets T at p95; then '
+                 'while one lowers the max by more than T; p95 / max to the TO, 4000 points):')
+    for n_, (what, sel_, q95, qmax) in enumerate(F['steps']):
+        pts = sum(F['V'][k_][v_]['points'] for k_, v_ in sel_.items())
+        extra.append('  %2d. %-44s pockets %d, fit points %4d: p95 %.2f mm, max %.2f mm%s'
+                     % (n_, what, len(sel_), pts, q95, qmax, '  <- meets T' if q95 <= I['T'] else ''))
     if F['notes']:
         extra.append('left out:')
         extra += ['  ' + n_ for n_ in F['notes']]
