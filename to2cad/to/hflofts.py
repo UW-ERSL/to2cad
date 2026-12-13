@@ -22,6 +22,7 @@ InsertCutBlend with the two profiles at mark 1; each cut must remove within LOFT
 import argparse, math, sys, time
 
 import numpy as np
+import shapely.geometry
 import trimesh
 import cadquery as cq
 from cadquery import Solid, Vector, Edge, Wire
@@ -38,7 +39,9 @@ MIN_DRAFT = 2.0     # deg, least wall draft: the floor curve lies this far insid
 NMAX = 60           # most fit points of a curve
 BEND_W = 0.0        # fit points: length weighted by 1 + BEND_W x T x curvature (0: even spacing; SolidWorks
                     # made no loft through unevenly spaced points: probe cantilever4_loft_variants)
-MAX_MIDS = 99       # most intermediate sections of a loft
+MAX_MIDS = 3        # most intermediate sections of a loft (case 2: 3 as accurate as 8)
+EDGE_OUT = 0.17     # x T: how far a section may run past the part's edge (not into narrow notches)
+NEST = 'T'          # sections: 'strict' (each clipped inside the one above) or 'T' (may cross by up to T)
 A_MIN = 16.0        # a basin needs at least A_MIN x T^2 of area (else it stays part of its parent's shelf)
 LOFT_TOL = 0.08     # SolidWorks: removed volume within this fraction of the reference (point pairing differs)
 
@@ -135,9 +138,23 @@ def fit(I, foot_body, log=print):
     FOOT = unary_union(hp.mask_polygons(foot_full, x, y, p))
     nodes = tree(t, X, Y, H, foot_full, holes, p, e, T, log)
     big = lambda g: orient(Polygon(max(getattr(g, 'geoms', [g]), key=lambda q: q.area).exterior), 1.0)
-    # where a depression reaches the part's edge, its sections run on outside the part (cutting there removes
-    # nothing), so the curves need not follow the edge's corners
+    # where a depression reaches the part's edge, it takes in the thin band along the edge (the tree leaves it out)
     band = foot_full & ~ndi.binary_erosion(foot_full, iterations=2)       # the edge band the tree leaves out
+
+    # sections may run up to EDGE_OUT x T past the part's edge (so the curves need not follow the edge's corners),
+    # but not into a notch narrower than twice that: there the run-outs from its two sides met, the curve bridged
+    # the notch and the loft left fins standing in it (case 2, 0060)
+    d_out = EDGE_OUT * T
+    try:                                          # the fitted footprint plate can reach past the TO's edge at a
+        sec_ = hp.to_mesh(foot_body).section(plane_origin=(0, 0, zc), plane_normal=(0, 0, 1))  # corner: so may the sections
+        pl_, _ = sec_.to_planar(to_2D=trimesh.transformations.translation_matrix((0, 0, -zc)))
+        FIT = unary_union([Polygon(g.exterior) for g in pl_.polygons_full])
+    except Exception:
+        FIT = FOOT
+    BASE = unary_union([FOOT, FIT]).buffer(0)
+    narrow = BASE.buffer(d_out).buffer(-d_out).difference(BASE).buffer(0.05)
+    PART = BASE.buffer(d_out).difference(narrow).union(BASE).buffer(0)
+    clip_part = lambda g: g.intersection(PART).buffer(0)
 
     def ext(m_, L_):
         dil = ndi.binary_dilation(m_, iterations=max(2, int(2 * T / p)))
@@ -151,7 +168,7 @@ def fit(I, foot_body, log=print):
         if par is None and (pt0.intersection(FOOT).area < 0.5 * pt0.area or pt0.area < hp.MIN_SHARE * FOOT.area):
             notes.append('node %d: %.0f mm^2 depression beside an open edge or under %g of the footprint' % (k, pt0.area, hp.MIN_SHARE))
             continue
-        pt = big(unary_union(hp.mask_polygons(ext(nd['top'], H - T) if par is None else nd['top'], x, y, p)))
+        pt = big(clip_part(unary_union(hp.mask_polygons(ext(nd['top'], H - T) if par is None else nd['top'], x, y, p))))
         tstart = H if par is None else par['level']                  # the thickness where its wall starts
         if nd['floor'] is None:
             lv = nd['level']; fz = lambda P, lv=lv: np.full(len(P), zc + lv / 2); fmin = lv; reg = nd['bottom']
@@ -185,8 +202,8 @@ def fit(I, foot_body, log=print):
         for L_ in levels:
             m_ = nd['top'] & ((t < L_) | holes)
             gs = [g for g in hp.mask_polygons(ext(m_, L_) if par is None else m_, x, y, p) if g.area > 4 * p * p]
-            if gs and big(unary_union(gs)).length > 4 * T:
-                P_, _, S_ = smooth_pts(big(unary_union(gs)), 0.5 * T)
+            if gs and big(clip_part(unary_union(gs))).length > 4 * T:
+                P_, _, S_ = smooth_pts(big(clip_part(unary_union(gs))), 0.5 * T)
                 rings.append((L_, P_, S_))
         Pf, _, Sf = smooth_pts(pf, 0.5 * T)
         # each section its own fit, its first point the one nearest the top curve's first point (no twist)
@@ -219,16 +236,40 @@ def fit(I, foot_body, log=print):
                 break
             chosen = sorted(chosen + [worst[1]])
         secs = [chain[c] for c in chosen]
-        # every section inside the one above it, within T (two fits, each within 0.5 T; no undercut beyond that), and not
-        # looping; else a shallow, steep wall (the top curve moved in) or left out
-        ok = True
-        for (La, Pa, _), (Lb, Pb, _) in zip(secs[:-1], secs[1:]):
-            ra, rb = ring_of(Pa), ring_of(Pb)
-            if not (LineString(np.vstack([rb, rb[:1]])).is_simple and Polygon(ra).buffer(T).contains(Polygon(rb))):
-                ok = False; break
+        # every section strictly inside the one above it (SolidWorks made no loft where sections crossed by
+        # 0.14-0.59 mm: case 2, 0060): a crossing section is clipped inside the one above and fitted again; one
+        # that still crosses is dropped (an intermediate) or ends the try (the bottom)
+        def crossing(Pa, Pb):
+            A = Polygon(ring_of(Pa)); rb = ring_of(Pb)
+            if not LineString(np.vstack([rb, rb[:1]])).is_simple:
+                return np.inf
+            return max((A.exterior.distance(shapely.geometry.Point(q)) for q in rb[::4]
+                        if not A.contains(shapely.geometry.Point(q))), default=0.0)
+        ok, out_ = True, [secs[0]]
+        for sec in secs[1:]:
+            La, Pa, _ = out_[-1]; Lb, Pb, Sb = sec
+            c_ = crossing(Pa, Pb); m_ = 0.5 * T + 0.05   # the refit may move out by its tolerance, 0.5 T
+            if NEST == 'T' and c_ <= T:
+                out_.append(sec); continue
+            S0 = Polygon(Sb if Sb is not None else ring_of(Pb)).buffer(0)
+            for _ in range(3):
+                if c_ <= 0.02:
+                    break
+                clip = S0.intersection(Polygon(ring_of(Pa)).buffer(-m_))
+                if clip.is_empty:
+                    break
+                Pb_, _, Sb = smooth_pts(big(clip), 0.5 * T)
+                Pb = start(Pb_); c_ = crossing(Pa, Pb); m_ += 0.5 * T
+            if c_ <= 0.02:
+                out_.append((Lb, Pb, Sb))
+            elif Lb is not None:
+                continue                                 # an intermediate section that still crosses: dropped
+            else:
+                ok = False
+        secs = out_
         if not ok:
             if depth > 2 * T:
-                notes.append('node %d: its sections cross (an undercut); left out' % k); continue
+                notes.append('node %d: its floor section crosses the one above (an undercut); left out' % k); continue
             Pf, how = offset_points(Pt, gap), None
             secs = [(tstart, Pt, None), (None, Pf, None)]
             fr = ring_of(Pf)
@@ -249,13 +290,23 @@ def fit(I, foot_body, log=print):
         mc2 = mc.copy(); mc2.vertices[:, 2] = 2 * zc - mc2.vertices[:, 2]; mc2.invert()
         b1 = trimesh.boolean.difference([mesh, mc], engine='manifold')
         b2 = trimesh.boolean.difference([b1, mc2], engine='manifold')
+        fb = None                       # the SolidWorks fallback (top and bottom sections only): its reference volumes
+        if mids:
+            try:
+                m2 = hp.to_mesh(Solid.makeLoft([spline3(up), spline3(top3), spline3(flo3)], True))
+                m22 = m2.copy(); m22.vertices[:, 2] = 2 * zc - m22.vertices[:, 2]; m22.invert()
+                c1 = trimesh.boolean.difference([mesh, m2], engine='manifold')
+                c2 = trimesh.boolean.difference([c1, m22], engine='manifold')
+                fb = (float(mesh.volume - c1.volume), float(c1.volume - c2.volume))
+            except Exception:
+                fb = None
         sec3 = [top3] + mids + [flo3]
         dr = []
         for A, B in zip(sec3[:-1], sec3[1:]):
             Ea, Eb = even(A[:, :2], 60), even(B[:, :2], 60)
             dz = float(np.mean(A[:, 2]) - np.mean(B[:, 2]))
             dr += [math.degrees(math.atan2(np.linalg.norm(Ea[i] - Eb[i]), dz)) for i in range(60)]
-        L = dict(node=k, parent=nd['parent'], top=top3, floor=flo3, mids=mids, cutter=cutter, removed=float(mesh.volume - b1.volume),
+        L = dict(node=k, parent=nd['parent'], top=top3, floor=flo3, mids=mids, cutter=cutter, fallback=fb, removed=float(mesh.volume - b1.volume),
                  removed2=float(b1.volume - b2.volume), tstart=tstart, shelf=nd['level'], plane=nd['floor'],
                  match={'own fit': 'each section its own fit', None: 'top curve moved in'}[how],
                  draft=(min(dr), max(dr)), area=(pt.area, Polygon(ring_of(Pf)).area))
@@ -264,6 +315,10 @@ def fit(I, foot_body, log=print):
             'removed %.1f mm^3 a face' % (len(lofts), k, '' if par is None else ', inside pocket %d' % (1 + [q['node'] for q in lofts].index(nd['parent'])),
                len(Pt), pt.area, tstart, len(mids), 'shelf t %.1f' % nd['level'] if nd['floor'] is None else
                'floor t = %.2f %+.3f x %+.3f y' % nd['floor'], *L['draft'], L['removed']))
+    bodies = mesh.split(only_watertight=False)          # mesh Booleans can leave zero-volume scraps on the faces
+    keep = [b for b in bodies if abs(b.volume) >= T ** 3]
+    if len(keep) < len(bodies):
+        mesh = trimesh.util.concatenate(keep)
     for n_ in notes:
         log('left out: ' + n_)
     return dict(lofts=lofts, mesh=mesh, nodes=nodes, notes=notes, zc=zc, H=H)
@@ -415,13 +470,21 @@ def loft_step(sw, lf):
     """The pocket from the top face, then mirrored from the bottom face; the profiles and planes are hidden."""
     mirror = lambda P: [(x, y, 2 * ZC - z) for x, y, z in P]
     secs = [lf["top"]] + lf["mids"] + [lf["floor"]]
-    for side, S, rem in (("", secs, lf["removed"]), (" bottom", [mirror(P) for P in secs], lf["removed2"])):
+    fb = lf.get("fallback")
+    for side, S, rem, rem_fb in (("", secs, lf["removed"], fb and fb[0]),
+                                 (" bottom", [mirror(P) for P in secs], lf["removed2"], fb and fb[1])):
         name = lf["name"] + side
         labels = ["top"] + [f"section {k}" for k in range(1, len(S) - 1)] + ["floor"]
         prof = [profile(sw, P, f"{name} {lab}") for P, lab in zip(S, labels)]
-        if any(p_ is None for p_ in prof) or loft_cut(sw, prof, rem, name) is None:
-            print(f"POCKET NOT BUILT: {name}")
         sw.__dict__.setdefault("loft_refs", []).extend([("sketch", s_) for s_ in prof if s_ is not None])
+        if not any(p_ is None for p_ in prof) and loft_cut(sw, prof, rem, name) is not None:
+            continue
+        if rem_fb and prof[0] is not None and prof[-1] is not None:     # the top and bottom sections only
+            print(f"  {name}: trying the top and bottom sections only")
+            if loft_cut(sw, [prof[0], prof[-1]], rem_fb, name) is not None:
+                print(f"  {name}: built with the top and bottom sections only")
+                continue
+        print(f"POCKET NOT BUILT: {name}")
     m = sw.model
     for kind, f in sw.__dict__.pop("loft_refs", []):
         m.ClearSelection2(True); f.Select2(False, 0)
@@ -433,7 +496,9 @@ def loft_step(sw, lf):
 def write_sw(path, F):
     r = lambda P: [tuple(round(float(v), 5) for v in q) for q in P]
     LOFTS = [dict(name='Pocket %d' % n, top=r(L['top']), mids=[r(q) for q in L['mids']], floor=r(L['floor']), removed=round(L['removed'], 3),
-                  removed2=round(L['removed2'], 3)) for n, L in enumerate(F['lofts'], 1)]
+                  removed2=round(L['removed2'], 3),
+                  fallback=None if L['fallback'] is None else [round(v, 3) for v in L['fallback']])
+             for n, L in enumerate(F['lofts'], 1)]
     src = open(path).read()
     code = LOFT_CODE.replace('__ZC__', repr(round(float(F['zc']), 6))).replace('__TOL__', repr(LOFT_TOL))
     src = src.replace('\ndef build():', code + '\n\ndef build():', 1)

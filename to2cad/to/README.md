@@ -64,7 +64,11 @@ thickness map's merge tree. A depression (t < H - T) is followed down in steps o
 closed splines: its outline where its wall starts (the top face or its parent's shelf), its outline at its bottom,
 and intermediate level contours where the straight wall between two sections misses the TO's contour by more than T.
 Each curve is its own fit (the fewest evenly spaced points within 0.5 T); the wall draft is the
-TO's (no global angle); each section lies inside the one above it within T. Depressions reaching an open edge run on
+TO's (no global angle); each section lies inside the one above it within T; at most MAX_MIDS (3) intermediate
+sections. Sections stay inside the part (the TO's outline and the fitted footprint plate), up to EDGE_OUT x T past
+its edge and not into narrow notches: curves run further out bridged a notch and left fins (case 2, 0060). If a
+loft through all its sections fails in SolidWorks, the script tries the top and bottom sections only (their own
+reference volume). Depressions reaching an open edge run on
 outside the part. The reference model subtracts meshes (manifold3d): OCC's cuts with spline lofts are unreliable;
 `--step` writes a STEP file from OCC cuts when they agree with the mesh model.
 
@@ -78,8 +82,8 @@ two programs pair the curves' points differently). Fit points must be evenly spa
 sharp bends (0059) SolidWorks made no loft for 3 of 5 case 4 pockets. Confirmed on cantilever 4 (0060: 5 pockets
 with 0 to 3 intermediate sections, both faces, all 10 cuts within -0.2 to +4.2 % of the reference).
 
-At --tol 1 (p95 / max to the TO, volume; 0060): cantilever 2: 6 pockets, 0.49 / 2.15 mm, -0.2 %; cantilever 4: 5
-pockets, 0.50 / 4.73 mm, -0.0 %; cantilever 6: 5 pockets, 0.57 / 2.36 mm, +1.1 % (hfpockets 0058: 1.00 / 2.84,
+At --tol 1 (p95 / max to the TO, volume; 0061): cantilever 2: 6 pockets, 0.49 / 2.06 mm, -0.0 %; cantilever 4: 5
+pockets, 0.50 / 4.73 mm, +0.0 %; cantilever 6: 5 pockets, 0.58 / 2.40 mm, +1.6 % (hfpockets 0058: 1.00 / 2.84,
 0.73 / 4.73, 1.01 / 3.13 mm). The spline fit points are not dimensioned (the stand-in counts the footprint plate only). Not
 covered: struts inside pockets (cantilever 5, 6, 8), fillets (a finish).
 
