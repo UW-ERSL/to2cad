@@ -517,9 +517,12 @@ def _plane_through(sw, pts, name):
     skm.Insert3DSketch(True)
     sk = _last_feature(m); skname = sk.Name
     m.ClearSelection2(True)
+    sel_ok = 0
     for k in range(3):
-        m.Extension.SelectByID2(f"Point{k + 1}@{skname}", "EXTSKETCHPOINT", 0, 0, 0, k > 0, k, NOTHING, 0)
+        sel_ok += bool(m.Extension.SelectByID2(f"Point{k + 1}@{skname}", "EXTSKETCHPOINT", 0, 0, 0, k > 0, k, NOTHING, 0))
     f = m.FeatureManager.InsertRefPlane(4, 0, 4, 0, 4, 0)
+    if f is None:
+        print(f"  {name}: no plane through the three points ({sel_ok} of 3 points selected)")
     if f is not None:
         f.Name = name; sk.Name = name + " points"
         sw.__dict__.setdefault("loft_refs", []).extend([("plane", f), ("sketch", sk)])
@@ -642,28 +645,47 @@ def mirror_pockets(sw, feats, removed):
     construction: built separately, one band failed from the bottom face only, case 6). Returns True if the Mirror
     removed its reference volume."""
     m, fm = sw.model, sw.model.FeatureManager
-    pl = _plane_through(sw, [(0.0, 0.0, ZC), (10.0, 0.0, ZC), (0.0, 10.0, ZC)], "Mid-plane")
-    if pl is None or not feats:
-        return False
+    if not feats:
+        print("  Mirror of the pockets: no top-face cut to mirror"); return False
+    cx = sum(p[0] for p in LOFTS[0]["top"]) / len(LOFTS[0]["top"])     # inside the first pocket, away from the
+    cy = sum(p[1] for p in LOFTS[0]["top"]) / len(LOFTS[0]["top"])     # part's edges
     v0 = sw.mass()[0]
-    m.ClearSelection2(True)
-    for f in feats:
-        sd = call0(m.SelectionManager, "CreateSelectData"); sd.Mark = 1
-        f.Select2(True, sd)
-    sd2 = call0(m.SelectionManager, "CreateSelectData"); sd2.Mark = 2
-    pl.Select2(True, sd2)
-    f = fm.InsertMirrorFeature2(False, False, False, False, 0)
+
+    def offset_plane():                              # the base plane moved to mid-depth (a positive distance)
+        sw.base_plane()
+        f_ = fm.InsertRefPlane(8, abs(ZC) * MM, 0, 0, 0, 0)
+        if f_ is not None:
+            f_.Name = "Mid-plane"
+        return f_
+    for how, make in (("plane through three points inside the first pocket",
+                       lambda: _plane_through(sw, [(cx, cy, ZC), (cx + 5.0, cy, ZC), (cx, cy + 5.0, ZC)], "Mid-plane")),
+                      ("base plane offset to mid-depth", offset_plane)):
+        pl = make()
+        if pl is None:
+            print(f"  Mirror of the pockets: no {how}"); continue
+        m.ClearSelection2(True)
+        for f in feats:
+            sd = call0(m.SelectionManager, "CreateSelectData"); sd.Mark = 1
+            f.Select2(True, sd)
+        sd2 = call0(m.SelectionManager, "CreateSelectData"); sd2.Mark = 2
+        pl.Select2(True, sd2)
+        f = fm.InsertMirrorFeature2(False, False, False, False, 0)
+        if f is None:
+            print(f"  Mirror of the pockets about the {how}: no feature")
+            m.ClearSelection2(True); pl.Select2(False, 0); m.BlankRefGeom(); continue
+        v = sw.mass()[0]
+        print(f"Pockets mirrored to the bottom face (about the {how}): removed {v0 - v:.3f} mm^3 "
+              f"(reference {removed:.3f}, {100 * (v0 - v - removed) / removed:+.2f} %)")
+        if abs(v0 - v - removed) > LOFT_TOL * removed:
+            m.ClearSelection2(True); f.Select2(False, 0); m.Extension.DeleteSelection2(0)
+            print("  Mirror outside the tolerance; deleted")
+            m.ClearSelection2(True); pl.Select2(False, 0); m.BlankRefGeom(); continue
+        f.Name = "Pockets mirrored"
+        m.ClearSelection2(True); pl.Select2(False, 0); m.BlankRefGeom(); m.ClearSelection2(True)
+        hide_loft_refs(sw)
+        return True
     hide_loft_refs(sw)
-    if f is None:
-        print("  Mirror of the pockets: no feature"); return False
-    v = sw.mass()[0]
-    print(f"Pockets mirrored to the bottom face: removed {v0 - v:.3f} mm^3 (reference {removed:.3f}, "
-          f"{100 * (v0 - v - removed) / removed:+.2f} %)")
-    if abs(v0 - v - removed) > LOFT_TOL * removed:
-        m.ClearSelection2(True); f.Select2(False, 0); m.Extension.DeleteSelection2(0)
-        print("  Mirror outside the tolerance; deleted"); return False
-    f.Name = "Pockets mirrored"
-    return True
+    return False
 '''
 
 

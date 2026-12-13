@@ -84,7 +84,7 @@ fit points, p95 and max: the tradeoff between model complexity and the target. T
 the other routes (0064; --tol 2 was tried in 0063). In SolidWorks each loft has the
 same number of points in every section, and a pocket with intermediate sections is cut one band (two neighbouring
 sections) at a time: through three or more sections SolidWorks fits one smooth surface, which crossed itself.
-The pockets are cut from the top face and mirrored about the mid-plane (a plane through three points) to the bottom
+The pockets are cut from the top face and mirrored about the mid-plane (a plane through three points inside the first pocket; failing that, the base plane offset to mid-depth) to the bottom
 face, so the two faces match by construction (0065: cut separately, one band of case 6 failed from the bottom face
 only); if the Mirror fails or misses its reference volume, the bottom face is cut pocket by pocket.
 
