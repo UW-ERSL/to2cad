@@ -124,6 +124,32 @@ def mask_polygons(M, x, y, p):
 
 
 # ---- CadQuery construction ------------------------------------------------------------------------------------
+def draftable(verts, d, region_left):
+    """Fillet radii that a draft can offset by d: at a corner where the pocket region is convex its arcs shrink by d
+    as the cut goes down (SolidWorks makes no feature once one would vanish), so a radius under d + 0.3 is raised to
+    that, or set to 0 (a sharp corner) where the larger arc does not fit between its sides. region_left: the
+    region lies to the left of the ring's direction."""
+    V = np.array([v[:2] for v in verts], float); n = len(V); out = []
+    for k in range(n):
+        x, y, r = verts[k]
+        a, b, c = V[k - 1], V[k], V[(k + 1) % n]
+        turn = (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0])
+        convex = (turn > 0) == region_left
+        if convex and 0 < r < d + 0.3:
+            u = (b - a) / np.linalg.norm(b - a); w = (c - b) / np.linalg.norm(c - b)
+            th = math.acos(float(np.clip(u @ w, -1, 1)))
+            r2 = d + 0.3
+            room = 0.45 * min(np.linalg.norm(b - a), np.linalg.norm(c - b))
+            r = r2 if r2 * math.tan(th / 2) <= room else 0.0
+        out.append((x, y, r))
+    return out
+
+
+def ring_left(verts):
+    P = [v[:2] for v in verts]
+    return sum(x0 * y1 - x1 * y0 for (x0, y0), (x1, y1) in zip(P, P[1:] + P[:1])) > 0
+
+
 def loop_edges(verts):
     """Sketch loop (('line', a, b) / ('arc', a, mid, b)) of straight sides with tangent fillets [(x, y, r)]."""
     V = np.array([v[:2] for v in verts], float); Rr = [v[2] for v in verts]; n = len(V); pts = []
@@ -252,9 +278,14 @@ def fit(I, log=print):
                 continue                              # beside an open edge (outside the part), or a sliver
             top = pg.buffer(w, join_style=1)
             top = max(getattr(top, 'geoms', [top]), key=lambda g: g.area)
-            outer = loop_edges(lf2.fit_closed(top.exterior, tol=0.5 * T, Lmin=4.0 * e / 1.2)[1])
-            isl = [loop_edges(lf2.fit_closed(r, tol=0.5 * T, Lmin=4.0 * e / 1.2)[1])
-                   for r in top.interiors if Polygon(r).area > 16 * p * p]
+            dd = (H / 2 - fmin / 2) * ta                  # the draft's offset at the deepest floor point
+            vo = lf2.fit_closed(top.exterior, tol=0.5 * T, Lmin=4.0 * e / 1.2)[1]
+            outer = loop_edges(draftable(vo, dd, ring_left(vo)))
+            isl = []
+            for r in top.interiors:
+                if Polygon(r).area > 16 * p * p:
+                    vi = lf2.fit_closed(r, tol=0.5 * T, Lmin=4.0 * e / 1.2)[1]
+                    isl.append(loop_edges(draftable(vi, dd, not ring_left(vi))))
             pockets.append(dict(plane=(a, b, c), outer=outer, islands=isl, fmin=fmin, area=float(pg.area)))
     return dict(t=t, x=x, y=y, alpha=alpha, cuts=cuts, sec=sec, pockets=pockets, H=H, zc=zc, z1=z1)
 
