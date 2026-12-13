@@ -471,6 +471,12 @@ from win32com.client import VARIANT
 import pythoncom
 SKIP_LOFTS = False              # the API stand-in has no 3D sketches, reference planes or lofts
 HALF = False                    # set in build(): the upper half built and mirrored as a body
+LOFT_LIMIT = None               # build only the first N loft cuts (None: all); also "--lofts N" on the command line
+if "--lofts" in sys.argv:
+    _i = sys.argv.index("--lofts")
+    LOFT_LIMIT = int(sys.argv[_i + 1])
+    del sys.argv[_i:_i + 2]
+LOFTS_MADE = 0
 ZC = __ZC__
 LOFT_TOL = __TOL__
 T_MM = __T__                    # the target T (mm)
@@ -593,6 +599,10 @@ def loft_cut(sw, profiles, removed, name, area):
         print(f"  {name}: outside {100 * LOFT_TOL:g} % of the reference and its mean depth off by more than 0.5 T; deleted")
         return None
     f.Name = name
+    global LOFTS_MADE
+    LOFTS_MADE += 1
+    nb = len(list(m.GetBodies2(0, False) or []))
+    print(f"  {name}: loft cut {LOFTS_MADE}; the part is {nb} bod{'y' if nb == 1 else 'ies'}")
     return f
 
 
@@ -612,6 +622,8 @@ def loft_step(sw, lf, sides=("", " bottom")):
         name = lf["name"] + side
         labels = ["top"] + [f"section {k}" for k in range(1, len(S) - 1)] + ["floor"]
         if not rem_b:                                    # two sections: one loft cut
+            if LOFT_LIMIT is not None and LOFTS_MADE >= LOFT_LIMIT:
+                print(f"  {name}: left out (--lofts {LOFT_LIMIT})"); continue
             prof = [profile(sw, P, f"{name} {lab}") for P, lab in zip(S, labels)]
             sw.__dict__.setdefault("loft_refs", []).extend([("sketch", s_) for s_ in prof if s_ is not None])
             f = None if any(p_ is None for p_ in prof) else loft_cut(sw, prof, rem, name, lf["area"])
@@ -622,6 +634,8 @@ def loft_step(sw, lf, sides=("", " bottom")):
             continue
         for q in range(len(S) - 1):                      # one loft cut a band
             bname = f"{name} band {q + 1}"
+            if LOFT_LIMIT is not None and LOFTS_MADE >= LOFT_LIMIT:
+                print(f"  {bname}: left out (--lofts {LOFT_LIMIT})"); continue
             prof = [profile(sw, S[q], f"{bname} {labels[q]}"), profile(sw, S[q + 1], f"{bname} {labels[q + 1]}")]
             sw.__dict__.setdefault("loft_refs", []).extend([("sketch", s_) for s_ in prof if s_ is not None])
             f = None if any(p_ is None for p_ in prof) else loft_cut(sw, prof, rem_b[q], bname, lf["area"])
