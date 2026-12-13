@@ -8,7 +8,9 @@ chords, a thin web whose thickness falls slowly (a plane fits it within the targ
 
 1. Footprint plate: the TO's mid-plane section, fitted with straight sides and fillets as in the plate route
    (tofit), extruded through the depth (swplates writes these features).
-2. Pockets: one per connected region thinner than THR x H (holes inside it included), cut from the top face and from
+2. Pockets: one per connected region thinner than SHALLOW x H (holes inside it included; deeper regions inside one,
+   thinner than THR x H with a floor DEEPER x T lower, are nested pockets when the region has room for its own
+   floor beside them), cut from the top face and from
    the bottom face (mirror images). The wall passes through the contour t = (H + floor) / 2 and leans at one global
    draft angle (chosen on the thickness map from ALPHAS); the floor is a plane fitted robustly to the region's
    interior (tilt at most MAX_SLOPE, else level). Regions under MIN_SHARE of the footprint or with floors under
@@ -40,7 +42,9 @@ from skimage.measure import find_contours
 from to2cad.to import analyze, inputs, lf2, plates, target
 from to2cad.to.tofit import Section, set_target
 
-THR = 0.75            # a pocket is a region thinner than THR x the depth
+SHALLOW = 0.9         # a pocket is a region thinner than SHALLOW x the depth
+THR = 0.75            # inside it, a nested pocket: a region thinner than THR x the depth
+DEEPER = 2.0          # whose floor lies more than DEEPER x T below the pocket's floor
 INNER = 3.0           # floor fit: cells at least INNER x e_est from the pocket's walls
 HOLE_M = 1.0          # and HOLE_M x e_est from holes
 MAX_SLOPE = 0.2       # largest floor tilt (thickness change per unit length), else a level floor
@@ -71,27 +75,58 @@ def robust_plane(X, Y, v, it=5):
     return c
 
 
-def find_pockets(t, X, Y, H, foot_full, holes, p, e, log=print):
-    R = foot_full & (t < THR * H)
-    lab, n = ndi.label(R)
+def _floor(t, X, Y, C, fit_mask, foot_full, holes, p, e):
+    """Robust plane floor of region C, fitted on fit_mask's interior (away from walls and holes)."""
+    inner = ndi.binary_erosion(fit_mask | ~foot_full, iterations=max(1, int(INNER * e / p))) & fit_mask
+    inner &= ~ndi.binary_dilation(holes, iterations=max(1, int(HOLE_M * e / p))) & ~holes
+    m = inner if inner.sum() > 30 else (fit_mask & ~holes)
+    a, b, c = robust_plane(X[m], Y[m], t[m])
+    if math.hypot(b, c) > MAX_SLOPE:
+        a, b, c = float(np.median(t[m])), 0.0, 0.0
+    return float(a), float(b), float(c)
+
+
+def find_pockets(t, X, Y, H, foot_full, holes, p, e, log=print, T=None):
+    """Pockets: regions thinner than SHALLOW x H, each with its floor; inside one, regions thinner than THR x H
+    whose floor lies more than DEEPER x T below it are nested pockets (cut on down from the parent's floor). Without
+    room for its own floor beside them, the region is one pocket (as cantilever 2 and 6)."""
+    T = T or e
+    amin = MIN_SHARE * foot_full.sum() * p * p
     out = []
+    lab, n = ndi.label(foot_full & (t < SHALLOW * H))
     for k in range(1, n + 1):
-        C = lab == k
-        area = C.sum() * p * p
-        if area < MIN_SHARE * foot_full.sum() * p * p:
+        A = lab == k
+        if A.sum() * p * p < amin:
             continue
-        inner = ndi.binary_erosion(C | ~foot_full, iterations=max(1, int(INNER * e / p))) & C
-        inner &= ~ndi.binary_dilation(holes, iterations=max(1, int(HOLE_M * e / p))) & ~holes
-        m = inner if inner.sum() > 30 else (C & ~holes)
-        a, b, c = robust_plane(X[m], Y[m], t[m])
-        if math.hypot(b, c) > MAX_SLOPE:
-            a, b, c = float(np.median(t[m])), 0.0, 0.0
-        f = a + b * X + c * Y
-        if np.median(f[C]) < MIN_FLOOR * e:
+        labB, nB = ndi.label(A & (t < THR * H))
+        Bs = [labB == j for j in range(1, nB + 1) if (labB == j).sum() * p * p >= amin]
+        core = A & ~ndi.binary_dilation(np.any(Bs, axis=0) if Bs else np.zeros_like(A), iterations=max(1, int(2 * e / p)))
+        nested = bool(Bs) and core.sum() * p * p >= amin
+        pa = _floor(t, X, Y, A, core if nested else A, foot_full, holes, p, e)
+        fA = pa[0] + pa[1] * X + pa[2] * Y
+        if np.median(fA[A]) < MIN_FLOOR * e:
             continue
-        out.append(dict(mask=C, plane=(float(a), float(b), float(c)), area=float(area)))
-        log('pocket %d: %.0f mm^2, floor t = %.3f %+.4f x %+.4f y' % (len(out), area, a, b, c))
+        out.append(dict(mask=A, plane=pa, area=float(A.sum() * p * p), parent=None))
+        log('pocket %d: %.0f mm^2, floor t = %.3f %+.4f x %+.4f y' % (len(out), out[-1]['area'], *pa))
+        if not nested:
+            continue
+        par = len(out) - 1
+        for B in Bs:
+            pb = _floor(t, X, Y, B, B, foot_full, holes, p, e)
+            fB = pb[0] + pb[1] * X + pb[2] * Y
+            if np.mean((fA - fB)[B]) <= DEEPER * T or np.median(fB[B]) < MIN_FLOOR * e:
+                continue
+            out.append(dict(mask=B, plane=pb, area=float(B.sum() * p * p), parent=par))
+            log('pocket %d (in pocket %d): %.0f mm^2, floor t = %.3f %+.4f x %+.4f y' % (len(out), par + 1, out[-1]['area'], *pb))
     return out
+
+
+def _start(q, pk, H, X, Y):
+    """Thickness at which pocket q's wall starts: the depth H, or its parent pocket's floor."""
+    if q.get('parent') is None:
+        return np.full(X.shape, H)
+    a, b, c = pk[q['parent']]['plane']
+    return np.clip(a + b * X + c * Y, 0, H)
 
 
 def grid_model(t, X, Y, H, foot_full, holes, pk, alpha, p):
@@ -101,11 +136,12 @@ def grid_model(t, X, Y, H, foot_full, holes, pk, alpha, p):
     for q in pk:
         a, b, c = q['plane']
         f = np.clip(a + b * X + c * Y, 0, H)
+        s0 = _start(q, pk, H, X, Y)
         zone = ndi.binary_dilation(q['mask'], iterations=int(8 / p)) & foot_full
-        M = (zone & ((t < (H + f) / 2) | holes)) | ~foot_full
+        M = (zone & ((t < (s0 + f) / 2) | holes)) | ~foot_full
         d = (ndi.distance_transform_edt(M) - ndi.distance_transform_edt(~M)) * p
-        D = (H - f) / 2
-        h = np.minimum(h, H / 2 - np.where(zone, np.clip(D / 2 + d / ta, 0, D), 0))
+        D = np.maximum(s0 - f, 0) / 2
+        h = np.minimum(h, s0 / 2 - np.where(zone, np.clip(D / 2 + d / ta, 0, D), 0))
     return np.where(holes, 0.0, np.clip(h, 0, H / 2))
 
 
@@ -251,7 +287,7 @@ def fit(I, log=print):
     t, x, y = thickness_map(to, I['bounds'], p)
     X, Y = np.meshgrid(x, y, indexing='ij')
     foot = t > 0; foot_full = ndi.binary_fill_holes(foot); holes = foot_full & ~foot
-    pk = find_pockets(t, X, Y, H, foot_full, holes, p, e, log)
+    pk = find_pockets(t, X, Y, H, foot_full, holes, p, e, log, T)
     body_cells = foot_full & ndi.binary_erosion(foot_full, iterations=2)
     scores = []
     for a in ALPHAS:
@@ -269,8 +305,9 @@ def fit(I, log=print):
         a, b, c = q['plane']
         f = np.clip(a + b * X + c * Y, 0, H)
         zone = ndi.binary_dilation(q['mask'], iterations=int(8 / p)) & foot_full
-        M = (zone & ((t < (H + f) / 2) | holes)) | (ndi.binary_dilation(zone, iterations=3) & ~foot_full)
-        zmid = float(np.mean(((H + f) / 4)[q['mask']]))
+        s0 = _start(q, pk, H, X, Y)
+        M = (zone & ((t < (s0 + f) / 2) | holes)) | (ndi.binary_dilation(zone, iterations=3) & ~foot_full)
+        zmid = float(np.mean(((s0 + f) / 4)[q['mask']]))
         w = (H / 2 - zmid) * ta                       # the wall's mid-depth contour -> its outline at the top face
         fmin = float(np.min(f[q['mask']]))
         for pg in mask_polygons(M, x, y, p):
@@ -296,7 +333,8 @@ def fit(I, log=print):
             inner_ = dense.buffer(-dd)
             if getattr(inner_, 'geoms', None) is not None and len(inner_.geoms) > 1:
                 log('pocket: the outline offset by %.2f mm splits into %d pieces (a drafted cut may fail)' % (dd, len(inner_.geoms)))
-            pockets.append(dict(plane=(a, b, c), outer=outer, islands=isl, fmin=fmin, area=float(pg.area)))
+            pockets.append(dict(plane=(a, b, c), outer=outer, islands=isl, fmin=fmin, area=float(pg.area),
+                                parent=q.get('parent')))
     return dict(t=t, x=x, y=y, alpha=alpha, cuts=cuts, sec=sec, pockets=pockets, H=H, zc=zc, z1=z1)
 
 
