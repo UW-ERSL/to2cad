@@ -154,8 +154,19 @@ def fit(I, foot_body, log=print):
         sec_ = hp.to_mesh(foot_body).section(plane_origin=(0, 0, zc), plane_normal=(0, 0, 1))  # corner: so may the sections
         pl_, _ = sec_.to_planar(to_2D=trimesh.transformations.translation_matrix((0, 0, -zc)))
         FIT = unary_union([Polygon(g.exterior) for g in pl_.polygons_full])
+        OPEN = [Polygon(r) for g in pl_.polygons_full for r in g.interiors]
     except Exception:
-        FIT = FOOT
+        FIT = FOOT; OPEN = []
+    OPEN = OPEN + [g for g in hp.mask_polygons(holes, x, y, p) if g.area > 4 * p * p]
+    def similar(g):
+        """The sections of one loft must not differ much (the user's rule, T61): a section that wraps a feature its
+        neighbour passes over gives SolidWorks no mapping between them, and the loft folds (case 2's floor wrapped
+        the tip of an opening in a tongue; case 5's top had a hairpin along the edge). So every section takes in
+        whole the footprint openings it touches (they are empty at every depth), and loses gaps and tongues
+        narrower than 2 T (closed, then opened, by T)."""
+        g = unary_union([g] + [o for o in OPEN if o.distance(g) < T]).buffer(0)
+        g2 = g.buffer(T).buffer(-2 * T).buffer(T)
+        return big(g2 if not g2.is_empty else g)
     BASE = unary_union([FOOT, FIT]).buffer(0)
     narrow = BASE.buffer(d_out).buffer(-d_out).difference(BASE).buffer(0.05)
     PART = BASE.buffer(d_out).difference(narrow).union(BASE).buffer(0)
@@ -185,6 +196,7 @@ def fit(I, foot_body, log=print):
         if depth < T / 2:
             return 'node %d: %.2f mm deep, within T' % (k, depth)
         gap = max(depth * math.tan(math.radians(MIN_DRAFT)), 2 * p)
+        pt = similar(pt)
         Pt, dev, _ = smooth_pts(pt, 0.5 * T)
         if dev > 0.5 * T:
             log('node %d: top curve %d points, %.2f mm from the outline (more than 0.5 T)' % (k, len(Pt), dev))
@@ -196,6 +208,10 @@ def fit(I, foot_body, log=print):
         if not cand:
             return 'node %d: no floor inside its outline' % k
         pf = big(unary_union(cand))
+        pf_ = similar(pf)
+        pf = big(pf_.intersection(inner)) if pf_.intersects(inner) else pf
+        # where the floor comes within 2 T of the top's inward offset it takes that offset, so it follows the top
+        pf = big(unary_union([pf, inner.intersection(pf.buffer(2 * T))]).buffer(T).buffer(-T).intersection(inner))
         # level contours between the top and the bottom (every T of thickness, above the floor everywhere)
         if nd['floor'] is None:
             lowest = nd['level']
@@ -207,7 +223,7 @@ def fit(I, foot_body, log=print):
             m_ = nd['top'] & ((t < L_) | holes)
             gs = [g for g in hp.mask_polygons(ext(m_, L_) if par is None else m_, x, y, p) if g.area > 4 * p * p]
             if gs and big(clip_part(unary_union(gs))).length > 4 * T:
-                P_, _, S_ = smooth_pts(big(clip_part(unary_union(gs))), 0.5 * T)
+                P_, _, S_ = smooth_pts(similar(big(clip_part(unary_union(gs)))), 0.5 * T)
                 rings.append((L_, P_, S_))
         Pf, _, Sf = smooth_pts(pf, 0.5 * T)
         # each section its own fit, its first point the one nearest the top curve's first point (no twist)
