@@ -483,6 +483,7 @@ if "--lofts" in sys.argv:
     LOFT_LIMIT = int(sys.argv[_i + 1])
     del sys.argv[_i:_i + 2]
 LOFTS_MADE = 0
+MIRROR_TOL = 0.005              # the body Mirror is kept within 0.5 % of twice the half's volume
 TWO_SECTION = "--two-section" in sys.argv     # each pocket one loft from its top to its floor (no intermediate
 if TWO_SECTION:                               # sections); the volume check then reports and deletes nothing
     sys.argv.remove("--two-section")
@@ -766,6 +767,58 @@ def keep_largest_body(sw):
     return n == 1
 
 
+def combine_pockets(sw):
+    """The pockets as loft bodies (one per band, loft bosses not merged), subtracted from the part by one Combine.
+    Used when the loft cuts leave a part the Mirror refuses (case 2, 0076): a loft boss pairs the two curves its own
+    way, so a pocket differs from the loft cut's by a few per cent (T59). Returns True when the part is one body."""
+    m, fm = sw.model, sw.model.FeatureManager
+    v0 = sw.mass()[0]
+    expected, made = 0.0, 0
+    for lf in LOFTS:
+        secs = [lf["top"]] + lf["mids"] + [lf["floor"]]
+        pairs = [(secs[q], secs[q + 1], f"{lf['name']} band {q + 1}") for q in range(len(secs) - 1)] if lf.get("bands") \
+            else [(secs[0], secs[-1], lf["name"])]
+        for P0, P1, nm in pairs:
+            prof = [profile(sw, P0, f"{nm} upper (body)"), profile(sw, P1, f"{nm} lower (body)")]
+            sw.__dict__.setdefault("loft_refs", []).extend([("sketch", s_) for s_ in prof if s_ is not None])
+            if any(p_ is None for p_ in prof):
+                print(f"  {nm}: a section was not made"); continue
+            m.ClearSelection2(True)
+            prof[0].Select2(False, 1); prof[1].Select2(True, 1)
+            f = fm.InsertProtrusionBlend2(False, False, False, 1.0, 0, 0, 0.0, 0.0, False, False, False,
+                                          0.0, 0.0, 0, False, True, True, 0)        # Merge False: its own body
+            if f is None:
+                print(f"  {nm}: no loft body"); continue
+            f.Name = f"{nm} (body)"; made += 1
+        expected += lf["removed"]
+    bodies = sorted(m.GetBodies2(0, False) or [], key=lambda b: -b.GetMassProperties(1.0)[3])
+    if len(bodies) < 2:
+        print("  no loft body to subtract"); hide_loft_refs(sw); return len(bodies) == 1
+    tools = VARIANT(pythoncom.VT_ARRAY | pythoncom.VT_DISPATCH, bodies[1:])
+    c = fm.InsertCombineFeature(15902, bodies[0], tools)            # swBodyOperationType_e SWBODYCUT
+    hide_loft_refs(sw)
+    if c is None:
+        print(f"  Combine of {made} loft bodies: no feature"); return False
+    c.Name = "Pockets (loft bodies combined)"
+    v = sw.mass()[0]
+    nb = len(list(m.GetBodies2(0, False) or []))
+    print(f"Pockets as {made} loft bodies, one Combine: removed {v0 - v:.3f} mm^3 (reference {expected:.3f}, "
+          f"{100 * (v0 - v - expected) / expected:+.2f} %); {nb} bod{'y' if nb == 1 else 'ies'}")
+    n_all = sum(len(lf["bands"][0]) if lf.get("bands") else 1 for lf in LOFTS)
+    if made < n_all:
+        print(f"POCKETS INCOMPLETE: {n_all - made} of {n_all} pocket bands could not be lofted in SolidWorks")
+    return nb == 1
+
+
+def delete_features(sw, feats):
+    """The loft cuts (and the chip deletion after them) deleted, newest first; their sketches stay, hidden."""
+    m = sw.model
+    chips = m.FeatureByName("Chips deleted")
+    for f in ([chips] if chips is not None else []) + list(reversed(feats)):
+        m.ClearSelection2(True); f.Select2(False, 0); m.Extension.DeleteSelection2(0)
+    m.ClearSelection2(True)
+
+
 def half_plate():
     """True when the footprint plate is cut straight through the depth only (every step from one level to the
     other, the mid-plane halfway): the part is then built from the mid-plane up and mirrored as a body."""
@@ -827,7 +880,7 @@ def mirror_body(sw):
         v, c = sw.mass()
         print(f"Body mirrored about the {how}: volume {v:.3f} mm^3 (expected {2 * v0:.3f}), centre of mass z "
               f"{c[2]:.3f} mm (mid-plane {ZC:.3f})")
-        if abs(v - 2 * v0) > 1e-3 * v0 or abs(c[2] - ZC) > 1e-3 * max(1.0, abs(ZC)):
+        if abs(v - 2 * v0) > MIRROR_TOL * 2 * v0 or abs(c[2] - ZC) > 1e-3 * max(1.0, abs(ZC)):
             m.ClearSelection2(True); f.Select2(False, 0); m.Extension.DeleteSelection2(0)
             print("  Mirror of the body not as expected; deleted")
             m.ClearSelection2(True); pl.Select2(False, 0); m.BlankRefGeom(); continue
@@ -853,9 +906,20 @@ def write_sw(path, F):
     src = src.replace(hook, '    if not SKIP_LOFTS:\n        spline_z_workaround(sw)\n        feats = []\n'
                             '        for lf in LOFTS:\n            feats += loft_step(sw, lf, ("",))\n'
                             '        keep_largest_body(sw)\n'
+                            '        n_cuts = sum(len(lf["bands"][0]) if lf.get("bands") and not TWO_SECTION else 1 for lf in LOFTS)\n'
+                            '        n_cuts = n_cuts if LOFT_LIMIT is None else min(n_cuts, LOFT_LIMIT)\n'
                             '        if HALF:\n'
-                            '            if not mirror_body(sw):\n'
-                            '                print("MIRROR NOT BUILT: the part is the upper half (mid-plane to top face)")\n'
+                            '            if len(feats) < n_cuts:\n'
+                            '                print(f"{n_cuts - len(feats)} of {n_cuts} loft cuts not built")\n'
+                            '            if len(feats) == n_cuts and mirror_body(sw):\n'
+                            '                print("construction: loft cuts, upper half mirrored")\n'
+                            '            else:\n'
+                            '                print("the loft cuts are incomplete or do not mirror: the pockets are rebuilt as loft bodies with one Combine")\n'
+                            '                delete_features(sw, feats)\n'
+                            '                if combine_pockets(sw) and mirror_body(sw):\n'
+                            '                    print("construction: loft bodies and one Combine, upper half mirrored")\n'
+                            '                else:\n'
+                            '                    print("MIRROR NOT BUILT: the part is the upper half (mid-plane to top face)")\n'
                             '        elif not mirror_pockets(sw, feats, sum(lf["removed2"] for lf in LOFTS)):\n'
                             '            print("cutting the bottom face pocket by pocket")\n'
                             '            for lf in LOFTS:\n                loft_step(sw, lf, (" bottom",))\n' + hook, 1)
@@ -867,7 +931,7 @@ def write_sw(path, F):
     src = src.replace('\nCYLINDERS = []', '\nLOFTS = %r\n\nCYLINDERS = []' % LOFTS, 1)
     src = src.replace('generated by to2cad (TO plates).', 'generated by to2cad (TO height field: footprint plate and '
                       'lofted pockets, to2cad.to.hflofts).', 1)
-    assert 'keep_largest_body(sw)' in src and 'mirror_body(sw)' in src and 'half_steps() if HALF' in src and 'LOFTS = [' in src
+    assert 'combine_pockets(sw)' in src and 'keep_largest_body(sw)' in src and 'mirror_body(sw)' in src and 'half_steps() if HALF' in src and 'LOFTS = [' in src
     open(path, 'w').write(src)
 
 
