@@ -1,7 +1,7 @@
 {
- "case": "/sessions/rcw-01bdlzz7f65jy3wuypxaxhfh/mnt/stl2cad/casestudies/circularplate",
- "domain_stl": "CircularPlateHole.STL",
- "to_stl": "CircularPlateHole_finalIsoBinary.stl",
+ "case": "D:\\Dropbox\\Personal\\suresh\\Software\\Github\\ERSL-Private\\to2cadProject\\data\\to-casestudies\\circularplate",
+ "domain_stl": "circularplate_envelope.stl",
+ "to_stl": "circularplate_design.stl",
  "frame": {
   "R": [
    [
@@ -149,7 +149,7 @@
    "two_layers": 0.092,
    "section_iou": 0.036,
    "centred": 1.0,
-   "anchored": 1.0,
+   "anchored": 0.213,
    "step_levels": 0.328
   },
   {
@@ -160,7 +160,7 @@
    "two_layers": 0.1,
    "section_iou": 0.084,
    "centred": 1.0,
-   "anchored": 1.0,
+   "anchored": 0.245,
    "step_levels": 0.266
   },
   {
@@ -171,7 +171,7 @@
    "two_layers": 0.002,
    "section_iou": 0.979,
    "centred": 0.995,
-   "anchored": 0.93,
+   "anchored": 0.925,
    "step_levels": 0.988
   }
  ],
@@ -338,5 +338,5 @@
  ],
  "part_class": "1",
  "reason": "route extrude along z",
- "seconds": 9.0
+ "seconds": 15.3
 }

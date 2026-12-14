@@ -1,8 +1,8 @@
 {
- "case": "../casestudies/knuckle/Case3",
+ "case": "data\\to-casestudies\\knuckle\\case3",
  "analyze_route": "3D",
  "part_class": "8/9 (3 + 4 + 6)",
- "units_guess": "m",
+ "sw_units_guess": "m",
  "truss_test": [
   {
    "check": "frame",
@@ -26,6 +26,6 @@
   }
  ],
  "route": "frame",
- "command": "python swframe.py EXACT_ORIGINAL.py ../casestudies/knuckle/Case3/Knuckle_finalIsoBinary.stl NAME --units m --detail 3",
- "note": "candidate: rods in the part class; swframe needs the exact model of the original (stl2cad.cli) and hubs; not tested for applicability"
+ "command": "python -m to2cad.solidworks.swframe data\\to-casestudies\\knuckle\\case3 --name NAME",
+ "note": "candidate: rods in the part class; hubs from the envelope's holes (none: members end on the domain's boundary); not tested for applicability"
 }

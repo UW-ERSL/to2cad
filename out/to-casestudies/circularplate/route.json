@@ -1,9 +1,9 @@
 {
- "case": "../casestudies/circularplate",
+ "case": "data\\to-casestudies\\circularplate",
  "analyze_route": "extrude",
  "part_class": "1",
- "units_guess": "in",
+ "sw_units_guess": "in",
  "truss_test": null,
  "route": "plates",
- "command": "python run_plates.py ../casestudies/circularplate/CircularPlateHole.STL ../casestudies/circularplate/CircularPlateHole_finalIsoBinary.stl NAME --units in"
+ "command": "python -m to2cad.to.run_plates data\\to-casestudies\\circularplate --name NAME"
 }

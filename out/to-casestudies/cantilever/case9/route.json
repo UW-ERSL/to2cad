@@ -1,8 +1,8 @@
 {
- "case": "../casestudies/cantilever/Case9",
+ "case": "data\\to-casestudies\\cantilever\\case9",
  "analyze_route": "3D",
  "part_class": "7",
- "units_guess": "m",
+ "sw_units_guess": "m",
  "truss_test": [
   {
    "check": "frame",

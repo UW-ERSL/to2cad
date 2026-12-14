@@ -1,7 +1,7 @@
 {
- "case": "/sessions/rcw-01bdlzz7f65jy3wuypxaxhfh/mnt/stl2cad/casestudies/GEGrabCAD",
- "domain_stl": "GEGrabCAD.STL",
- "to_stl": "GEGrabCAD_finalIsoBinary.stl",
+ "case": "D:\\Dropbox\\Personal\\suresh\\Software\\Github\\ERSL-Private\\to2cadProject\\data\\to-casestudies\\gegrabcad",
+ "domain_stl": "gegrabcad_envelope.stl",
+ "to_stl": "gegrabcad_design.stl",
  "frame": {
   "R": [
    [
@@ -75,8 +75,8 @@
    "two": 0.121,
    "two_layers": 0.012,
    "section_iou": 0.147,
-   "centred": 0.04,
-   "anchored": 0.981,
+   "centred": 0.008,
+   "anchored": 0.404,
    "step_levels": 0.34
   },
   {
@@ -86,8 +86,8 @@
    "two": 0.556,
    "two_layers": 0.082,
    "section_iou": 0.493,
-   "centred": 0.418,
-   "anchored": 0.709,
+   "centred": 0.278,
+   "anchored": 0.072,
    "step_levels": 0.262
   },
   {
@@ -97,8 +97,8 @@
    "two": 0.382,
    "two_layers": 0.346,
    "section_iou": 0.032,
-   "centred": 0.706,
-   "anchored": 0.975,
+   "centred": 0.284,
+   "anchored": 0.644,
    "step_levels": 0.332
   }
  ],
@@ -278,5 +278,5 @@
  ],
  "part_class": "7",
  "reason": "mass 77 %",
- "seconds": 17.3
+ "seconds": 22.3
 }

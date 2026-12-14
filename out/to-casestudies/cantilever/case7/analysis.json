@@ -1,7 +1,7 @@
 {
- "case": "/sessions/rcw-01bdlzz7f65jy3wuypxaxhfh/mnt/stl2cad/casestudies/cantilever/Case7",
- "domain_stl": "Cantilever.STL",
- "to_stl": "Cantilever_finalIsoBinary.stl",
+ "case": "D:\\Dropbox\\Personal\\suresh\\Software\\Github\\ERSL-Private\\to2cadProject\\data\\to-casestudies\\cantilever\\case7",
+ "domain_stl": "cantilever_envelope.stl",
+ "to_stl": "cantilever_design.stl",
  "frame": {
   "R": [
    [
@@ -87,7 +87,7 @@
    "two_layers": 0.023,
    "section_iou": 0.035,
    "centred": 0.004,
-   "anchored": 0.321,
+   "anchored": 0.165,
    "step_levels": 0.541
   },
   {
@@ -98,7 +98,7 @@
    "two_layers": 0.113,
    "section_iou": 0.0,
    "centred": 0.011,
-   "anchored": 0.751,
+   "anchored": 0.739,
    "step_levels": 0.846
   },
   {
@@ -109,7 +109,7 @@
    "two_layers": 0.458,
    "section_iou": 0.195,
    "centred": 0.836,
-   "anchored": 0.589,
+   "anchored": 0.574,
    "step_levels": 0.834
   }
  ],
@@ -633,5 +633,5 @@
  ],
  "part_class": "8/9 (4 + 3)",
  "reason": "rod 56 %, plate 37 %",
- "seconds": 4.6
+ "seconds": 6.1
 }

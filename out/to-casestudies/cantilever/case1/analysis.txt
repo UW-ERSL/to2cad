@@ -1,7 +1,7 @@
-/sessions/rcw-01bdlzz7f65jy3wuypxaxhfh/mnt/stl2cad/casestudies/cantilever/Case1  (domain Cantilever.STL, TO Cantilever_finalIsoBinary.stl)
+D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\data\to-casestudies\cantilever\case1  (domain cantilever_envelope.stl, TO cantilever_design.stl)
 class 1: route extrude along z
 frame deviation from global axes (deg): [0.0, 0.0, 0.0]
-domain [0.12, 0.04, 0.02], fill of its box 0.996; TO volume fraction 0.495; pitch 0.0004311; 25.8 s
+domain [0.12, 0.04, 0.02], fill of its box 0.996; TO volume fraction 0.495; pitch 0.0004311; 38.0 s
 clean-up: {'outside_domain': 0.004, 'islands_removed': 0, 'voids_filled': 0, 'voids_kept': 0, 'components': 1, 'odd_columns_domain': 0, 'odd_columns_to': 0}
 symmetry: rotations []; mirrors ['[0.0, 0.0, 1.0] (1.00/1.00)']
   candidates (not imposed): []

@@ -1,8 +1,8 @@
 {
- "case": "../casestudies/cantilever/Case7",
+ "case": "data\\to-casestudies\\cantilever\\case7",
  "analyze_route": "3D",
  "part_class": "8/9 (4 + 3)",
- "units_guess": "m",
+ "sw_units_guess": "m",
  "truss_test": [
   {
    "check": "frame",
@@ -26,5 +26,5 @@
   }
  ],
  "route": "truss",
- "command": "python swtruss.py ../casestudies/cantilever/Case7/Cantilever.STL ../casestudies/cantilever/Case7/Cantilever_finalIsoBinary.stl NAME --units m --detail 4"
+ "command": "python -m to2cad.solidworks.swtruss data\\to-casestudies\\cantilever\\case7 --name NAME"
 }

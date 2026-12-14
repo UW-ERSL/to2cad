@@ -1,14 +1,14 @@
-/sessions/rcw-01bdlzz7f65jy3wuypxaxhfh/mnt/stl2cad/casestudies/knuckle/Case1  (domain Knuckle.STL, TO Knuckle_finalIsoBinary.stl)
+D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\data\to-casestudies\knuckle\case1  (domain knuckle_envelope.stl, TO knuckle_design.stl)
 class 7: mass 96 %
 frame deviation from global axes (deg): [0.0, 0.0, 0.0]
-domain [0.09, 0.125, 0.03], fill of its box 0.453; TO volume fraction 0.599; pitch 0.000527; 56.5 s
+domain [0.09, 0.125, 0.03], fill of its box 0.453; TO volume fraction 0.599; pitch 0.000527; 92.6 s
 clean-up: {'outside_domain': 0.0105, 'islands_removed': 0, 'voids_filled': 0, 'voids_kept': 0, 'components': 1, 'odd_columns_domain': 0, 'odd_columns_to': 0}
 symmetry: rotations ['C2 about [0.0, 1.0, 0.0] (1.00/1.00)']; mirrors ['[1.0, 0.0, 0.0] (1.00/1.00)', '[0.0, 0.0, 1.0] (1.00/1.00)']
   candidates (not imposed): []
 tests (full / one / two / two layers / section overlap / centred / anchored / step levels):
-  x: 0.42 / 0.29 / 0.70 / 0.00 / 0.31 / 1.00 / 0.43 / 0.23
-  y: 0.38 / 0.65 / 0.24 / 0.00 / 0.00 / 0.50 / 0.84 / 0.68
-  z: 0.69 / 0.78 / 0.22 / 0.00 / 0.71 / 1.00 / 0.74 / 0.70
+  x: 0.42 / 0.29 / 0.70 / 0.00 / 0.31 / 1.00 / 0.15 / 0.23
+  y: 0.38 / 0.65 / 0.24 / 0.00 / 0.00 / 0.34 / 0.46 / 0.68
+  z: 0.69 / 0.78 / 0.22 / 0.00 / 0.71 / 1.00 / 0.63 / 0.70
 route: {'route': '3D', 'axis': None, 'cls': None}
 retained regions: 31.6 % of the TO
 segments (share, kind, thickness, direction, flatness/straightness, face contact, neighbours):

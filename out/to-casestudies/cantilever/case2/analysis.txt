@@ -1,7 +1,7 @@
-/sessions/rcw-01bdlzz7f65jy3wuypxaxhfh/mnt/stl2cad/casestudies/cantilever/Case2  (domain Cantilever.STL, TO Cantilever_finalIsoBinary.stl)
+D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\data\to-casestudies\cantilever\case2  (domain cantilever_envelope.stl, TO cantilever_design.stl)
 class 2b: route height field along z
 frame deviation from global axes (deg): [0.0, 0.0, 0.0]
-domain [0.12, 0.04, 0.02], fill of its box 0.996; TO volume fraction 0.498; pitch 0.0004311; 30.3 s
+domain [0.12, 0.04, 0.02], fill of its box 0.996; TO volume fraction 0.498; pitch 0.0004311; 46.7 s
 clean-up: {'outside_domain': 0.0037, 'islands_removed': 0, 'voids_filled': 0, 'voids_kept': 0, 'components': 1, 'odd_columns_domain': 0, 'odd_columns_to': 0}
 symmetry: rotations []; mirrors ['[0.0, 0.0, 1.0] (1.00/1.00)']
   candidates (not imposed): ['C2 [1.0, 0.0, 0.0] (1.00/0.87)', 'mirror [0.0, 1.0, 0.0] (1.00/0.87)']

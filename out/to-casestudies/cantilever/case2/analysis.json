@@ -1,7 +1,7 @@
 {
- "case": "/sessions/rcw-01bdlzz7f65jy3wuypxaxhfh/mnt/stl2cad/casestudies/cantilever/Case2",
- "domain_stl": "Cantilever.STL",
- "to_stl": "Cantilever_finalIsoBinary.stl",
+ "case": "D:\\Dropbox\\Personal\\suresh\\Software\\Github\\ERSL-Private\\to2cadProject\\data\\to-casestudies\\cantilever\\case2",
+ "domain_stl": "cantilever_envelope.stl",
+ "to_stl": "cantilever_design.stl",
  "frame": {
   "R": [
    [
@@ -109,7 +109,7 @@
    "two_layers": 0.137,
    "section_iou": 0.47,
    "centred": 0.124,
-   "anchored": 0.44,
+   "anchored": 0.439,
    "step_levels": 0.349
   },
   {
@@ -120,7 +120,7 @@
    "two_layers": 0.481,
    "section_iou": 0.319,
    "centred": 0.725,
-   "anchored": 0.997,
+   "anchored": 0.996,
    "step_levels": 0.817
   },
   {
@@ -131,7 +131,7 @@
    "two_layers": 0.0,
    "section_iou": 0.508,
    "centred": 0.999,
-   "anchored": 0.376,
+   "anchored": 0.375,
    "step_levels": 0.6
   }
  ],
@@ -206,5 +206,5 @@
  ],
  "part_class": "2b",
  "reason": "route height field along z",
- "seconds": 30.3
+ "seconds": 46.7
 }

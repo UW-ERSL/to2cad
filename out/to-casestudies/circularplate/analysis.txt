@@ -1,13 +1,13 @@
-/sessions/rcw-01bdlzz7f65jy3wuypxaxhfh/mnt/stl2cad/casestudies/circularplate  (domain CircularPlateHole.STL, TO CircularPlateHole_finalIsoBinary.stl)
+D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\data\to-casestudies\circularplate  (domain circularplate_envelope.stl, TO circularplate_design.stl)
 class 1: route extrude along z
 frame deviation from global axes (deg): [0.0, 0.0, 0.0]
-domain [5.0, 4.993583, 0.5], fill of its box 0.718; TO volume fraction 0.474; pitch 0.02371; 9.0 s
+domain [5.0, 4.993583, 0.5], fill of its box 0.718; TO volume fraction 0.474; pitch 0.02371; 15.3 s
 clean-up: {'outside_domain': 0.0212, 'islands_removed': 0, 'voids_filled': 0, 'voids_kept': 0, 'components': 1, 'odd_columns_domain': 0, 'odd_columns_to': 0}
 symmetry: rotations ['C5 about [0.0, 0.0, 1.0] (1.00/1.00)']; mirrors ['[0.0, 0.0, 1.0] (1.00/1.00)', '[0.9272, 0.3746, 0.0] (1.00/1.00)', '[0.5299, 0.848, 0.0] (1.00/1.00)', '[-0.0698, 0.9976, 0.0] (1.00/1.00)', '[-0.6428, 0.766, 0.0] (1.00/1.00)', '[-0.9703, 0.2419, 0.0] (1.00/1.00)']
   candidates (not imposed): []
 tests (full / one / two / two layers / section overlap / centred / anchored / step levels):
-  x: 0.04 / 0.04 / 0.09 / 0.09 / 0.04 / 1.00 / 1.00 / 0.33
-  y: 0.06 / 0.05 / 0.10 / 0.10 / 0.08 / 1.00 / 1.00 / 0.27
+  x: 0.04 / 0.04 / 0.09 / 0.09 / 0.04 / 1.00 / 0.21 / 0.33
+  y: 0.06 / 0.05 / 0.10 / 0.10 / 0.08 / 1.00 / 0.24 / 0.27
   z: 0.89 / 0.98 / 0.02 / 0.00 / 0.98 / 0.99 / 0.93 / 0.99
 route: {'route': 'extrude', 'axis': 'z', 'cls': '1'}
 retained regions: 9.0 % of the TO

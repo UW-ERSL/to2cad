@@ -1,7 +1,7 @@
 {
- "case": "/sessions/rcw-01bdlzz7f65jy3wuypxaxhfh/mnt/stl2cad/casestudies/knuckle/Case1",
- "domain_stl": "Knuckle.STL",
- "to_stl": "Knuckle_finalIsoBinary.stl",
+ "case": "D:\\Dropbox\\Personal\\suresh\\Software\\Github\\ERSL-Private\\to2cadProject\\data\\to-casestudies\\knuckle\\case1",
+ "domain_stl": "knuckle_envelope.stl",
+ "to_stl": "knuckle_design.stl",
  "frame": {
   "R": [
    [
@@ -109,7 +109,7 @@
    "two_layers": 0.001,
    "section_iou": 0.306,
    "centred": 0.999,
-   "anchored": 0.435,
+   "anchored": 0.154,
    "step_levels": 0.226
   },
   {
@@ -119,8 +119,8 @@
    "two": 0.241,
    "two_layers": 0.004,
    "section_iou": 0.0,
-   "centred": 0.5,
-   "anchored": 0.84,
+   "centred": 0.335,
+   "anchored": 0.456,
    "step_levels": 0.684
   },
   {
@@ -131,7 +131,7 @@
    "two_layers": 0.001,
    "section_iou": 0.713,
    "centred": 0.998,
-   "anchored": 0.743,
+   "anchored": 0.627,
    "step_levels": 0.705
   }
  ],
@@ -286,5 +286,5 @@
  ],
  "part_class": "7",
  "reason": "mass 96 %",
- "seconds": 56.5
+ "seconds": 92.6
 }

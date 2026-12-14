@@ -1,7 +1,7 @@
 {
- "case": "/sessions/rcw-01bdlzz7f65jy3wuypxaxhfh/mnt/stl2cad/casestudies/cantilever/Case9",
- "domain_stl": "cantilever.STL",
- "to_stl": "cantilever_finalIsoBinary.stl",
+ "case": "D:\\Dropbox\\Personal\\suresh\\Software\\Github\\ERSL-Private\\to2cadProject\\data\\to-casestudies\\cantilever\\case9",
+ "domain_stl": "cantilever_envelope.stl",
+ "to_stl": "cantilever_design.stl",
  "frame": {
   "R": [
    [
@@ -120,7 +120,7 @@
    "two_layers": 0.0,
    "section_iou": 0.524,
    "centred": 0.59,
-   "anchored": 0.499,
+   "anchored": 0.45,
    "step_levels": 0.592
   }
  ],
@@ -230,5 +230,5 @@
  ],
  "part_class": "7",
  "reason": "mass 88 %",
- "seconds": 23.2
+ "seconds": 34.1
 }

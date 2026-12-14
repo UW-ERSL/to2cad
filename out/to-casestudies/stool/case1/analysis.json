@@ -1,7 +1,7 @@
 {
- "case": "/sessions/rcw-01bdlzz7f65jy3wuypxaxhfh/mnt/stl2cad/casestudies/stool/Case1",
- "domain_stl": "Stool.STL",
- "to_stl": "Stool_finalIsoBinary.stl",
+ "case": "D:\\Dropbox\\Personal\\suresh\\Software\\Github\\ERSL-Private\\to2cadProject\\data\\to-casestudies\\stool\\case1",
+ "domain_stl": "stool_envelope.stl",
+ "to_stl": "stool_design.stl",
  "frame": {
   "R": [
    [
@@ -140,7 +140,7 @@
    "two_layers": 0.078,
    "section_iou": 0.074,
    "centred": 0.94,
-   "anchored": 0.122,
+   "anchored": 0.117,
    "step_levels": 0.32
   },
   {
@@ -151,7 +151,7 @@
    "two_layers": 0.0,
    "section_iou": 0.0,
    "centred": 0.011,
-   "anchored": 0.628,
+   "anchored": 0.567,
    "step_levels": 0.483
   }
  ],
@@ -338,5 +338,5 @@
  ],
  "part_class": "4",
  "reason": "rod 100 %",
- "seconds": 41.6
+ "seconds": 61.7
 }

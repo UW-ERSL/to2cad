@@ -1,14 +1,14 @@
-/sessions/rcw-01bdlzz7f65jy3wuypxaxhfh/mnt/stl2cad/casestudies/cantilever/Case7  (domain Cantilever.STL, TO Cantilever_finalIsoBinary.stl)
+D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\data\to-casestudies\cantilever\case7  (domain cantilever_envelope.stl, TO cantilever_design.stl)
 class 8/9 (4 + 3): rod 56 %, plate 37 %
 frame deviation from global axes (deg): [0.0, 0.0, 0.0]
-domain [0.12, 0.04, 0.02], fill of its box 0.975; TO volume fraction 0.113; pitch 0.0004315; 4.6 s
+domain [0.12, 0.04, 0.02], fill of its box 0.975; TO volume fraction 0.113; pitch 0.0004315; 6.1 s
 clean-up: {'outside_domain': 0.0256, 'islands_removed': 0, 'voids_filled': 0, 'voids_kept': 0, 'components': 1, 'odd_columns_domain': 0, 'odd_columns_to': 0}
 symmetry: rotations []; mirrors ['[0.0, 0.0, 1.0] (1.00/1.00)']
   candidates (not imposed): []
 tests (full / one / two / two layers / section overlap / centred / anchored / step levels):
-  x: 0.00 / 0.22 / 0.40 / 0.02 / 0.04 / 0.00 / 0.32 / 0.54
-  y: 0.00 / 0.58 / 0.33 / 0.11 / 0.00 / 0.01 / 0.75 / 0.85
-  z: 0.08 / 0.14 / 0.86 / 0.46 / 0.20 / 0.84 / 0.59 / 0.83
+  x: 0.00 / 0.22 / 0.40 / 0.02 / 0.04 / 0.00 / 0.17 / 0.54
+  y: 0.00 / 0.58 / 0.33 / 0.11 / 0.00 / 0.01 / 0.74 / 0.85
+  z: 0.08 / 0.14 / 0.86 / 0.46 / 0.20 / 0.84 / 0.57 / 0.83
 route: {'route': '3D', 'axis': None, 'cls': None}
 retained regions: 0.0 % of the TO
 segments (share, kind, thickness, direction, flatness/straightness, face contact, neighbours):

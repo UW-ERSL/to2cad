@@ -1,7 +1,7 @@
 {
- "case": "/sessions/rcw-01bdlzz7f65jy3wuypxaxhfh/mnt/stl2cad/casestudies/cantilever/Case1",
- "domain_stl": "Cantilever.STL",
- "to_stl": "Cantilever_finalIsoBinary.stl",
+ "case": "D:\\Dropbox\\Personal\\suresh\\Software\\Github\\ERSL-Private\\to2cadProject\\data\\to-casestudies\\cantilever\\case1",
+ "domain_stl": "cantilever_envelope.stl",
+ "to_stl": "cantilever_design.stl",
  "frame": {
   "R": [
    [
@@ -87,7 +87,7 @@
    "two_layers": 0.09,
    "section_iou": 0.314,
    "centred": 0.333,
-   "anchored": 1.0,
+   "anchored": 0.999,
    "step_levels": 0.476
   },
   {
@@ -98,7 +98,7 @@
    "two_layers": 0.208,
    "section_iou": 0.129,
    "centred": 0.0,
-   "anchored": 0.987,
+   "anchored": 0.986,
    "step_levels": 0.57
   },
   {
@@ -109,7 +109,7 @@
    "two_layers": 0.0,
    "section_iou": 0.981,
    "centred": 0.995,
-   "anchored": 0.921,
+   "anchored": 0.917,
    "step_levels": 0.993
   }
  ],
@@ -253,5 +253,5 @@
  ],
  "part_class": "1",
  "reason": "route extrude along z",
- "seconds": 25.8
+ "seconds": 38.0
 }

@@ -1,14 +1,14 @@
-/sessions/rcw-01bdlzz7f65jy3wuypxaxhfh/mnt/stl2cad/casestudies/GEGrabCAD  (domain GEGrabCAD.STL, TO GEGrabCAD_finalIsoBinary.stl)
+D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\data\to-casestudies\gegrabcad  (domain gegrabcad_envelope.stl, TO gegrabcad_design.stl)
 class 7: mass 77 %
 frame deviation from global axes (deg): [0.0, 0.0, 0.0]
-domain [4.263712, 7.029, 2.459763], fill of its box 0.378; TO volume fraction 0.489; pitch 0.02876; 17.3 s
+domain [4.263712, 7.029, 2.459763], fill of its box 0.378; TO volume fraction 0.489; pitch 0.02876; 22.3 s
 clean-up: {'outside_domain': 0.0154, 'islands_removed': 0, 'voids_filled': 3, 'voids_kept': 0, 'components': 1, 'odd_columns_domain': 0, 'odd_columns_to': 0}
 symmetry: rotations []; mirrors []
   candidates (not imposed): []
 tests (full / one / two / two layers / section overlap / centred / anchored / step levels):
-  x: 0.05 / 0.74 / 0.12 / 0.01 / 0.15 / 0.04 / 0.98 / 0.34
-  y: 0.47 / 0.27 / 0.56 / 0.08 / 0.49 / 0.42 / 0.71 / 0.26
-  z: 0.45 / 0.61 / 0.38 / 0.35 / 0.03 / 0.71 / 0.97 / 0.33
+  x: 0.05 / 0.74 / 0.12 / 0.01 / 0.15 / 0.01 / 0.40 / 0.34
+  y: 0.47 / 0.27 / 0.56 / 0.08 / 0.49 / 0.28 / 0.07 / 0.26
+  z: 0.45 / 0.61 / 0.38 / 0.35 / 0.03 / 0.28 / 0.64 / 0.33
 route: {'route': '3D', 'axis': None, 'cls': None}
 retained regions: 35.7 % of the TO
 segments (share, kind, thickness, direction, flatness/straightness, face contact, neighbours):

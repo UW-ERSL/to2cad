@@ -1,14 +1,14 @@
-/sessions/rcw-01bdlzz7f65jy3wuypxaxhfh/mnt/stl2cad/casestudies/stool/Case1  (domain Stool.STL, TO Stool_finalIsoBinary.stl)
+D:\Dropbox\Personal\suresh\Software\Github\ERSL-Private\to2cadProject\data\to-casestudies\stool\case1  (domain stool_envelope.stl, TO stool_design.stl)
 class 4: rod 100 %
 frame deviation from global axes (deg): [0.0, 0.0, 0.0]
-domain [0.1, 0.1, 0.1], fill of its box 0.994; TO volume fraction 0.106; pitch 0.0005892; 41.6 s
+domain [0.1, 0.1, 0.1], fill of its box 0.994; TO volume fraction 0.106; pitch 0.0005892; 61.7 s
 clean-up: {'outside_domain': 0.023, 'islands_removed': 0, 'voids_filled': 0, 'voids_kept': 0, 'components': 1, 'odd_columns_domain': 0, 'odd_columns_to': 0}
 symmetry: rotations ['C4 about [0.0, 0.0, 1.0] (1.00/1.00)']; mirrors ['[1.0, 0.0, 0.0] (1.00/1.00)', '[0.0, 1.0, 0.0] (1.00/1.00)', '[0.7071, 0.7071, 0.0] (1.00/1.00)', '[0.7071, -0.7071, 0.0] (1.00/1.00)']
   candidates (not imposed): []
 tests (full / one / two / two layers / section overlap / centred / anchored / step levels):
   x: 0.03 / 0.16 / 0.84 / 0.08 / 0.07 / 0.94 / 0.10 / 0.31
   y: 0.03 / 0.16 / 0.83 / 0.08 / 0.07 / 0.94 / 0.12 / 0.32
-  z: 0.00 / 0.91 / 0.09 / 0.00 / 0.00 / 0.01 / 0.63 / 0.48
+  z: 0.00 / 0.91 / 0.09 / 0.00 / 0.00 / 0.01 / 0.57 / 0.48
 route: {'route': '3D', 'axis': None, 'cls': None}
 retained regions: 0.0 % of the TO
 segments (share, kind, thickness, direction, flatness/straightness, face contact, neighbours):

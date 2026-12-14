@@ -1,7 +1,7 @@
 {
- "case": "/sessions/rcw-01bdlzz7f65jy3wuypxaxhfh/mnt/stl2cad/casestudies/knuckle/Case3",
- "domain_stl": "Knuckle.STL",
- "to_stl": "Knuckle_finalIsoBinary.stl",
+ "case": "D:\\Dropbox\\Personal\\suresh\\Software\\Github\\ERSL-Private\\to2cadProject\\data\\to-casestudies\\knuckle\\case3",
+ "domain_stl": "knuckle_envelope.stl",
+ "to_stl": "knuckle_design.stl",
  "frame": {
   "R": [
    [
@@ -109,7 +109,7 @@
    "two_layers": 0.04,
    "section_iou": 0.0,
    "centred": 0.891,
-   "anchored": 0.707,
+   "anchored": 0.345,
    "step_levels": 0.385
   },
   {
@@ -119,8 +119,8 @@
    "two": 0.175,
    "two_layers": 0.0,
    "section_iou": 0.0,
-   "centred": 0.032,
-   "anchored": 0.464,
+   "centred": 0.02,
+   "anchored": 0.274,
    "step_levels": 0.438
   },
   {
@@ -131,7 +131,7 @@
    "two_layers": 0.234,
    "section_iou": 0.085,
    "centred": 0.947,
-   "anchored": 0.258,
+   "anchored": 0.14,
    "step_levels": 0.437
   }
  ],
@@ -1205,5 +1205,5 @@
  ],
  "part_class": "8/9 (3 + 4 + 6)",
  "reason": "plate 57 %, rod 22 %, shell 20 %",
- "seconds": 7.4
+ "seconds": 9.2
 }
