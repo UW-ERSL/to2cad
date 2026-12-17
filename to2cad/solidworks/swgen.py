@@ -236,6 +236,9 @@ def revolve_steps(p25, steps, nd=6):
     move; consecutive ones of one kind (boss, cut) share a sketch.
     Returns (turn, groups): turn = expected centre of mass after the turn into the revolve frame
     (None when the prism axis is y: the STL frame is that frame), groups as dicts."""
+    if any(ft.get("sector") is not None for ft in p25.get("revolved") or []):
+        raise ValueError("a revolved feature about part of its axis (clipped to a sector) is not expressed in the "
+                         "SolidWorks script")
     from to2cad.exact.prism25 import Loop
     from to2cad.exact.sketchplan import plan_outline
     revs = p25.get("revolved") or []
@@ -2262,6 +2265,8 @@ def _blends_code(p25, steps, nd):
         solid = solid.cut(cut_solid(cu))
     solid = solid.clean()
     t3 = lambda v: "(" + ", ".join(f"{float(x):.6f}" for x in v) + ")"
+    if any(b["kind"] == "cove" for b in bl):
+        raise ValueError("a cove (a round cut along an edge) is not drawn in SolidWorks yet")
     for n, b in enumerate(bl, 1):
         sides = _edge_sides(solid, b["points"])            # on the part before this blend
         solid = apply_blends(solid, [b]).clean()
@@ -2300,7 +2305,12 @@ def _xcuts_code(p25, steps, nd):
     from to2cad.exact.crosscut import plane_frame, cut_solid
     from to2cad.exact.prism25 import Loop, cylinder_solid
     from to2cad.exact.sketchplan import plan_outline
+    if p25.get("round_holes"):
+        raise ValueError("a hole whose edge round is deeper than its wall is not expressed in the SolidWorks script")
     xc = p25.get("crosscuts") or []
+    if any(cu.get("clip") is not None for cu in xc):
+        raise ValueError("a pocket with a slanted floor (a cut along a second axis clipped to an outline along the "
+                         "prism axis) is not expressed in the SolidWorks script")
     L = ["", "# ---- cuts along a second axis: the body is turned so the cut axis is z ----", "XCUTS = ["]
     if not xc:
         return L[:1] + ["XCUTS = []"]
@@ -2399,6 +2409,8 @@ def _cuts_code(rv, shape, R, nd):
     from to2cad.core import mass_props
     from to2cad.exact.prism25 import Loop
     from to2cad.exact.sketchplan import plan_outline
+    if rv.get("sockets"):
+        raise ValueError("a socket along the axis of a revolved body is not drawn in SolidWorks yet")
     cuts = rv.get("cuts") or []
     L = ["", "# ---- straight cuts across the revolved body: turned about the axis so the cut runs along z ----",
          "CUTS = ["]

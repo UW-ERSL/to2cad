@@ -240,7 +240,7 @@ def heal_via_step(shape):
 
 
 def step_readback(shape):
-    """'' if the shape written to STEP reads back as the same solid (one solid, valid, the same volume to 1e-6),
+    """'' if the shape written to STEP reads back as the same solid (one solid, valid, the same volume to 1e-5),
     else why not. The checks above are made on the shape in memory; the STEP file is what is delivered (a model of
     two spheres and two tori read back with 0.5 % of its volume, mass_013)."""
     import os
@@ -261,7 +261,7 @@ def step_readback(shape):
     # is the same solid and its adaptive volume (7 s on a dome) is not needed; otherwise both are integrated
     q0, q1 = float(shape.Volume()), float(back.Volume())
     v0, v1 = (q0, q1) if abs(q1 - q0) <= 1e-9 * max(abs(q0), 1.0) else (mass_props(shape)[0], mass_props(back)[0])
-    if abs(v1 - v0) > 1e-6 * abs(v0):
+    if abs(v1 - v0) > 1e-5 * abs(v0):        # (a B-spline face integrates to ~2e-6 of the volume differently)
         # the integrals of the shape in memory can be the wrong ones: on idler_riser (an arrangement model) its
         # three integrals gave 24443.21 mm^3 and its fine tessellation 24448.83; the STEP file read back gave
         # 24448.20 and 24448.84. Fine tessellations of both that agree to 1e-5 show the same solid
@@ -291,6 +291,120 @@ def split_closed(shape):
             return None
         return s.Solids()[0] if len(s.Solids()) == 1 and len(shape.Solids()) == 1 and \
             isinstance(shape, cq.Solid) else s
+    except Exception:                            # noqa: BLE001
+        return None
+
+
+def revolutions_to_bspline(shape):
+    """The shape with its surfaces of revolution converted to B-splines (exact: rational), or None when there are none
+    or the result is not one valid solid of the same volume (to 1e-5). A surface of revolution whose profile is a
+    circle (part of a sphere or torus, from a composed revolve) can be written to STEP so that it reads back with
+    zero area (ABC 00007294: 339919 mm^3 read back as 375224); as a B-spline it reads back as written."""
+    import cadquery as cq
+    from OCP.ShapeCustom import ShapeCustom
+    if not any(f.geomType() == "REVOLUTION" for f in shape.Faces()):
+        return None
+    try:
+        s = cq.Shape.cast(ShapeCustom.ConvertToBSpline_s(shape.wrapped, False, True, False, False))
+        if len(s.Solids()) != len(shape.Solids()) or not s.isValid() or \
+                abs(s.Volume() - shape.Volume()) > 1e-5 * max(abs(shape.Volume()), 1.0):
+            return None
+        return s.Solids()[0] if len(s.Solids()) == 1 and isinstance(shape, cq.Solid) else s
+    except Exception:                            # noqa: BLE001
+        return None
+
+
+def drop_null_faces(shape, tol):
+    """The solid without its faces of (almost) zero area, sewn again (ABC 00002275: a face of area 4e-6 mm^2
+    whose boundary runs along a circle and back, left where two extrusions share an arc, when OCC's face
+    unification crashed on the solid; the STEP file read back invalid). None unless faces were dropped and the
+    result is one valid solid of the same volume (1e-5)."""
+    import cadquery as cq
+    from OCP.BRepBuilderAPI import BRepBuilderAPI_Sewing, BRepBuilderAPI_MakeSolid
+    from OCP.TopoDS import TopoDS
+    from OCP.TopAbs import TopAbs_SHELL
+    from OCP.TopExp import TopExp_Explorer
+    try:
+        bb = shape.BoundingBox()
+        small = 1e-9 * max(bb.DiagonalLength, 1e-9) ** 2
+        faces = shape.Faces()
+        keep = [f for f in faces if abs(f.Area()) > small]
+        if len(keep) == len(faces) or not keep:
+            return None
+        sew = BRepBuilderAPI_Sewing(tol / 4)
+        for f in keep:
+            sew.Add(f.wrapped)
+        sew.Perform()
+        ex = TopExp_Explorer(sew.SewedShape(), TopAbs_SHELL)
+        if not ex.More():
+            return None
+        mk = BRepBuilderAPI_MakeSolid(TopoDS.Shell_s(ex.Current()))
+        out = cq.Solid(mk.Solid()).fix()
+        v0, v1 = abs(shape.Volume()), abs(out.Volume())
+        if not out.isValid() or abs(v1 - v0) > 1e-5 * max(v0, 1e-12):
+            return None
+        return out
+    except Exception:
+        return None
+
+
+def drop_narrow_faces(shape, tol, frac=0.25):
+    """The solid without its faces narrower than frac * tol on average (2 area / perimeter), sewn again at that
+    width: slivers between two nearly coincident fitted curves or surfaces (ABC 00000266: six planar slivers
+    0.00001 to 0.005 mm wide between arcs fitted twice, the solid valid in memory and invalid when its STEP file is
+    read back; 00002246: tiny faces with edges of 3e-5 mm, the solid invalid). No face is moved by more than
+    frac * tol. None unless faces were dropped and the result is one valid solid of the same volume (1e-5)."""
+    import cadquery as cq
+    from OCP.BRepBuilderAPI import BRepBuilderAPI_Sewing, BRepBuilderAPI_MakeSolid
+    from OCP.TopoDS import TopoDS
+    from OCP.TopAbs import TopAbs_SHELL
+    from OCP.TopExp import TopExp_Explorer
+    try:
+        if len(shape.Solids()) != 1:
+            return None
+        faces = shape.Faces()
+        w = frac * tol
+        keep = [f for f in faces if 2 * abs(f.Area()) >= w * max(sum(e.Length() for e in f.Edges()), 1e-12)]
+        if len(keep) == len(faces) or not keep:
+            return None
+        sew = BRepBuilderAPI_Sewing(w)
+        for f in keep:
+            sew.Add(f.wrapped)
+        sew.Perform()
+        ex = TopExp_Explorer(sew.SewedShape(), TopAbs_SHELL)
+        if not ex.More():
+            return None
+        out = cq.Solid(BRepBuilderAPI_MakeSolid(TopoDS.Shell_s(ex.Current())).Solid()).fix()
+        v0, v1 = abs(shape.Volume()), abs(out.Volume())
+        if not out.isValid() or len(out.Solids()) != 1 or abs(v1 - v0) > 1e-5 * max(v0, 1e-12):
+            return None
+        return out
+    except Exception:                            # noqa: BLE001
+        return None
+
+
+def fix_small_faces(shape, precision):
+    """The shape with its small faces removed (strip faces narrower than `precision`, spot faces smaller
+    than it: ShapeFix_FixSmallFace), or None when nothing changed or the result is not one valid solid of
+    the same volume (to 1e-5). Two nearly coincident surfaces fitted separately for one true surface (one
+    cylinder fitted in two slabs, 0.02 mm apart: ABC 00004412) leave a sliver face between them: valid
+    in memory, invalid when the STEP file is read back. No surface moves by more than `precision`; the volume may
+    change by the thin layer between the two surfaces (ABC 00001973: 1.8e-6 of the volume, 00008125: 3.6e-6), at
+    most 1e-5 of it."""
+    import cadquery as cq
+    from OCP.ShapeFix import ShapeFix_FixSmallFace, ShapeFix_Shape
+    try:
+        fx = ShapeFix_FixSmallFace()
+        fx.Init(shape.wrapped)
+        fx.SetPrecision(precision)
+        fx.Perform()
+        sf = ShapeFix_Shape(fx.FixShape())
+        sf.Perform()
+        s = cq.Shape.cast(sf.Shape())
+        if len(s.Faces()) == len(shape.Faces()) or len(s.Solids()) != len(shape.Solids()) or not s.isValid() or \
+                abs(s.Volume() - shape.Volume()) > 1e-5 * max(abs(shape.Volume()), 1.0):
+            return None
+        return s.Solids()[0] if len(s.Solids()) == 1 and isinstance(shape, cq.Solid) else s
     except Exception:                            # noqa: BLE001
         return None
 

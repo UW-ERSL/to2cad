@@ -367,6 +367,7 @@ def _split_dropping(lo, hi, specs, tools, fuzzy, chunk=8):
     keep, dropped, cells = [], [], []
     k = 0
     while k < len(tools):
+        _check_time("splitting the cells")
         batch = list(range(k, min(k + chunk, len(tools))))
         c, ok = BH.split_box(lo, hi, _flat([tools[i] for i in keep + batch]), fuzzy, return_ok=True)
         if ok:
@@ -407,6 +408,7 @@ def build_arrangement(mesh, prims, margin, fuzzy, G=None, log=print, tangent_pai
     pad = 4 * margin
     box_lo, box_hi = lo - pad, hi + pad
     cells, ok = BH.split_box(box_lo, box_hi, _flat(tools), fuzzy, return_ok=True)
+    _check_time("splitting the cells")
     if not ok:
         specs, tools, cells, dropped = _split_dropping(box_lo, box_hi, specs, tools, fuzzy)
         if dropped:
@@ -420,6 +422,8 @@ def build_arrangement(mesh, prims, margin, fuzzy, G=None, log=print, tangent_pai
     G = G or [np.eye(4)]
     pts, owner, per_cell = [], [], []
     for i, cell in enumerate(cells):
+        if i % 64 == 0:
+            _check_time("classifying the cells")
         P = _inside_points(cell, rng)
         per_cell.append(P)
         for T in G:                      # G[0] is the identity
@@ -445,6 +449,7 @@ def build_arrangement(mesh, prims, margin, fuzzy, G=None, log=print, tangent_pai
     log(f"  classified cells: {len(inside_cells)} inside ({time.time() - t1:.1f}s)")
     if not inside_cells:
         raise RuntimeError("no cell classified as inside")
+    _check_time("classifying the cells")
     t2 = time.time()
     solid = BH.fuse_cells(inside_cells)
     if not solid.isValid():
@@ -495,6 +500,35 @@ _DUE = [None]          # inside the hybrid: the time after which its pieces star
                        # time left when the hybrid started, as the run's own share is APPROX_AT of its limit)
 
 
+GENERAL_RESERVE = 10.0  # seconds of the run's time limit kept after the general path for the checks (most take 3-12
+                        # s; the runner allows 30 s beyond the limit, run_abc.LIMIT_MARGIN)
+
+
+class OutOfTime(RuntimeError):
+    """The general path's deadline (_deadline) passed."""
+
+
+def _deadline():
+    """time.time() by which the general path stops: the run's limit less GENERAL_RESERVE; None without a limit. The general path had no time checks: on large parts its segmentation,
+    cell arrangement and sphere-pole retries took 15 minutes (ABC 00001377: 79 + 145 s for one arrangement, 261 s for
+    a retry) and the runner stopped the run with nothing new."""
+    from to2cad.scriptrun import _LIMIT
+    if _LIMIT[1] is None:
+        return None
+    # the run's own limit only, also inside the hybrid: its share (_DUE) is checked before a piece starts, as before;
+    # stopping a piece's general path at the share lost ABC 00000738 (built by the hybrid after its share)
+    return _LIMIT[1] - GENERAL_RESERVE
+
+
+def _check_time(what):
+    d = _deadline()
+    if d is not None and time.time() >= d:
+        from to2cad.exact import candidates
+        if candidates.best() is None:            # nothing to return in its place: the general path goes on (ABC
+            return                               # 00002464 built at 273 s; stopped, it ended with no model)
+        raise OutOfTime(f"the time budget is spent ({what})")
+
+
 def _past_due():
     from to2cad.scriptrun import _LIMIT
     if _DUE[0] is not None:
@@ -521,16 +555,61 @@ class _hybrid_due:
 
 
 def approx_result(log=print, why="the time budget for the search is spent"):
-    """The best rejected solid as the result, marked approximate (the pipeline checks it as any other)."""
+    """The best rejected solid as the result, marked approximate (the pipeline checks it as any other); unmarked
+    when it passes the detectors' checks (candidate_result)."""
     from to2cad.exact import candidates
     b = candidates.best()
     if b is None:
         return None
+    r = candidate_result(log, why)
+    if r is not None:
+        return r
     log(f"  approximate result ({why}): {b['source']}, {b['score']:.2f} x the acceptance limits")
     res = Result(shape=b["shape"], mode="exact")
     res.extras = dict(prims=[], analytic_fraction=1.0, summary="approximate: " + b["source"],
                       volume_error=b["volume_error"], brep=None, valid=True, passed=False,
                       approximate=dict({k: v for k, v in b.items() if k not in ("shape", "extras")}, why=why),
+                      **(b.get("extras") or {}))
+    return res
+
+
+def _fine_model_to_mesh(shape, mesh, tol):
+    """The largest distance from the model's surface to the STL beyond each STL triangle's chord error, on a fine
+    tessellation of the model (as the pipeline's check measures it; the detectors' sampled check can miss a local
+    error: ABC 00003216, a composed model at 0.55 x their limits and 1.46 mm off by the pipeline's)."""
+    import trimesh
+    from to2cad.core import shape_to_mesh, closest_faces
+    from to2cad.codegen.exact import chord_bound
+    fine = shape_to_mesh(shape, tolerance=0.05 * tol, angular=0.1)
+    P, _ = trimesh.sample.sample_surface_even(fine, 20000, seed=0)
+    P = np.r_[P, np.asarray(fine.vertices, float)[:20000]]
+    d, fi = closest_faces(mesh, P)
+    return float(np.maximum(d - 2.25 * (2 * chord_bound(mesh)[fi] + 0.5 * tol), 0.0).max())
+
+
+def candidate_result(log=print, why="no later form passed", mesh=None, tol=None):
+    """The best candidate as an ordinary result when it passes the detectors' own checks (score <= 1: mesh->model
+    within 1.5 tol, model->mesh within 4 tol, volume within 3 %), else None. A composed solid within those checks but
+    not within compose.TIGHT is only offered, so that the later forms can find a closer model; when none of them
+    passes, it was dropped and the run ended rejected (ABC 00006996: composed at 0.32 x the limits, then the
+    general path 4000 mm off; 00001173, 00008705, 00006060). The pipeline checks it as any other result."""
+    from to2cad.exact import candidates
+    b = candidates.best()
+    if b is None or b["score"] > 1.0:
+        return None
+    if mesh is not None:                         # before skipping the later forms: the finer check too
+        try:
+            d = _fine_model_to_mesh(b["shape"], mesh, tol)
+        except Exception:                        # noqa: BLE001
+            d = float("inf")
+        if d > 4 * tol:
+            log(f"  best candidate: {b['source']}, {b['score']:.2f} x the limits, but its surface is {d:.4f} mm "
+                f"from the STL somewhere (fine check); the later forms run")
+            return None
+    log(f"  best candidate passes the checks ({why}): {b['source']}, {b['score']:.2f} x the limits")
+    res = Result(shape=b["shape"], mode="exact")
+    res.extras = dict(prims=[], analytic_fraction=1.0, summary=b["source"], volume_error=b["volume_error"],
+                      brep=None, valid=True, passed=True, distances=(b["dmax"], b["dback"]),
                       **(b.get("extras") or {}))
     return res
 
@@ -559,8 +638,96 @@ def _prefer_rods(mesh, opts, res, tol, log=print):
 
 
 def reconstruct(mesh, opts, spec=None, log=print):
+    from to2cad.exact import candidates
     with stage("general"):                       # its own time: the general path (the forms tried first, and
-        return _reconstruct(mesh, opts, spec, log)   # a hybrid, time themselves)
+        try:                                     # a hybrid, time themselves)
+            res = _reconstruct(mesh, opts, spec, log)
+        except Exception as e:
+            if candidates.is_paused():
+                raise
+            if isinstance(e, OutOfTime):         # the general path stopped at its deadline
+                log(f"  general path: stopped, {e}")
+                res = approx_result(log)
+                if res is None:
+                    raise
+                return res
+            res = candidate_result(log, f"the search failed: {str(e)[:60]}") or _extended_prism(mesh, opts, log)
+            if res is None:
+                raise
+            return res
+    if candidates.is_paused() or (res is not None and res.extras.get("passed", False)):
+        return res
+    return candidate_result(log) or _extended_prism(mesh, opts, log) or res
+
+
+def _room(route, log):
+    """Time for one step of the extended attempt: at least 60 s left, and the time the same route took in the
+    main search plus 30 s for the checks (ABC 00001377: the extended compose started at 151 s, took 106 s as its
+    first pass had 99 s, and the run reached its checks at 276 s of 300)."""
+    from to2cad.scriptrun import time_left
+    from to2cad.timing import _T
+    left = time_left()
+    if left is None:
+        return True
+    need = max(60.0, _T.get(route, 0.0) + 30.0)
+    if left < need:
+        log(f"  {route} (extended): not started ({left:.0f} s left, {need:.0f} s needed)")
+        return False
+    return True
+
+
+def _extended_prism(mesh, opts, log):
+    """Once every form has failed and no candidate passes: 2.5D again with its extensions (prism25.EXTENDED), which
+    the ordinary attempts leave off so that no model built by them changes. None unless it passes."""
+    from to2cad.exact import prism25, candidates
+    from to2cad.scriptrun import time_left
+    if not opts.get("prism25", True) or candidates.is_paused():
+        return None
+    # at least a minute left: on a loaded machine an attempt that ends late can take a model past the runner's
+    # timeout (ABC 00002464: the extended attempt took 22 s from 173 s, building nothing)
+    if time_left() is not None and time_left() < 60 or not _room("prism", log):
+        return None
+    log("  2.5D: once more with the extensions (partial revolved groups, drafted sides, cut outlines into the air)")
+    prism25.EXTENDED[0] = True
+    try:
+        with stage("prism (extended)"):
+            res = prism25.reconstruct(mesh, opts["tol"], log=log)
+    except Exception as e:
+        log(f"  2.5D (extended): failed ({type(e).__name__}: {str(e)[:60]})")
+        res = None
+    finally:
+        prism25.EXTENDED[0] = False
+    if res is not None and res.extras.get("passed", False):
+        return res
+    # composed features with the extensions (revolved sectors and the legs that carry their profile on: a rail swept
+    # round a corner, ABC 00000157), when another minute is left
+    if time_left() is not None and time_left() < 60 or not _room("compose", log):
+        return None
+    log("  compose: once more with the extensions (revolved sectors and their legs)")
+    from to2cad.exact import compose
+    prism25.EXTENDED[0] = True
+    try:
+        with stage("compose (extended)"):
+            res = compose.reconstruct(mesh, opts["tol"], log=log)
+    except Exception as e:
+        log(f"  compose (extended): failed ({type(e).__name__}: {str(e)[:60]})")
+        res = None
+    finally:
+        prism25.EXTENDED[0] = False
+    if res is not None and res.extras.get("passed", False):
+        return res
+    # the intersection of the three views (a bracket whose rounds are larger than its plate's thickness: ABC
+    # 00004480); a few seconds
+    from to2cad.exact import threeview
+    if not _room("three views", log):
+        return None
+    try:
+        with stage("three views"):
+            res = threeview.reconstruct(mesh, opts["tol"], log=log)
+    except Exception as e:
+        log(f"  three views: failed ({type(e).__name__}: {str(e)[:60]})")
+        res = None
+    return res if res is not None and res.extras.get("passed", False) else None
 
 
 def _reconstruct(mesh, opts, spec=None, log=print):
@@ -589,8 +756,12 @@ def _reconstruct(mesh, opts, spec=None, log=print):
             res = revolve.reconstruct(mesh, tol, log=log)    # a body of revolution: one revolved profile
         if res is not None:
             return res
-        with stage("revolve+cuts"):
-            res = revolve.reconstruct_with_cuts(mesh, tol, log=log)   # with straight cuts across it
+        try:
+            with stage("revolve+cuts"):
+                res = revolve.reconstruct_with_cuts(mesh, tol, log=log)   # with straight cuts across it
+        except Exception as e:                   # a construction failure: the next forms are tried (ABC 00004859: a
+            log(f"  revolve+cuts: failed ({type(e).__name__}: {str(e)[:60]})")   # cut outline with an edge of zero
+            res = None                           # length ended the whole search before compose)
         if res is not None:
             return res
         if opts.get("freeform", True):         # two flat caps and a freeform side: fitted (an approximation)
@@ -620,8 +791,28 @@ def _reconstruct(mesh, opts, spec=None, log=print):
                 res = None
         if res is not None:
             return _prefer_rods(mesh, opts, res, tol, log)
+    if opts.get("prism25", True):               # a polyhedral part: the STL's own planar faces (exact/polyhedron.py)
+        from to2cad.exact import polyhedron
+        try:
+            with stage("polyhedron"):
+                res = polyhedron.reconstruct(mesh, tol, log=log)
+        except Exception as e:                   # noqa: BLE001: the next forms are tried
+            log(f"  polyhedron: failed ({type(e).__name__}: {str(e)[:80]})")
+            res = None
+        if res is not None:
+            return res
+    from to2cad.scriptrun import _LIMIT
+    from to2cad.exact import candidates
+    if _LIMIT[1] is not None and not candidates.is_paused():
+        # with a time limit, a model that passes is returned before the hybrid and the general path, which have no
+        # time checks of their own: run from outside with a limit, they ran past it and the passing model was lost
+        # (ABC 00004418, 0.83 x the limits, and 00006236, 0.90 x, both stopped in the hybrid). Without a limit they
+        # still run, and may find a closer model.
+        res = candidate_result(log, "a model that passes is in hand; the hybrid and the general path are not run "
+                                    "under a time limit", mesh=mesh, tol=tol)
+        if res is not None:
+            return res
     if opts.get("before_general") is not None:   # the hybrids: after the one-feature forms, before the general path
-        from to2cad.exact import candidates
         with stage("hybrid"), candidates.paused(), _hybrid_due():
             res = opts["before_general"]()
         if res is not None:
@@ -642,6 +833,17 @@ def _reconstruct(mesh, opts, spec=None, log=print):
         n = sum(p.kind == "facets" for p in prims)
         log(f"  warning: {n} region(s) could not be fitted with the allowed surfaces; "
             f"they are left as planar facets")
+    _check_time("after the segmentation")
+    from to2cad.mesh import segment as SEG
+    SEG.TIME_CHECK[0] = _check_time
+    try:
+        return _general_fits(mesh, opts, spec, log, tol, prims, s, analytic)
+    finally:
+        SEG.TIME_CHECK[0] = None
+
+
+def _general_fits(mesh, opts, spec, log, tol, prims, s, analytic):
+    """The general path from the segmentation's surfaces to the solid (under segment.TIME_CHECK)."""
     from to2cad.mesh.symmetry import principal_frame
     axes = spec.axes if spec is not None else principal_frame(mesh)[1]
     prims = simplify_degenerate(prims, tol, log=log)
@@ -701,10 +903,26 @@ def _reconstruct(mesh, opts, spec=None, log=print):
     margin = opts.get("margin") or max(5 * tol, 0.004 * float(np.linalg.norm(mesh.extents)))
     fuzzies = [opts["fuzzy"]] if opts.get("fuzzy") else [0.0]
     solid, best, info = None, None, None
+    _check_time("after the segmentation")
+    from to2cad.exact import candidates as _cands     # the splitter keeps to the deadline only when a candidate can
+    BH.DEADLINE[0] = _deadline() if _cands.best() is not None else None   # take its place (ABC 00002464: past the
+                                                                          # deadline, every split refused)
+    try:
+        return _general_rest(mesh, opts, log, tol, prims, pairs, G, blends, margin, fuzzies, analytic, s)
+    finally:
+        BH.DEADLINE[0] = None
+
+
+def _general_rest(mesh, opts, log, tol, prims, pairs, G, blends, margin, fuzzies, analytic, s):
+    """The general path from the cell arrangement on (under BH.DEADLINE)."""
+    solid, best, info = None, None, None
+    t_arr = time.time()
     for fz in fuzzies:
         try:
             cand, cinfo = build_arrangement(mesh, prims, margin, fz, G=G, log=log, tangent_pairs=pairs,
                                              separators=opts.get("separators", False))
+        except OutOfTime:
+            raise
         except Exception as e:
             log(f"  arrangement with fuzzy {fz:.2e} failed: {e}")
             continue
@@ -718,6 +936,7 @@ def _reconstruct(mesh, opts, spec=None, log=print):
             f"(mesh bodies {mesh.body_count}), volume error {100 * vol_err:.2f} %")
     if solid is None:
         raise RuntimeError("exact reconstruction failed")
+    t_arr = time.time() - t_arr                  # what one arrangement takes on this part
     if any(p.kind == "sphere" for p in prims):
         # spheres whose pole or seam meets another surface can write to STEP as a solid that reads back
         # wrong (four fused spheres read back with 0.5 % of their volume, mass_013): the poles' axis is
@@ -726,6 +945,10 @@ def _reconstruct(mesh, opts, spec=None, log=print):
         why = step_readback(solid)
         for ax in ((1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.2673, 0.5345, 0.8018)):
             if not why:
+                break
+            d_ = _deadline()
+            if d_ is not None and d_ - time.time() < 1.5 * t_arr:
+                log(f"  spheres: {why}; no time for another arrangement ({t_arr:.0f} s each)")
                 break
             log(f"  spheres: {why}; poles along {ax}")
             BH.SPHERE_AXIS = ax
@@ -739,11 +962,14 @@ def _reconstruct(mesh, opts, spec=None, log=print):
                         info["sphere_axis"] = ax
                     best = abs(cand.Volume() / mesh.volume - 1) if cand.Solids() else 1.0
                 why = w2
+            except OutOfTime:
+                raise
             except Exception as e:
                 why = f"failed ({type(e).__name__})"
             finally:
                 BH.SPHERE_AXIS = (0.0, 0.0, 1.0)
     if blends:
+        _check_time("before the fillets")
         from to2cad.exact.fillets import apply_fillets
         t1 = time.time()
         try:
@@ -757,6 +983,9 @@ def _reconstruct(mesh, opts, spec=None, log=print):
         best = abs(solid.Volume() / mesh.volume - 1) if solid.Solids() else 1.0
         log(f"  after fillets: valid={solid.isValid()}, volume error {100 * best:.2f} % ({time.time() - t1:.1f}s)")
     res = Result(shape=solid, mode="exact")
+    valid = solid.isValid()
+    # an invalid solid does not pass, whatever its volume (ABC 00006060: 2 solids, valid=False, volume within 0.11 %:
+    # counted as passed, it kept a composed model within 0.45 x the limits from being used)
     res.extras = dict(prims=prims, analytic_fraction=analytic, summary=s, volume_error=best, brep=info,
-                      valid=solid.isValid(), passed=bool(best is not None and best < 0.01))
+                      valid=valid, passed=bool(valid and best is not None and best < 0.01))
     return res

@@ -43,6 +43,9 @@ def _curve_u(ys, zs, u):
     return Q[:, 0], Q[:, 1]
 
 
+REFIT_SECONDS = 20.0
+
+
 def _refit_from_spans(xs, zs, idx, P, y0, y1):
     """Heights of the sections idx refitted together to the vertices P (x, y, z) of the surface on the spans
     next to them, the other sections' heights fixed: for sections whose own vertices do not fix their splines
@@ -87,7 +90,20 @@ def _refit_from_spans(xs, zs, idx, P, y0, y1):
     v0 = np.concatenate([np.asarray(zs[i], float) for i in idx])
     if sum(len(Q) for _, Q, _ in spans) < len(v0):  # too few vertices to fix the splines
         return [list(z) for z in zs], None, []
-    sol = least_squares(res, v0, xtol=1e-10, ftol=1e-10)
+    # at most REFIT_SECONDS: the Jacobian is numeric, each column a spline rebuilt per section, and a large refit ran
+    # past the run's limit (ABC 00008717: 144 heights, 191 vertices, still fitting after 300 s); then the sections
+    # stay as fitted to their own vertices
+    import time as _t
+    t_end = _t.time() + REFIT_SECONDS
+
+    def res_timed(v):
+        if _t.time() > t_end:
+            raise TimeoutError("refit")
+        return res(v)
+    try:
+        sol = least_squares(res_timed, v0, xtol=1e-10, ftol=1e-10)
+    except TimeoutError:
+        return [list(z) for z in zs], None, []
     out = [list(z) for z in zs]
     for m, i in enumerate(idx):
         out[i] = [float(z) for z in sol.x[m * n:(m + 1) * n]]

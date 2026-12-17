@@ -112,10 +112,11 @@ def _ordered_edges(wire, n_arc=64):
     return out
 
 
-def cross_cuts(mesh, solid, planes, tol, log=print):
+def cross_cuts(mesh, solid, planes, tol, log=print, k=None):
     """Cuts along second axes for the slanted planes; returns (solid, cuts) or None when a plane
     has no cut region or lies at a compound angle. A cut is dict(j, lo, hi, loops) with loops in
-    the (w, h) coordinates of plane_frame(j)."""
+    the (w, h) coordinates of plane_frame(j); with the prism axis k given, a cut whose material is a
+    pocket (walls along k, the slanted plane its floor) also holds clip: see _pocket_clip."""
     import cadquery as cq
     from to2cad.core import shape_to_mesh
     from to2cad.exact.prism25 import build_loop, Loop
@@ -146,6 +147,28 @@ def cross_cuts(mesh, solid, planes, tol, log=print):
         import shapely
         seg = shapely.MultiPoint(np.c_[(V - org) @ w, (V - org) @ h])
         region = [r for r in region if r.distance(seg) < 2 * tol and 2 * r.area > 4 * tol * r.length]
+        tip = bool(region) and not shapely.union_all(region).buffer(2 * tol).contains(seg)
+        if tip:
+            # a vertex of the slanted face lies outside the region the face bounds: the cleaning (2 tol in and out)
+            # took off a thin tip (ABC 00008911: a face rising 1 in 10 lost the 4 mm of its tip narrower than 4 tol).
+            # Then each region is the uncleaned difference that holds it; nothing changes where the face's
+            # vertices all lie on the region
+            D = P.difference(S)
+            raw = [g for g in getattr(D, "geoms", [D]) if g.geom_type == "Polygon" and not g.is_empty]
+            region = [max((c for c in raw if c.intersects(r)), key=lambda c: c.intersection(r).area, default=r)
+                      .simplify(tol / 20) for r in region]
+            log("  2.5D: the cut region missed a vertex of its slanted face; the region before cleaning is used")
+        from to2cad.exact.prism25 import extended
+        if region and (extended() or tip):       # (with a tip: its edge on the prism's cap left a sheet, 00008911)
+            # past the prism's walls the cut runs on into the air (a band of 10 tol): its corners need not land on
+            # the walls (ABC 00000162: a corner at -10.1484 against the wall at -10.149 left a sliver)
+            box = shapely.box(*P.bounds).buffer(1.0 + 20 * tol, join_style="mitre")
+            air = box.difference(P)
+            out_air = [g for g in getattr(air, "geoms", [air]) if g.intersects(box.exterior)]
+            U = shapely.union_all(region)
+            band = shapely.union_all(out_air).intersection(U.buffer(10 * tol, join_style="mitre"))
+            U = shapely.union_all([U, band]).buffer(tol / 4, join_style="mitre").buffer(-tol / 4, join_style="mitre")
+            region = [g for g in getattr(U, "geoms", [U]) if g.geom_type == "Polygon" and not g.is_empty]
         if not region:                           # a tilted facet of a cap or wall, not a cut:
             log(f"  2.5D: no cut region for the slanted face with normal {np.round(pl['n'], 3)}; "
                 "left to the distance check")
@@ -183,10 +206,23 @@ def cross_cuts(mesh, solid, planes, tol, log=print):
         z0 = a - (reach if open_lo else 0.0)
         z1 = b + (reach if open_hi else 0.0)
         cut = dict(j=j, lo=z0, hi=z1, a=a, b=b, open_lo=bool(open_lo), open_hi=bool(open_hi), loops=loops)
-        solid = solid.cut(cut_solid(cut)).clean()
+        pocket = None if k is None or k == j else _pocket_cut(mesh, solid, pl, V, cut, k, tol)
+        out = solid.cut(cut_solid(cut)).clean()
+        if pocket is not None:                   # the one whose faces the mesh lies on, where the two cuts differ
+            try:
+                out2 = solid.cut(cut_solid(pocket)).clean()
+            except Exception:
+                out2 = None
+            if out2 is not None and out2.isValid() and _closer(mesh, solid, cut, pocket, out, out2, tol):
+                cut, out = pocket, out2
+            else:
+                pocket = None
+        solid = out
         cuts.append(cut)
         log(f"  2.5D: cut along {'xyz'[j]} over [{a:.4f}, {b:.4f}]"
-            f"{' (through)' if open_lo and open_hi else ''}, {sum(len(L.edges) for L in loops)} edges")
+            + (f", a pocket along {'xyz'[k]} with a slanted floor ({sum(len(L.edges) for L in cut['clip']['loops'])} "
+               "outline edges)" if pocket is not None else
+               f"{' (through)' if open_lo and open_hi else ''}, {sum(len(L.edges) for L in loops)} edges"))
     return solid, cuts
 
 
@@ -206,14 +242,119 @@ def _wire(L, j, z):
     return cq.Wire.assembleEdges(es)
 
 
-def cut_solid(cut):
+def _extrude(loops, j, lo, hi):
     import cadquery as cq
-    j = cut["j"]
     body = None
-    for L in cut["loops"]:
-        f = cq.Face.makeFromWires(_wire(L, j, cut["lo"]), [])
+    for L in loops:
+        f = cq.Face.makeFromWires(_wire(L, j, lo), [])
         D = [0.0, 0.0, 0.0]
-        D[j] = cut["hi"] - cut["lo"]
+        D[j] = hi - lo
         piece = cq.Solid.extrudeLinear(f, cq.Vector(*D))
         body = piece if body is None else body.fuse(piece)
     return body
+
+
+def cut_solid(cut):
+    body = _extrude(cut["loops"], cut["j"], cut["lo"], cut["hi"])
+    c = cut.get("clip")
+    if c is not None:
+        body = body.intersect(_extrude(c["loops"], c["k"], c["lo"], c["hi"]))
+    return body
+
+
+def _closer(mesh, solid, cut, pocket, out, out2, tol):
+    """Whether the pocket cut fits the mesh better than the cut along j: the mesh vertices within reach of
+    the material either cut removes, measured to the faces of each result. Other features are not built yet,
+    so only the region of the two cuts is compared; the pocket must halve the mean and lower the largest."""
+    from to2cad.codegen.exact import _exact_distances
+    gone = [solid.intersect(cut_solid(c_)) for c_ in (cut, pocket)]
+    lo = np.min([[g.BoundingBox().xmin, g.BoundingBox().ymin, g.BoundingBox().zmin] for g in gone if g.Volume() > 0], axis=0)
+    hi = np.max([[g.BoundingBox().xmax, g.BoundingBox().ymax, g.BoundingBox().zmax] for g in gone if g.Volume() > 0], axis=0)
+    V = np.asarray(mesh.vertices, float)
+    P = V[np.all((V >= lo - 2 * tol) & (V <= hi + 2 * tol), axis=1)]
+    if len(P) < 10:
+        return False
+    d1 = _exact_distances(P, out)
+    d2 = _exact_distances(P, out2)
+    return bool(d2.mean() < 0.5 * d1.mean() and d2.max() < d1.max())
+
+
+def _pocket_cut(mesh, solid, pl, V, cut, k, tol):
+    """A cut whose material is a pocket: walls along k and the slanted plane as its floor (ABC 00003743: a
+    pocket from the top face down to a slanted floor, bounded by arcs, with a slot from the bottom up through
+    the floor). Its section across j changes along j, so a prism along j fits it nowhere. The cut is then
+    the half-space beyond the plane (a wedge along j) intersected with the pocket's outline extruded along k,
+    from the floor to the top of the j-cut. The outline is the difference between the prism and the part
+    in a section across k just beyond the plane's extent along k, where only the walls cut it; holes in it
+    are filled (the prism is empty there already). Returns the cut dict, or None."""
+    import shapely
+    from to2cad.exact.prism25 import build_loop, Loop
+    from to2cad.exact.revfeat import _clean
+    from to2cad.exact.revolve import _plane_section
+    from to2cad.mesh.snap2d import snap_loops
+    n = np.asarray(pl["n"], float)
+    n = n / np.linalg.norm(n)
+    if abs(n[k]) < 0.5:
+        return None
+    sg = 1.0 if n[k] > 0 else -1.0               # the facet normals point out of the part, into the pocket
+    p0, p1 = float(V[:, k].min()), float(V[:, k].max())
+    hz = p1 + 4 * tol if sg > 0 else p0 - 4 * tol
+    E = np.eye(3)[k]
+    wk, hk = plane_frame(k)
+    org = np.zeros(3)
+    org[k] = hz
+    S = _plane_section(mesh, org, E, wk, hk)
+    P = brep_section(solid, org, E, wk, hk, tol)
+    region = _clean(P.difference(S).buffer(-2 * tol, join_style="mitre").buffer(2 * tol, join_style="mitre"), tol)
+    seg = shapely.MultiPoint(np.c_[V @ wk, V @ hk])
+    region = [r for r in region if r.distance(seg) < 2 * tol and 2 * r.area > 4 * tol * r.length]
+    if not region:
+        return None
+    # the empty parts of the prism's section that the pocket meets (a hole up through the floor, the air past
+    # an open end) join it: there the outline need not follow the prism's walls (a fitted copy of them leaves
+    # skins a tol thick)
+    reach = 0.05 * float(np.linalg.norm(mesh.extents)) + 1.0
+    U = shapely.union_all(region)
+    box = shapely.box(*P.bounds).buffer(reach, join_style="mitre")
+    air = box.difference(P)
+    outside = [g for g in getattr(air, "geoms", [air]) if g.intersects(box.exterior)]
+    holes = [g for g in getattr(air, "geoms", [air]) if not g.intersects(box.exterior) and g.distance(U) < 2 * tol]
+    band = shapely.union_all(outside).intersection(U.buffer(10 * tol, join_style="mitre"))
+    U = shapely.union_all([U, band] + holes)
+    U = U.buffer(tol, join_style="mitre").buffer(-tol, join_style="mitre")
+    region = [shapely.Polygon(g.exterior) for g in getattr(U, "geoms", [U]) if g.geom_type == "Polygon"]
+    loops, pts = [], []
+    for r in region:
+        Q = np.asarray(r.exterior.coords)[:-1]
+        L = build_loop(Q, tol)
+        if L is None:
+            return None
+        loops.append(L)
+        pts.append(Q)
+    loops = snap_loops(loops, pts, tol, log=lambda *a_: None)
+    # the pocket's far end along k: the j-cut's extent there (its outline's coordinate along k)
+    w, h = plane_frame(cut["j"])
+    ck = 0 if np.argmax(np.abs(w)) == k else 1
+    ends = [float(q[ck]) for L in cut["loops"] for e in L.edges for q in e[1:3] if e[0] == "line"]
+    if not ends:
+        return None
+    lo_all, hi_all = mesh.bounds
+    reach = 0.05 * float(np.linalg.norm(mesh.extents)) + 1.0
+    if sg > 0:
+        top = max(ends)
+        klo, khi = p0 - reach, (top + reach if top >= hi_all[k] - tol else top)
+    else:
+        bot = min(ends)
+        klo, khi = (bot - reach if bot <= lo_all[k] + tol else bot), p1 + reach
+    # the wedge beyond the plane, in the (w, h) frame across j, through the whole part along j
+    c = V.mean(axis=0)
+    n2 = np.array([n @ w, n @ h])
+    n2 /= np.linalg.norm(n2)
+    t2 = np.array([-n2[1], n2[0]])
+    q0 = np.array([c @ w, c @ h])
+    R = 2.0 * float(np.linalg.norm(mesh.extents)) + reach
+    Qw = [q0 - R * t2, q0 + R * t2, q0 + R * t2 + R * n2, q0 - R * t2 + R * n2]
+    wedge = Loop([("line", Qw[i_], Qw[(i_ + 1) % 4]) for i_ in range(4)], 2 * R * R)
+    j = cut["j"]
+    return dict(j=j, lo=float(lo_all[j] - reach), hi=float(hi_all[j] + reach), a=cut["a"], b=cut["b"],
+                open_lo=True, open_hi=True, loops=[wedge], clip=dict(k=k, lo=float(klo), hi=float(khi), loops=loops))

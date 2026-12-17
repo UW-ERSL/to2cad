@@ -273,7 +273,79 @@ def _hole_section(c, k, z, tol):
     return np.array([p0 - hw * n, p1 - hw * n, p1 + hw * n, p0 + hw * n])
 
 
-def _release_blend_groups(mesh, k, groups, member):
+def _release_blend_groups(mesh, k, groups, member, tol=None):
+    """_release_whole; under EXTENDED a group it gives back is split into its connected pieces and those that do
+    not run on into other faces stay a group (ABC 00009732: a shaft's 45 deg step cone and end chamfer were given
+    back with the disk's top chamfer, cut by a pocket, which runs on into the pocket's blends; the shaft came out
+    r 3 where it steps to r 4.763)."""
+    keep, mem = _release_whole(mesh, k, groups, member, tol=tol)
+    if not extended():
+        return keep, mem
+    import trimesh
+    adj = mesh.face_adjacency
+    for g in groups:
+        if any(g is h for h in keep):
+            continue
+        f = np.asarray(g["faces"])
+        ing = np.zeros(len(mesh.faces), bool)
+        ing[f] = True
+        pieces = trimesh.graph.connected_components(adj[ing[adj[:, 0]] & ing[adj[:, 1]]], nodes=f, min_len=1)
+        if len(pieces) < 2:
+            continue
+        m2 = mem.copy()
+        m2[f] = True
+        sub = [dict(g, faces=np.asarray(q)) for q in pieces]
+        kept, m2 = _release_whole(mesh, k, sub, m2, tol=tol)
+        if not kept:
+            continue
+        faces = np.concatenate([np.asarray(q["faces"]) for q in kept])
+        mem = m2
+        keep.append(_regroup(mesh, g, faces, k, tol=tol))
+    return keep, mem
+
+
+def _regroup(mesh, g, faces, k, tol=None):
+    """A revolved group (find_groups' dict) on a subset of its faces."""
+    from to2cad.exact import revfeat
+    e = np.eye(3)[k]
+    V = mesh.vertices[np.unique(mesh.faces[faces])]
+    q = V - g["a3"]
+    r = np.linalg.norm(q - np.outer(q @ e, e), axis=1)
+    t = tol if tol is not None else g.get("tol")
+    out = dict(g, faces=np.asarray(faces), rmin=float(r.min()), rmax=float(r.max()),
+               ext=(float(V[:, k].min()), float(V[:, k].max())))
+    if t is not None:
+        out["spans"] = revfeat._spans(mesh.triangles[faces][..., k], t)
+    return out
+
+
+def _on_group_surface(mesh, g, faces, k, eps):
+    """For each of the faces, whether every vertex lies within eps of the group's surface of revolution: its
+    (rho, height) within eps of an edge of a group facet projected to (rho, height)."""
+    e = np.eye(3)[k]
+
+    def rh(P):
+        q = P - g["a3"]
+        h = q @ e
+        return np.stack([np.linalg.norm(q - h[..., None] * e, axis=-1), h], axis=-1)
+    T = rh(mesh.triangles[np.asarray(g["faces"])])             # (n, 3, 2)
+    A = T.reshape(-1, 2)
+    B = T[:, [1, 2, 0]].reshape(-1, 2)
+    D = B - A
+    L2 = np.maximum((D ** 2).sum(1), 1e-30)
+    out = np.zeros(len(faces), bool)
+    for m_, f in enumerate(faces):
+        ok = True
+        for p in rh(mesh.triangles[f]):
+            t = np.clip(((p - A) * D).sum(1) / L2, 0.0, 1.0)
+            if np.min(np.linalg.norm(A + t[:, None] * D - p, axis=1)) > eps:
+                ok = False
+                break
+        out[m_] = ok
+    return out
+
+
+def _release_whole(mesh, k, groups, member, tol=None):
     """A surface of revolution that continues smoothly into other off-axis faces (the cone of a
     chamfer around an outline arc, running on into the plane strips along its straight sides) is
     part of an edge blend, not a revolved feature: such groups are given back."""
@@ -284,13 +356,45 @@ def _release_blend_groups(mesh, k, groups, member):
     smooth = adj[mesh.face_adjacency_angles < np.radians(30)]
     keep, mem = [], member.copy()
     other = off & ~member
+    # a wall: a face along k (its normal across k)
+    wall = np.abs(mesh.face_normals[:, k]) < np.sin(np.radians(1.0))
+    edges = mesh.face_adjacency_edges
+    V = np.asarray(mesh.vertices, float)
     for g in groups:
         ing = np.zeros(len(mesh.faces), bool)
         ing[np.asarray(g["faces"])] = True
         touch = (ing[smooth[:, 0]] & other[smooth[:, 1]]) | (ing[smooth[:, 1]] & other[smooth[:, 0]])
-        if touch.any():
+        if touch.any() and extended() and tol is not None:
+            # facets on the group's own surface that failed its ring test (where a pocket cuts the surface:
+            # ABC 00009732, 78 facets of a chamfer cone within 0.001 mm of it) are not other faces
+            nb = np.unique(np.r_[smooth[touch & ing[smooth[:, 0]], 1], smooth[touch & ing[smooth[:, 1]], 0]])
+            on = _on_group_surface(mesh, g, nb, k, tol / 4)
+            if on.any():
+                oth = other.copy()
+                oth[nb[on]] = False
+                touch = (ing[smooth[:, 0]] & oth[smooth[:, 1]]) | (ing[smooth[:, 1]] & oth[smooth[:, 0]])
+        if touch.any() and not extended():
             mem &= ~ing
             continue
+        if touch.any():
+            # a chamfer meets the wall it cuts along an edge across k; a drafted side between two caps (ABC
+            # 00000162: a cone joined smoothly to two slanted planes, from the bottom face to the plate) meets the
+            # walls only along edges that climb: it stays a revolved feature (the planes are cuts across the part)
+            patch = ing.copy()
+            for _ in range(50):                  # the smooth patch around the group, among off-axis faces
+                grow = (patch[smooth[:, 0]] & off[smooth[:, 1]] & ~patch[smooth[:, 1]])
+                grow2 = (patch[smooth[:, 1]] & off[smooth[:, 0]] & ~patch[smooth[:, 0]])
+                if not (grow.any() or grow2.any()):
+                    break
+                patch[smooth[grow, 1]] = True
+                patch[smooth[grow2, 0]] = True
+            at_wall = (patch[adj[:, 0]] & wall[adj[:, 1]]) | (patch[adj[:, 1]] & wall[adj[:, 0]])
+            d = V[edges[at_wall, 1]] - V[edges[at_wall, 0]]
+            ln = np.linalg.norm(d, axis=1)
+            across = (np.abs(d[:, k]) < 0.1 * np.maximum(ln, 1e-30)) & (ln > 1e-9)
+            if across.any() or not at_wall.any():
+                mem &= ~ing
+                continue
         keep.append(g)
     return keep, mem
 
@@ -309,7 +413,8 @@ def _robust_blends(mesh, sharp, bl, tol, log, sizes=None):
     for b in blist:
         b["robust"] = True
     try:
-        return blends_.apply_blends(sharp, blist).clean(), blist
+        from to2cad.exact.brep_helpers import safe_clean   # OCC's unification ran past 3 GB here (ABC 00006517)
+        return safe_clean(blends_.apply_blends(sharp, blist), log=log), blist
     except Exception as e:
         log(f"  blends: OCC could not make the re-measured blends ({type(e).__name__}: {str(e)[:60]})")
         return None, None
@@ -334,7 +439,9 @@ def _uniform_blends(mesh, sharp, bl, tol, log, sizes):
     rounded = [nice_any(s, tol / 4) for s in fil]
     mode = max(set(rounded), key=rounded.count)
     radii = []
-    for R in (nice_any(max(s for s in fil if abs(s - med) <= 0.2 * med), tol / 4), mode, nice_any(med, tol / 4)):
+    near = [s for s in fil if abs(s - med) <= 0.2 * med]   # none when the sizes split in two (00006433: 2.6 and 5.3;
+    first = [nice_any(max(near), tol / 4)] if near else []  # the error ended the 2.5D construction)
+    for R in first + [mode, nice_any(med, tol / 4)]:
         if all(abs(R - r) > 1e-9 for r in radii):
             radii.append(R)
     found = blends_.find_blends(mesh, sharp, bl, tol, log=lambda *a: None, assume=radii[0])
@@ -347,7 +454,8 @@ def _uniform_blends(mesh, sharp, bl, tol, log, sizes):
         # found on the filleted solid (00008252: "no suitable edges"; the 18 edges at once build)
         blist = [dict(kind="fillet", size=R, points=pts, assumed=True, robust=True)]   # robust: not measured again
         try:
-            solid = blends_.apply_blends(sharp, blist).clean()
+            from to2cad.exact.brep_helpers import safe_clean
+            solid = safe_clean(blends_.apply_blends(sharp, blist), log=log)
         except Exception as e:                   # noqa: BLE001
             log(f"  blends: one radius {R:g} mm on {len(pts)} edge(s): OCC could not make it ({type(e).__name__})")
             continue
@@ -411,7 +519,8 @@ def _partial_blends(mesh, sharp, bl, tol, log):
     log(f"  blends: {len(kept)} of {len(kept) + dropped} blend group(s) made, patch by patch: "
         + ", ".join(f"{b['kind']} {b['size']:g} mm on {len(b['points'])} edge(s)" for b in kept))
     try:
-        return solid.clean(), kept
+        from to2cad.exact.brep_helpers import safe_clean
+        return safe_clean(solid, log=log), kept
     except Exception:                            # noqa: BLE001
         return None, None
 
@@ -429,6 +538,25 @@ def _blend_wall_end(mesh, comp, k):
     if abs(zw - zc) < 0.1 * float(np.ptp(z)):
         return None
     return "hi" if zw > zc else "lo"
+
+
+def _clip_section(loops, mesh, faces, k, tol):
+    """Section loops as material (even-odd), within the footprint of the faces along k (their triangles
+    projected, widened by 2 tol): loops (points, polyline) whose points are the section's within the footprint."""
+    import shapely
+    from to2cad.exact import crosscut
+    if not loops:
+        return []
+    i, j = [m for m in range(3) if m != k]
+    T = mesh.vertices[mesh.faces[np.asarray(faces)]][:, :, [i, j]]
+    foot = shapely.union_all([shapely.Polygon(t) for t in T if abs(_area(t)) > 1e-12]).buffer(2 * tol)
+    geo = crosscut.evenodd([poly for _, poly in loops]).intersection(foot)
+    src = np.vstack([pts for pts, _ in loops])
+    src = src[shapely.contains_xy(foot, src[:, 0], src[:, 1])]
+    out = []
+    for R in crosscut.loops_of(geo):
+        out.append((src if len(src) >= 3 else R, R))
+    return out
 
 
 def _free_height(a, b, feats, tol):
@@ -1070,6 +1198,38 @@ def rotational_period(P, tol, n_max=360):
     return None
 
 
+def _period_order(P, k, N, c, T, pooled):
+    """The position of each pooled point along one period of the loop: the arc-length parameter of its nearest
+    point on the period of the loop with the most points, taken in the loop's own order. The polar angle about the
+    centre orders the points only on a star-shaped outline; across a groove cut into a flat (ABC 00005803: half-round
+    flutes in a hexagon's flats) a ray from the centre crosses the outline more than once, and the angle-sorted
+    points zigzag between the two branches, which the fitter reads as many short lines."""
+    j0 = int(np.argmax([np.sum(k == j) for j in range(N)]))
+    n = len(P)
+    idx = np.flatnonzero(k == j0)
+    # the period's points in loop order: the run of the loop's indices in sector j0, starting after a gap
+    gaps = np.flatnonzero(np.diff(np.r_[idx, idx[0] + n]) > 1)
+    start = (gaps[0] + 1) % len(idx) if len(gaps) else 0
+    R = _rot(P[np.roll(idx, -start)], c, -j0 * T)
+    if len(R) < 2:
+        return np.mod(np.arctan2(pooled[:, 1] - c[1], pooled[:, 0] - c[0]), 2 * np.pi)
+    seg = np.diff(R, axis=0)
+    L = np.r_[0.0, np.cumsum(np.linalg.norm(seg, axis=1))]
+    best = np.full(len(pooled), np.inf)
+    par = np.zeros(len(pooled))
+    for i in range(len(seg)):
+        d = seg[i]
+        t = np.clip((pooled - R[i]) @ d / max(d @ d, 1e-30), 0.0, 1.0)
+        dist = np.linalg.norm(pooled - (R[i] + t[:, None] * d), axis=1)
+        b = dist < best
+        best[b] = dist[b]
+        par[b] = L[i] + t[b] * np.sqrt(d @ d)
+    # the polar angle breaks ties at the period's ends (points before the first or after the last of the run)
+    ang = np.mod(np.arctan2(pooled[:, 1] - c[1], pooled[:, 0] - c[0]), 2 * np.pi)
+    par = np.where(par <= 0.0, -1e-6 * (T - np.minimum(ang, T)), par)
+    par = np.where(par >= L[-1], L[-1] + 1e-6 * np.minimum(ang, T), par)
+    return par
+
 def pattern_loop(P, tol):
     """One period of a rotationally repeated loop, fitted on the points of all periods pooled
     (a coarse mesh has few points per tooth; together they sample one tooth densely). Returns
@@ -1083,14 +1243,14 @@ def pattern_loop(P, tol):
     k = np.floor(th / T)
     pooled = _rot(P, c, -k * 0)[:0]
     pooled = np.vstack([_rot(P[k == m], c, -m * T) for m in range(N) if np.any(k == m)])
-    tp = np.mod(np.arctan2(pooled[:, 1] - c[1], pooled[:, 0] - c[0]), 2 * np.pi)
+    tp = _period_order(P, k, N, c, T, pooled)
     o = np.argsort(tp)
     pooled, tp = pooled[o], tp[o]
     keep = np.r_[True, np.linalg.norm(np.diff(pooled, axis=0), axis=1) > 1e-3 * tol]
     pooled, tp = pooled[keep], tp[keep]
     # one and a half periods, so that the pieces at the period boundary are fitted with support
     # on both sides; the period is then cut at junctions one period apart
-    ext = np.vstack([pooled, _rot(pooled[tp < 0.5 * T], c, T)])
+    ext = np.vstack([pooled, _rot(pooled[tp < 0.5 * tp.max()], c, T)])
     pieces = fit_chain(ext, tol)
     if len(pieces) < 3:
         return None
@@ -1995,6 +2155,41 @@ def _split_circle_tracks(tracks, loops, tol, log=print):
     return out_t, out_l
 
 
+def _trim_to_flat_extremes(solid, mesh, tol, log=print):
+    """The solid cut back to the mesh's extent along x, y and z where the mesh ends on a flat face facing that way: an
+    off-axis boss is added as a whole cylinder, and a flat across its end (ABC 00001438: bosses r 9.5 flattened at
+    x = +-28.2, the cylinder reaching 28.5) is no section of the prism. A face of the mesh at its extreme, facing out
+    along the axis, is a face of the part, so nothing of the part lies beyond its plane."""
+    import cadquery as cq
+    lo, hi = np.asarray(mesh.bounds[0], float), np.asarray(mesh.bounds[1], float)
+    bb = solid.BoundingBox()
+    blo, bhi = np.array([bb.xmin, bb.ymin, bb.zmin]), np.array([bb.xmax, bb.ymax, bb.zmax])
+    N = np.asarray(mesh.face_normals, float)
+    C = np.asarray(mesh.triangles_center, float)
+    A = np.asarray(mesh.area_faces, float)
+    size = float(np.linalg.norm(hi - lo))
+    for a in range(3):
+        for sgn, ext, over in ((1.0, hi[a], bhi[a] - hi[a]), (-1.0, lo[a], lo[a] - blo[a])):
+            if over <= 0.25 * tol:
+                continue
+            flat = (sgn * N[:, a] > 1 - 1e-6) & (np.abs(C[:, a] - ext) < 1e-6 * size + 1e-9)
+            if not flat.any() or A[flat].sum() <= tol ** 2:
+                continue
+            big = 4 * size + 1.0
+            c0 = [0.5 * (lo[i] + hi[i]) - big for i in range(3)]
+            c0[a] = ext if sgn > 0 else ext - 2 * big
+            box = cq.Solid.makeBox(2 * big, 2 * big, 2 * big, cq.Vector(*c0))
+            try:
+                cut = solid.cut(box)
+            except Exception:                    # noqa: BLE001: the solid is kept as it was
+                continue
+            if cut.Solids():
+                log(f"  2.5D: cut back to the mesh's flat {'+' if sgn > 0 else '-'}{AX[a]} end at {ext:.4f} "
+                    f"({over:.4f} mm beyond it)")
+                solid = cut.Solids()[0] if len(cut.Solids()) == 1 else cut
+    return solid
+
+
 def _reconstruct_body_(mesh, tol, log=print, snap=True, axis=None):
     import time
     import cadquery as cq
@@ -2006,15 +2201,58 @@ def _reconstruct_body_(mesh, tol, log=print, snap=True, axis=None):
         frac = float(mesh.area_faces[_wall_or_cap(mesh, k)].sum() / mesh.area_faces.sum())
     groups, member = [], None
     mv = MeshView(mesh)                          # the face groups below read the mesh arrays in loops
+    from to2cad.exact import roundholes
+    rholes = []
+    from to2cad.exact.brep_helpers import CLEAN_STOPPED
+    _CS0[0] = CLEAN_STOPPED[0]
+    rmember = np.zeros(len(mesh.faces), bool)
+    if frac < 0.999:                             # holes whose edge round is deeper than their wall
+        rholes = [h for h in roundholes.find(mv, k, tol, log=log) if roundholes.safe(h, mesh, k, tol)]
+        for h in rholes:
+            rmember[h["faces"]] = True
+    _RH[0] = rholes
     if frac < 0.999:                             # surfaces of revolution about axes along k
         groups, member = revfeat.find_groups(mv, k, tol, log=log)
-        groups, member = _release_blend_groups(mv, k, groups, member)
+        if rholes and groups:                    # a rounded hole is not a revolved feature
+            groups = [g for g in groups if rmember[np.asarray(g["faces"])].mean() < 0.5]
+            member = np.zeros(len(mesh.faces), bool)
+            for g in groups:
+                member[np.asarray(g["faces"])] = True
+        groups, member = _release_blend_groups(mv, k, groups, member, tol=tol)
+        for g in groups:
+            g["sector"] = revfeat.sector(mv, g, k) if extended() else None
+    if rholes:
+        member = rmember if member is None else (member | rmember)
     planes, pmember = plane_patches(mv, k, tol, ignore=member)   # chamfers, slanted cuts
+    if extended() and any(p_["j"] is None for p_ in planes):
+        # a slanted face at a compound angle has no cut across the part; along an edge of the outline across k
+        # it is a chamfer (ABC 00004447: six 45 deg planes around a hexagonal socket's mouth): left to the blends
+        # with the planes they join along an edge: one chamfer around the socket, two of its six planes across x
+        rel = np.zeros(len(mesh.faces), bool)
+        out_ = [p_["j"] is None for p_ in planes]
+        adj_ = mesh.face_adjacency
+        for _ in range(len(planes)):
+            for q_, p_ in enumerate(planes):
+                if out_[q_]:
+                    rel[np.asarray(p_["faces"])] = True
+            grew = False
+            for q_, p_ in enumerate(planes):
+                if not out_[q_]:
+                    f_ = np.zeros(len(mesh.faces), bool)
+                    f_[np.asarray(p_["faces"])] = True
+                    if ((f_[adj_[:, 0]] & rel[adj_[:, 1]]) | (f_[adj_[:, 1]] & rel[adj_[:, 0]])).any():
+                        out_[q_] = grew = True
+            if not grew:
+                break
+        for q_, p_ in enumerate(planes):
+            if out_[q_]:
+                pmember[np.asarray(p_["faces"])] = False
+        planes = [p_ for q_, p_ in enumerate(planes) if not out_[q_]]
     ign = pmember if member is None else (member | pmember)
     from to2cad.exact import blends as blends_
     bl, bmember, cones = blends_.blend_patches(mv, k, tol, ~_wall_or_cap(mv, k) & ~ign, log=log)
     ign = ign | bmember                          # fillets and chamfers along edges
-    bfeat = [dict(wall=_blend_wall_end(mv, c, k), ext=(float(mv.vertices[np.unique(mv.faces[c])][:, k].min()),
+    bfeat = [dict(wall=_blend_wall_end(mv, c, k), faces=c, ext=(float(mv.vertices[np.unique(mv.faces[c])][:, k].min()),
                        float(mv.vertices[np.unique(mv.faces[c])][:, k].max()))) for c in bl]
     cyls = [] if frac >= 0.999 else secondary_cylinders(mv, k, tol, log=log, ignore=ign,
                                                          max_fraction=0.1 if axis is None else 0.3)
@@ -2031,6 +2269,7 @@ def _reconstruct_body_(mesh, tol, log=print, snap=True, axis=None):
             c2 = secondary_cylinders(mesh, k2, tol, max_fraction=0.3, log=quiet)
             if c2 is not None:
                 k, frac, cyls = k2, f2, c2
+                rholes, _RH[0] = [], []          # found about the first axis
                 break
     if cyls is None:
         log(f"  2.5D: no prism axis (best face fraction {frac:.3f})")
@@ -2052,14 +2291,37 @@ def _reconstruct_body_(mesh, tol, log=print, snap=True, axis=None):
         log(f"  2.5D along {AX[k]} with {len(planes)} slanted planar face(s)")
     if bl:
         log(f"  2.5D along {AX[k]} with {len(bl)} edge blend(s)")
-    skip = ([f for c in cyls for f in c["faces"]] + list(revfeat.cap_skip(mesh, k, tol, groups))
+    skip = ([f for c in cyls for f in c["faces"]] + [f for h in rholes for f in h["faces"]]
+            + list(revfeat.cap_skip(mesh, k, tol, groups))
             + [f for p_ in planes for f in p_["faces"]] + [f for c in bl for f in c])
     lv = levels(mesh, k, tol, skip=skip)
     slabs = [(a, b) for a, b in zip(lv[:-1], lv[1:]) if b - a > tol]   # levels are tol apart: every slab
     if not slabs:
         return None
     revfeat.set_modes(groups, slabs, tol)
-    local = [dict(ext=iv) for g in groups if g["mode"] == "local" for iv in g["spans"]]
+    if extended():
+        # a disk takes its circle out of every section; walls of the part inside that circle at other heights
+        # (ABC 00002275: a tapered bore below a head whose wrench flats lie inside the bore's radius) make it a cut
+        # in its own slabs: local, its slabs from the union of their end sections
+        wall = np.abs(mesh.face_normals[:, k]) < np.sin(np.radians(1.0))
+        if member is not None:
+            wall &= ~member
+        T = mesh.triangles
+        for g in groups:
+            if g["mode"] != "disk":
+                continue
+            q = T[wall] - g["a3"]
+            e_ = np.eye(3)[k]
+            r = np.linalg.norm(q - (q @ e_)[..., None] * e_, axis=2)
+            h = T[wall][..., k]
+            other = (h < g["ext"][0] - tol) | (h > g["ext"][1] + tol)
+            if ((r < g["R"] - tol) & other).any():
+                g["mode"], g["whole"] = "local", True
+    # a group about part of its axis that spans a whole slab (ABC 00000162: a drafted side from the bottom face to
+    # the plate) leaves that slab's section to the union of its end sections, as slanted faces do
+    local = [dict(ext=iv) for g in groups if g["mode"] == "local" for iv in g["spans"]
+             if not ((g.get("sector") is not None or g.get("whole"))
+                     and any(iv[0] <= a + tol and iv[1] >= b - tol for a, b in slabs))]
 
     def disks(sec):
         out = revfeat.disk_sections(sec, groups, k, tol)
@@ -2070,6 +2332,10 @@ def _reconstruct_body_(mesh, tol, log=print, snap=True, axis=None):
     from to2cad.exact import crosscut
     for a, b in slabs:
         z = _free_height(a, b, cyls + local + planes + bfeat, tol)
+        if z is not None and extended() and any(
+                (g.get("whole") or g.get("sector") is not None)
+                and any(lo <= a + tol and hi >= b - tol for lo, hi in g["spans"]) for g in groups):
+            z = None                             # spanned by a revolved cut: the union of the end sections, below
         if z is not None:
             zs.append(z)
             secs.append(disks(section_loops(mesh, k, z, tol)))
@@ -2094,15 +2360,31 @@ def _reconstruct_body_(mesh, tol, log=print, snap=True, axis=None):
             hs = (b - 0.01 * tol,) if ends == {"hi"} else (a + 0.01 * tol,)
         else:
             hs = (a + 0.01 * tol, b - 0.01 * tol) if planes or spanned else (_free_height(a, b, adds, tol),)
+        if extended() and any((g.get("whole") or g.get("sector") is not None)
+                              and any(lo <= a + tol and hi >= b - tol for lo, hi in g["spans"]) for g in groups):
+            # a revolved cut over the whole slab (00002275: a tapered bore): the union of the end sections, the
+            # material before the cut; a section at mid-height split the cone into a boss and a cut that met with a step
+            hs = (a + 0.01 * tol, b - 0.01 * tol)
         hit = lambda c, z_: c["ext"][0] - tol < z_ < c["ext"][1] + tol
         holes = [c for c in cyls if c["op"] == "cut"]
+        # a blend that spans the slab and meets its wall beyond it (a round deeper than a floor, ABC 00000183: r 5.08
+        # on the outer edge of a floor 2.54 thick): the wall's section just past the blend, within the blend's
+        # footprint, joins the union (a convex round: the sharp prism holds the material it took away)
+        wall_secs = []
+        for f in span_b:
+            zw = (f["ext"][0] - tol if f["wall"] == "lo" and f["ext"][0] < a - tol else
+                  f["ext"][1] + tol if f["wall"] == "hi" and f["ext"][1] > b + tol else None)
+            if zw is not None and lv[0] < zw < lv[-1]:
+                ws = _clip_section(section_loops(mesh, k, zw, tol), mesh, f["faces"], k, tol)
+                if ws:
+                    wall_secs.append(ws)
         if (None not in hs and all(not hit(c, z_) for z_ in hs for c in adds)
                 and all(abs(c["d"][k]) < 1e-9 for c in holes if any(hit(c, z_) for z_ in hs))):
             zs.append(0.5 * (a + b))
             secs.append(disks(crosscut.shadow([section_loops(mesh, k, z_, tol) +
                                                [(H, H) for H in (_hole_section(c, k, z_, tol) for c in holes
                                                                  if hit(c, z_))]
-                                               for z_ in hs], tol)))
+                                               for z_ in hs] + wall_secs, tol)))
             continue
         if local and _free_height(a, b, local, tol) is None:
             log("  2.5D: a revolved feature spans a whole slab; no clean section")
@@ -2122,6 +2404,8 @@ def _reconstruct_body_(mesh, tol, log=print, snap=True, axis=None):
             return None
         zs.append(z)
         secs.append(disks(_open_section(section_loops(mesh, k, z, tol), span, k, z, tol)))
+    if rholes:                                   # the floor solid where a rounded hole goes through it
+        secs = [roundholes.drop_loops(sec, rholes, a, b, k, tol) for sec, (a, b) in zip(secs, slabs)]
     tracks = loop_tracks(slabs, secs, tol)
     # sliver tracks (mean width below tol: a union of sections can leave a few points around a seam where
     # two sections' rings touch) are no feature; they fit to no loop
@@ -2191,6 +2475,14 @@ def _reconstruct_body_(mesh, tol, log=print, snap=True, axis=None):
         circ = [(np.asarray(e[1], float), float(e[2])) for L in loops for e in L.edges if e[0] == "circle"]
         circ += [(np.asarray(e[4], float), float(e[5])) for L in loops for e in L.edges
                  if e[0] == "arc" and len(e) > 5]
+        # three-point arcs too (ABC 00009298: the half-round post's arcs; with no circle the revolved round at the
+        # hole's foot stopped short of the hole's wall and left a void along it)
+        for L in (loops if extended() else []):
+            for e in L.edges:
+                if e[0] == "arc" and len(e) <= 5:
+                    cc = _circumcircle(*(np.asarray(q, float) for q in e[1:4]))
+                    if cc is not None:
+                        circ.append(cc)
         lvls = sorted({t["z0"] for t in tracks} | {t["z1"] for t in tracks})
         revs = revfeat.features(mesh, k, tol, groups, slabs, secs, snap=snap, log=log, prism=solid,
                                 ref=(circ, lvls))
@@ -2207,6 +2499,8 @@ def _reconstruct_body_(mesh, tol, log=print, snap=True, axis=None):
     for cy in cyls:
         if cy["op"] == "cut":
             solid = solid.cut(cylinder_solid(cy))
+    if any(cy["op"] == "add" for cy in cyls):
+        solid = _trim_to_flat_extremes(solid, mesh, tol, log)
     if snap and not revs:
         solid = solid.clean()
     else:
@@ -2218,17 +2512,22 @@ def _reconstruct_body_(mesh, tol, log=print, snap=True, axis=None):
         solid = safe_clean(solid)
     xcuts = []
     if planes:
-        r_ = crosscut.cross_cuts(mesh, solid, planes, tol, log=log)
+        r_ = crosscut.cross_cuts(mesh, solid, planes, tol, log=log, k=k)
         if r_ is None:
             return None
         solid, xcuts = r_
     blist = []
     sharp = solid
     sizes = []                                   # every edge measurement, for the one-radius attempt
+    if bl and rholes:                            # a blend's facets where a rounded hole meets it are shaped by the
+        bl = roundholes.away(mesh, bl, rholes, k, tol)   # hole too: they are left out of the measurement
     if bl:
         blist = blends_.find_blends(mesh, solid, bl, tol, log=log, collect=sizes)
         try:
-            solid = None if blist is None else blends_.apply_blends(sharp, blist).clean()
+            # in the clean server (one child process for the run, not one per call: that cost seconds per blend
+            # attempt on Windows, 00001107): OCC's unification crashed here (ABC 00003403) and ran past 2 GB (00006517)
+            from to2cad.exact.brep_helpers import safe_clean
+            solid = None if blist is None else safe_clean(blends_.apply_blends(sharp, blist), log=log)
         except Exception as e:
             log(f"  blends: OCC could not make them ({type(e).__name__}: {str(e)[:60]})")
             solid = None
@@ -2241,9 +2540,15 @@ def _reconstruct_body_(mesh, tol, log=print, snap=True, axis=None):
             if solid is None:                    # the blends that can be made, patch by patch
                 solid, blist = _partial_blends(mesh, sharp, bl, tol, log)
             if solid is None:
-                _offer(sharp, f"2.5D along {AX[k]} without its blends", mesh, tol, log,
+                _offer(_with_rh(sharp, k, tol), f"2.5D along {AX[k]} without its blends", mesh, tol, log,
                        extras=dict(prism25=_p25_extras(k, feats, cyls, revs, xcuts, [])))
                 return None
+    if rholes:
+        try:
+            solid = roundholes.cut(solid, rholes, k, tol)
+        except Exception as e:
+            log(f"  rounded holes: OCC could not cut them ({type(e).__name__}: {str(e)[:60]})")
+            return None
     n_edges = sum(len(f["loop"].edges) for f in feats)
     from to2cad.core import mass_props
     valid = solid.isValid() and len(solid.Solids()) == 1
@@ -2254,6 +2559,8 @@ def _reconstruct_body_(mesh, tol, log=print, snap=True, axis=None):
         # the blends as first measured fail the checks (a coarse fillet read at 4.83 for 5.08, ABC 00009412):
         # measured again from their cross-sections, kept when the checks then pass
         s2, b2 = _robust_blends(mesh, sharp, bl, tol, log, sizes)
+        if s2 is not None and rholes:
+            s2 = roundholes.cut(s2, rholes, k, tol)
         if s2 is not None:
             ok2 = s2.isValid() and len(s2.Solids()) == 1
             v2 = abs(mass_props(s2)[0] / mesh.volume - 1) if ok2 else np.inf
@@ -2265,6 +2572,8 @@ def _reconstruct_body_(mesh, tol, log=print, snap=True, axis=None):
             and not _over_budget(log, "one radius for every blend"):
         # still failing: one radius on every blended edge, kept when the checks then pass
         s3, b3 = _uniform_blends(mesh, sharp, bl, tol, log, sizes)
+        if s3 is not None and rholes:
+            s3 = roundholes.cut(s3, rholes, k, tol)
         if s3 is not None:
             ok3 = s3.isValid() and len(s3.Solids()) == 1
             v3 = abs(mass_props(s3)[0] / mesh.volume - 1) if ok3 else np.inf
@@ -2290,7 +2599,7 @@ def _reconstruct_body_(mesh, tol, log=print, snap=True, axis=None):
             candidates.offer(solid, f"2.5D along {AX[k]}", tol, vol_err, dmax, dback, log,
                              extras=dict(prism25=_p25_extras(k, feats, cyls, revs, xcuts, blist)))
         if bl and solid is not sharp:            # the sharp prism can be the closer one (blends made wrong)
-            _offer(sharp, f"2.5D along {AX[k]} without its blends", mesh, tol, log,
+            _offer(_with_rh(sharp, k, tol), f"2.5D along {AX[k]} without its blends", mesh, tol, log,
                    extras=dict(prism25=_p25_extras(k, feats, cyls, revs, xcuts, [])))
         return None
     res = Result(shape=solid, mode="exact")
@@ -2300,9 +2609,52 @@ def _reconstruct_body_(mesh, tol, log=print, snap=True, axis=None):
     return res
 
 
+_RH = [[]]    # the rounded holes of the attempt in progress (roundholes.py), cut after the blends
+
+# The extended 2.5D attempt (exact.reconstruct, once every form has failed): revolved groups about part of their
+# axis clipped to their sector, an axis fit retried from a RANSAC start, a drafted side between caps kept as a
+# revolved feature, three-point arcs as reference circles, cross-cut outlines run on into the air past the walls.
+# Off in the ordinary attempts, so that no model built today changes.
+EXTENDED = [False]
+
+
+def extended():
+    return EXTENDED[0]
+
+
+def _with_rh(solid, k, tol):
+    if not _RH[0]:
+        return solid
+    from to2cad.exact import roundholes
+    try:
+        return roundholes.cut(solid, _RH[0], k, tol)
+    except Exception:
+        return solid
+
+
+
+def _circumcircle(a, b, c):
+    """Centre and radius of the circle through three 2D points; None when they are collinear."""
+    d = 2.0 * (a[0] * (b[1] - c[1]) + b[0] * (c[1] - a[1]) + c[0] * (a[1] - b[1]))
+    if abs(d) < 1e-12:
+        return None
+    sa, sb, sc = a @ a, b @ b, c @ c
+    u = np.array([sa * (b[1] - c[1]) + sb * (c[1] - a[1]) + sc * (a[1] - b[1]),
+                  sa * (c[0] - b[0]) + sb * (a[0] - c[0]) + sc * (b[0] - a[0])]) / d
+    return u, float(np.linalg.norm(a - u))
+
+_CS0 = [0]    # brep_helpers.CLEAN_STOPPED when the attempt in progress began
+
+
 def _p25_extras(k, feats, cyls, revs, xcuts, blist):
-    return dict(axis=k, features=feats, cylinders=_order_cyls(cyls),
-                revolved=[{q: v for q, v in f.items() if q != "solid"} for f in revs], crosscuts=xcuts, blends=blist)
+    from to2cad.exact.brep_helpers import CLEAN_STOPPED
+    out = dict(axis=k, features=feats, cylinders=_order_cyls(cyls),
+               revolved=[{q: v for q, v in f.items() if q != "solid"} for f in revs], crosscuts=xcuts, blends=blist)
+    if CLEAN_STOPPED[0] > _CS0[0]:              # a unification was stopped: the model keeps those faces, and its
+        out["noclean"] = True                    # script leaves out the final clean (OCC crashed there, 00004447)
+    if _RH[0]:
+        out["round_holes"] = [{q: v for q, v in h.items() if q != "faces"} for h in _RH[0]]
+    return out
 
 
 def _order_cyls(cyls):

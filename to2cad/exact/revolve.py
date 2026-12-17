@@ -309,14 +309,16 @@ def _profile_solid(mesh, k, c, d, e1, tol, log, UV):
     return (L, solid) if solid is not None and solid.isValid() else None
 
 
-def _cut_directions(mesh, c, d, tol):
+def _cut_directions(mesh, c, d, tol, skip=None):
     """Directions D (perpendicular to the axis) of straight cuts: the planar faces whose normals
     leave the meridian planes (notch walls) have normals perpendicular to D. Returns a list of
-    (D, faces)."""
+    (D, faces). Facets in skip (a mask: the walls of sockets along the axis) are left out."""
     from to2cad.exact.revfeat import _residual
     N, C = mesh.face_normals, mesh.triangles_center
     res, rr = _residual(N, C, c, d)
     off = (res > np.sin(np.radians(5.0))) & (rr > 2 * tol)
+    if skip is not None:
+        off &= ~skip
     nh = N - np.outer(N @ d, d)
     ln = np.linalg.norm(nh, axis=1)
     off &= ln > 0.3
@@ -352,6 +354,107 @@ def _plane_section(shape_or_mesh, origin, normal, w, e):
     return geo
 
 
+def _sockets(mesh, k, c, d, tol):
+    """Sockets along the axis (ABC 00000707: a hexagonal socket in a screw's head, ending in a drill point):
+    holes around the axis in the section across it whose outline is not a circle, bounded by walls parallel
+    to the axis that are not surfaces of revolution. Returns (list of dict(loop: the outline in the model
+    coordinates (i, j), h: the walls' heights (lo, hi)), mask of the walls' facets)."""
+    import shapely
+    from to2cad.exact.revfeat import _residual
+    from to2cad.exact.prism25 import build_loop
+    from to2cad.mesh.snap2d import snap_loops
+    i, j = [m for m in range(3) if m != k]
+    N, C = mesh.face_normals, mesh.triangles_center
+    res, rr = _residual(N, C, c, d)
+    wall = (res > np.sin(np.radians(5.0))) & (rr > 2 * tol) & (np.abs(N @ d) < np.sin(np.radians(1.0)))
+    skip = np.zeros(len(mesh.faces), bool)
+    if wall.sum() < 3:
+        return [], skip
+    H = C[wall] @ d
+    h = float(np.median(H))
+    u1, u2 = np.eye(3)[i], np.eye(3)[j]
+    geo = _plane_section(mesh, c + h * d, d, u1, u2)
+    polys = list(getattr(geo, "geoms", [geo]))
+    out = []
+    O = shapely.Point(0.0, 0.0)
+    for poly in polys:
+        for ring in getattr(poly, "interiors", []):
+            hole = shapely.Polygon(ring)
+            if not hole.contains(O):
+                continue
+            Q = np.asarray(ring.coords)[:-1]
+            if np.ptp(np.linalg.norm(Q, axis=1)) <= 2 * tol:
+                continue                                  # a round hole: part of the revolve
+            # the walls along the hole's outline, all the way round it
+            P2 = np.c_[(C - c) @ u1, (C - c) @ u2]
+            near = wall & (shapely.distance(shapely.points(P2), ring) < 2 * tol)
+            A = mesh.area_faces
+            if A[near].sum() < 0.5 * A[wall].sum():
+                continue
+            # the outline's tessellated corners (a short edge cut across a sharp corner) to its straight sides
+            Qs = np.asarray(shapely.Polygon(Q).simplify(tol / 2).exterior.coords)[:-1]
+            L = build_loop(Qs if len(Qs) >= 3 else Q, tol)
+            if L is None or any(e[0] not in ("line", "arc") for e in L.edges):
+                continue
+            L = snap_loops([L], [Q], tol, log=lambda *a: None)[0]
+            # to model coordinates (i, j)
+            sh = np.array([c[i], c[j]])
+            from to2cad.exact.prism25 import Loop
+            L = Loop([(e[0],) + tuple(np.asarray(q, float) + sh for q in e[1:]) for e in L.edges], L.area)
+            hs = mesh.triangles[near].reshape(-1, 3) @ d
+            out.append(dict(loop=L, h=(float(hs.min()), float(hs.max())), pts=Q))
+            skip |= near
+    return out, skip
+
+
+def _socket_solid(rev, mesh, k, c, d, e1, sk, tol, log):
+    """The body with a socket along the axis: revolved from the profile through the outline's farthest corner
+    (in the plane through a flat side the profile fits badly: ABC 00000707's drill point went missing); the
+    profile's cavity at the axis (the drill point under the socket included), inside a cylinder just outside
+    that corner over the part's length, is filled, and the cavity within the outline's prism is cut again.
+    Returns (solid, profile loops, profile direction), or None when the cavity reaches the cylinder (the
+    socket is not closed by material round it) or the profile does not fit."""
+    import cadquery as cq
+    from to2cad.exact.prism25 import _wire
+    i, j = [m for m in range(3) if m != k]
+    sh = np.array([c[i], c[j]])
+    Q = sk["pts"]
+    q = Q[int(np.argmax(np.linalg.norm(Q, axis=1)))]
+    rcorner = float(np.linalg.norm(q))
+    e1c = q[0] / rcorner * np.eye(3)[i] + q[1] / rcorner * np.eye(3)[j]
+    res, _ = _residual_rev(mesh, c, d)
+    V = mesh.vertices[np.unique(mesh.faces[res < np.sin(np.radians(5.0))])] - c
+    UV = np.unique(np.round(np.c_[np.linalg.norm(V - np.outer(V @ d, d), axis=1), V @ d], 5), axis=0)
+    fit = _profile_solid(mesh, k, c, d, e1c, tol, lambda *a: None, UV)
+    if fit is None:
+        return None
+    Lc, revc = fit
+    hv = mesh.vertices @ d
+    hmin, hmax = float(hv.min()), float(hv.max())
+    rc = rcorner + max(10 * tol, 0.05 * rcorner)
+    base = c + hmin * d
+    cyl = cq.Solid.makeCylinder(rc, hmax - hmin, cq.Vector(*base), cq.Vector(*d))
+    air = cyl.cut(revc)
+    mid = c + 0.5 * (sk["h"][0] + sk["h"][1]) * d
+    cav = [s_ for s_ in air.Solids() if s_.isInside(cq.Vector(*mid))]
+    if len(cav) != 1:
+        return None
+    cav = cav[0]
+    W = np.array([v.toTuple() for v in cav.Vertices()]) - c
+    if len(W) and np.linalg.norm(W - np.outer(W @ d, d), axis=1).max() > rc - tol:
+        return None
+    prism = cq.Solid.extrudeLinear(cq.Face.makeFromWires(_wire(sk["loop"], k, hmin - 1.0), []),
+                                   cq.Vector(*((hmax - hmin + 2.0) * d)))
+    out = revc.fuse(cav.cut(prism))
+    sk.update(rc=rc, hmin=hmin, hmax=hmax)
+    return out, Lc, e1c
+
+
+def _residual_rev(mesh, c, d):
+    from to2cad.exact.revfeat import _residual
+    return _residual(mesh.face_normals, mesh.triangles_center, c, d)
+
+
 def reconstruct_with_cuts(mesh, tol, log=print):
     """A body of revolution with straight cuts across it (a chess rook's crown notches): the
     profile is taken in the half plane of largest section (clear of the cuts), revolved, and each
@@ -367,8 +470,9 @@ def reconstruct_with_cuts(mesh, tol, log=print):
     for k, c, d in _axis_candidates(mesh):
         i, j = [m for m in range(3) if m != k]
         c = np.array([nice(float(x), tol / 4) for x in c]) + 0.0
-        cuts = _cut_directions(mesh, c, d, tol)
-        if not cuts:
+        socks, skip = _sockets(mesh, k, c, d, tol)
+        cuts = _cut_directions(mesh, c, d, tol, skip=skip if socks else None)
+        if not cuts and not socks:
             continue
         # half plane: the largest section (between the cuts); a model axis when it is as large
         cand = []
@@ -394,6 +498,22 @@ def reconstruct_with_cuts(mesh, tol, log=print):
             continue
         R = float(np.linalg.norm(mesh.vertices - c - np.outer((mesh.vertices - c) @ d, d), axis=1).max())
         out, solid = [], rev
+        done = []
+        for sk in socks:
+            if done:                             # one socket per axis
+                break
+            s_ = _socket_solid(solid, mesh, k, c, d, e1, sk, tol, log)
+            if s_ is None:
+                log("  revolve+cuts: a socket along the axis could not be fitted")
+                break
+            from to2cad.exact.brep_helpers import safe_clean
+            s_, L, e1 = s_
+            solid = safe_clean(s_, log=log)
+            done.append(sk)
+            log(f"  revolve+cuts: socket along the axis, {len(sk['loop'].edges)} edges, walls from "
+                f"{sk['h'][0]:.3f} to {sk['h'][1]:.3f}")
+        if len(done) < len(socks):
+            continue
         from to2cad.core import shape_to_mesh
         rev_mesh = shape_to_mesh(rev, tolerance=tol / 4, angular=0.1)   # sections of the revolve
         for D, faces in cuts:
@@ -444,7 +564,8 @@ def reconstruct_with_cuts(mesh, tol, log=print):
                 else:
                     piece = cq.Solid.extrudeLinear(f, cq.Vector(*(1.2 * R * side * D)))
                 body = piece if body is None else body.fuse(piece)
-            solid = solid.cut(body).clean()
+            from to2cad.exact.brep_helpers import safe_clean
+            solid = safe_clean(solid.cut(body), log=log)   # OCC's unification ran away here (ABC 00000952)
             out.append(dict(D=D, w=w, loops=loops, both=both, side=side))
             log(f"  revolve+cuts: cut across ({D[0]:.3f}, {D[1]:.3f}, {D[2]:.3f}), "
                 f"{sum(len(x.edges) for x in loops)} edges, {'through' if both else 'one side'}")
@@ -453,20 +574,21 @@ def reconstruct_with_cuts(mesh, tol, log=print):
             valid = solid.isValid() and len(solid.Solids()) == 1
             vol_err = abs(mass_props(solid)[0] / mesh.volume - 1)
             dmax, dback = _distance_check(solid, mesh) if valid else (np.inf, np.inf)
-            log(f"  revolve about {AX[k]} with {len(out)} cut(s): {sum(len(x.edges) for x in L)} profile edges, "
+            log(f"  revolve about {AX[k]} with {len(out)} cut(s){f" and {len(done)} socket(s)" if done else ""}: {sum(len(x.edges) for x in L)} profile edges, "
                 f"volume error {100 * vol_err:.3f} %, max distance mesh->model {dmax:.4f} mm, model->mesh "
                 f"{dback:.4f} mm, valid={valid} ({time.time() - t0:.1f}s)")
             if not (valid and vol_err < 0.03 and dmax < 1.5 * tol and dback < 4 * tol):
                 log("  revolve+cuts: checks failed")
                 if valid:
                     from to2cad.exact import candidates
-                    candidates.offer(solid, f"revolve about {AX[k]} with {len(out)} cut(s)", tol, vol_err, dmax,
-                                     dback, log, extras=dict(revolve=dict(axis=k, c=c, d=d, e1=e1, loops=L, cuts=out)))
+                    candidates.offer(solid, f"revolve about {AX[k]} with {len(out)} cut(s){f" and {len(done)} socket(s)" if done else ""}", tol, vol_err, dmax,
+                                     dback, log, extras=dict(revolve=dict(axis=k, c=c, d=d, e1=e1, loops=L, cuts=out,
+                                                                   sockets=done)))
                 continue
             r = Result(shape=solid, mode="exact")
-            r.extras = dict(prims=[], analytic_fraction=1.0, summary=f"revolve about {AX[k]} with {len(out)} cut(s)",
+            r.extras = dict(prims=[], analytic_fraction=1.0, summary=f"revolve about {AX[k]} with {len(out)} cut(s){f" and {len(done)} socket(s)" if done else ""}",
                             volume_error=vol_err, brep=None, valid=True, passed=True,
-                            revolve=dict(axis=k, c=c, d=d, e1=e1, loops=L, cuts=out))
+                            revolve=dict(axis=k, c=c, d=d, e1=e1, loops=L, cuts=out, sockets=done))
             return r
     return None
 

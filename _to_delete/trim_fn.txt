@@ -1,0 +1,35 @@
+
+
+def _trim_to_flat_extremes(solid, mesh, tol, log=print):
+    """The solid cut back to the mesh's extent along x, y and z where the mesh ends on a flat face facing that way: an
+    off-axis boss is added as a whole cylinder, and a flat across its end (ABC 00001438: bosses r 9.5 flattened at
+    x = +-28.2, the cylinder reaching 28.5) is no section of the prism. A face of the mesh at its extreme, facing out
+    along the axis, is a face of the part, so nothing of the part lies beyond its plane."""
+    import cadquery as cq
+    lo, hi = np.asarray(mesh.bounds[0], float), np.asarray(mesh.bounds[1], float)
+    bb = solid.BoundingBox()
+    blo, bhi = np.array([bb.xmin, bb.ymin, bb.zmin]), np.array([bb.xmax, bb.ymax, bb.zmax])
+    N = np.asarray(mesh.face_normals, float)
+    C = np.asarray(mesh.triangles_center, float)
+    A = np.asarray(mesh.area_faces, float)
+    size = float(np.linalg.norm(hi - lo))
+    for a in range(3):
+        for sgn, ext, over in ((1.0, hi[a], bhi[a] - hi[a]), (-1.0, lo[a], lo[a] - blo[a])):
+            if over <= 0.25 * tol:
+                continue
+            flat = (sgn * N[:, a] > 1 - 1e-6) & (np.abs(C[:, a] - ext) < 1e-6 * size + 1e-9)
+            if not flat.any() or A[flat].sum() <= tol ** 2:
+                continue
+            big = 4 * size + 1.0
+            c0 = [0.5 * (lo[i] + hi[i]) - big for i in range(3)]
+            c0[a] = ext if sgn > 0 else ext - 2 * big
+            box = cq.Solid.makeBox(2 * big, 2 * big, 2 * big, cq.Vector(*c0))
+            try:
+                cut = solid.cut(box)
+            except Exception:                    # noqa: BLE001: the solid is kept as it was
+                continue
+            if cut.Solids():
+                log(f"  2.5D: cut back to the mesh's flat {'+' if sgn > 0 else '-'}{AX[a]} end at {ext:.4f} "
+                    f"({over:.4f} mm beyond it)")
+                solid = cut.Solids()[0] if len(cut.Solids()) == 1 else cut
+    return solid

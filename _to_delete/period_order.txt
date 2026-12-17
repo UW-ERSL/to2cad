@@ -1,0 +1,35 @@
+
+
+def _period_order(P, k, N, c, T, pooled):
+    """The position of each pooled point along one period of the loop: the arc-length parameter of its nearest
+    point on the period of the loop with the most points, taken in the loop's own order. The polar angle about the
+    centre orders the points only on a star-shaped outline; across a groove cut into a flat (ABC 00005803: half-round
+    flutes in a hexagon's flats) a ray from the centre crosses the outline more than once, and the angle-sorted
+    points zigzag between the two branches, which the fitter reads as many short lines."""
+    j0 = int(np.argmax([np.sum(k == j) for j in range(N)]))
+    n = len(P)
+    idx = np.flatnonzero(k == j0)
+    # the period's points in loop order: the run of the loop's indices in sector j0, starting after a gap
+    gaps = np.flatnonzero(np.diff(np.r_[idx, idx[0] + n]) > 1)
+    start = (gaps[0] + 1) % len(idx) if len(gaps) else 0
+    R = _rot(P[np.roll(idx, -start)], c, -j0 * T)
+    if len(R) < 2:
+        return np.mod(np.arctan2(pooled[:, 1] - c[1], pooled[:, 0] - c[0]), 2 * np.pi)
+    seg = np.diff(R, axis=0)
+    L = np.r_[0.0, np.cumsum(np.linalg.norm(seg, axis=1))]
+    best = np.full(len(pooled), np.inf)
+    par = np.zeros(len(pooled))
+    for i in range(len(seg)):
+        d = seg[i]
+        t = np.clip((pooled - R[i]) @ d / max(d @ d, 1e-30), 0.0, 1.0)
+        dist = np.linalg.norm(pooled - (R[i] + t[:, None] * d), axis=1)
+        b = dist < best
+        best[b] = dist[b]
+        par[b] = L[i] + t[b] * np.sqrt(d @ d)
+    # the polar angle breaks ties at the period's ends (points before the first or after the last of the run)
+    ang = np.mod(np.arctan2(pooled[:, 1] - c[1], pooled[:, 0] - c[0]), 2 * np.pi)
+    par = np.where(par <= 0.0, -1e-6 * (T - np.minimum(ang, T)), par)
+    par = np.where(par >= L[-1], L[-1] + 1e-6 * np.minimum(ang, T), par)
+    return par
+
+

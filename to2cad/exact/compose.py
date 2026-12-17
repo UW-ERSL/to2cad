@@ -262,6 +262,44 @@ def axes(mesh, tol, d):
     return [(R.T @ np.array([c2[0], c2[1], 0.0]), r) for c2, r in found[:MAX_AXES]]
 
 
+def arc_axes(mesh, tol, d, min_sweep=60.0):
+    """Axes along d through the centres of arcs (not full circles) of at least min_sweep degrees in the sections
+    across d, larger radii first: [(c, r)]. A turned profile carried round part of a turn (ABC 00000157: an L-shaped
+    rail whose corner is the profile revolved through 90 degrees) shows such arcs and no full circle."""
+    from to2cad.exact import prism25 as P
+    R = frame(d)
+    m = mesh.copy()
+    T = np.eye(4)
+    T[:3, :3] = R
+    m.apply_transform(T)
+    lv = sorted(set(P.levels(m, 2, tol)) | {float(m.bounds[0][2]), float(m.bounds[1][2])})
+    found = []
+    for a, b in zip(lv[:-1], lv[1:]):
+        if b - a <= tol:
+            continue
+        for Pt, _ in P.section_loops(m, 2, 0.5 * (a + b), tol):
+            try:
+                pieces, Q = P.fit_loop(np.asarray(Pt, float), tol)
+            except Exception:
+                continue
+            for kind, i0, i1, g in pieces:
+                if kind != "arc" or float(g["r"]) < 4 * tol:
+                    continue
+                c2 = np.asarray(g["c"], float)
+                V = Q[i0:i1 + 1] - c2
+                t = np.unwrap(np.arctan2(V[:, 1], V[:, 0]))
+                if np.degrees(abs(t[-1] - t[0])) < min_sweep:
+                    continue
+                if not any(np.linalg.norm(c2 - q) < tol for q, _ in found):
+                    found.append((c2, float(g["r"])))
+    found.sort(key=lambda t: -t[1])
+    # up to MAX_ARC_AXES: a wire bent in four places (ABC 00000643, a staple) has four corner axes
+    return [(R.T @ np.array([c2[0], c2[1], 0.0]), r) for c2, r in found[:MAX_ARC_AXES]]
+
+
+MAX_ARC_AXES = 8
+
+
 def _half_section(mesh, c, u, d, rmax):
     """Section of the mesh by the half-plane through the axis (c, d) on the side u: shapely geometry in (rho, axial)."""
     import shapely
@@ -308,10 +346,14 @@ def revolve_candidates(mesh, tol, d, log=print):
     R = frame(d)
     rmax = 2.0 * float(np.linalg.norm(mesh.extents))
     lv = levels_along(mesh, tol, d)
-    for c, r0 in axes(mesh, tol, d):
+    from to2cad.exact.prism25 import extended
+    full = axes(mesh, tol, d)
+    for c, r0 in full:
         th = (np.arange(REVOLVE_ANGLES) + 0.5) * 2 * np.pi / REVOLVE_ANGLES
         secs = [_half_section(mesh, c, np.cos(t) * R[0] + np.sin(t) * R[1], R[2], rmax) for t in th]
         if any(s.is_empty for s in secs):
+            if extended():
+                out += _sector_candidates(c, R, secs, th, lv, tol)
             continue
         # the half-section that agrees best with the others: features that occur at some angles only (slots, the
         # gaps of a crown of teeth) cut the common section down, but a typical section misses them (00000628)
@@ -346,6 +388,103 @@ def revolve_candidates(mesh, tol, d, log=print):
                 out.append(dict(kind="revolve", R=R, d=R[2], c=c, poly2=q, levels=axial))
         log(f"  compose: revolve axis through ({c[0]:.3f}, {c[1]:.3f}, {c[2]:.3f}) along ({d[0]:.3f}, {d[1]:.3f}, "
             f"{d[2]:.3f}) (circle r {r0:.3f}): profile area {inter.area:.1f} of {union.area:.1f} mm^2")
+    if extended():
+        for c, r0 in arc_axes(mesh, tol, d):
+            if any(np.linalg.norm((c - q) - ((c - q) @ R[2]) * R[2]) < tol for q, _ in full):
+                continue
+            th = (np.arange(REVOLVE_ANGLES) + 0.5) * 2 * np.pi / REVOLVE_ANGLES
+            secs = [_half_section(mesh, c, np.cos(t) * R[0] + np.sin(t) * R[1], R[2], rmax) for t in th]
+            got = _sector_candidates(c, R, secs, th, lv, tol)
+            got += [x for g in list(got) for x in sweep_legs(mesh, g, tol)]
+            if got:
+                log(f"  compose: revolve sector about the axis through ({c[0]:.3f}, {c[1]:.3f}, {c[2]:.3f}) along "
+                    f"({d[0]:.3f}, {d[1]:.3f}, {d[2]:.3f}) (arc r {r0:.3f}): {got[0]['sector'][0]:.0f} to "
+                    f"{got[0]['sector'][1]:.0f} deg")
+            out += got
+    return out
+
+
+def _sector_candidates(c, R, secs, th, lv, tol):
+    """Revolved features about part of a turn (EXTENDED only): the half-planes whose sections agree with the most
+    typical one form a run of angles; the feature is the common section of that run, revolved between the run's
+    ends moved out to the gap's middle and snapped to 45 deg within 8 deg. ABC 00000157: the corner of an L-shaped
+    rail, its profile revolved through 90 degrees between two straight legs (extrusions)."""
+    import shapely
+    n = len(secs)
+    ok = [not s.is_empty and s.area > (4 * tol) ** 2 for s in secs]
+    if sum(ok) < 2:
+        return []
+    idx = [i for i in range(n) if ok[i]]
+    A_ = {(i, j): secs[i].symmetric_difference(secs[j]).area for i in idx for j in idx if i < j}
+    dist = lambda i, j: 0.0 if i == j else A_[(min(i, j), max(i, j))]
+    # the section most others agree with (within 5 % of its area): the median by summed difference picks a section
+    # between two families (00000157: a leg's section, not the 90 deg corner's six identical ones)
+    near = {i: [j for j in idx if dist(i, j) <= 0.05 * secs[i].area] for i in idx}
+    med = max(idx, key=lambda i: (len(near[i]), secs[i].area))
+    agree = near[med]
+    if len(agree) < 2:
+        return []
+    # the longest circular run of agreeing angles
+    mask = np.zeros(n, bool)
+    mask[agree] = True
+    if mask.all():
+        return []
+    start = int(np.argmin(mask))                 # a disagreeing angle: the runs start after it
+    best, cur = (0, None), None
+    for k in range(1, n + 1):
+        i = (start + k) % n
+        if mask[i]:
+            cur = (cur[0], cur[1] + 1) if cur else (i, 1)
+            if cur[1] > best[0]:
+                best = (cur[1], cur[0])
+        else:
+            cur = None
+    length, first = best
+    if length < 2:
+        return []
+    run = [(first + k) % n for k in range(length)]
+    step = 360.0 / n
+    a0 = np.degrees(th[run[0]]) - step / 2
+    a1 = a0 + length * step
+    # the ends are known to a step (a half-plane on either side of the true end may agree): to the nearest 45 deg
+    # within a step
+    snap = lambda a: 45.0 * round(a / 45.0) if abs(a - 45.0 * round(a / 45.0)) <= step + 1e-9 else a
+    a0, a1 = snap(a0), snap(a1)
+    if a1 - a0 < 15.0:
+        return []
+    inter = shapely.intersection_all([secs[i] for i in run]).buffer(-tol / 4).buffer(tol / 4)
+    out = []
+    for q in getattr(inter, "geoms", [inter]):
+        if q.geom_type == "Polygon" and q.area >= (4 * tol) ** 2:
+            axial = [v - float(R[2] @ c) for v in lv]
+            q = _snap_axial(shapely.simplify(q, tol / 8), axial, tol)
+            out.append(dict(kind="revolve", R=R, d=R[2], c=c, poly2=q, levels=axial, sector=(a0, a1)))
+    return out
+
+
+def sweep_legs(mesh, rev, tol):
+    """For a revolved sector candidate, the straight legs that carry its profile on past each end (EXTENDED only): the
+    profile in the end half-plane extruded along the tangent away from the sector, from the end plane to the part's
+    extent that way. The legs of a swept rail start at the end plane, where the part has no face (the surfaces run on
+    tangentially), so the section tracks along the leg's direction start at the first face beyond it instead and
+    overlap the corner (ABC 00000157: the leg along x from x = -3.43, an inner wall, not from x = 0)."""
+    R, c = rev["R"], np.asarray(rev["c"], float)
+    q = rev["poly2"]
+    out = []
+    for end, sgn in ((rev["sector"][1], 1.0), (rev["sector"][0], -1.0)):
+        a = np.radians(end)
+        u = np.cos(a) * R[0] + np.sin(a) * R[1]              # radial direction of the end half-plane
+        t = sgn * (-np.sin(a) * R[0] + np.cos(a) * R[1])     # tangent, away from the sector
+        Rf = frame(t)
+        ext = np.asarray(q.exterior.coords)[:-1]
+        X3 = c + np.outer(ext[:, 0], u) + np.outer(ext[:, 1], R[2])
+        P2 = (X3 @ Rf.T)[:, :2]
+        z0 = float(t @ c)
+        z1 = float((mesh.vertices @ t).max())
+        if z1 - z0 <= 2 * tol:
+            continue
+        P2c = np.asarray(P2, float)
+        out.append(dict(R=Rf, d=np.asarray(t, float), z0=z0, z1=z1, P=P2c, poly=P2c, leg_of=end))
     return out
 
 
@@ -473,7 +612,12 @@ def member(c, X):
     if c.get("kind") == "revolve":
         import shapely
         Y = (X - c["c"]) @ c["R"].T
-        return np.flatnonzero(shapely.contains_xy(c["poly2"], np.hypot(Y[:, 0], Y[:, 1]), Y[:, 2]))
+        inn = shapely.contains_xy(c["poly2"], np.hypot(Y[:, 0], Y[:, 1]), Y[:, 2])
+        if c.get("sector") is not None:          # about part of a turn: only between its angles
+            a = np.degrees(np.arctan2(Y[:, 1], Y[:, 0]))
+            a0, a1 = c["sector"]
+            inn &= ((a - a0) % 360.0) <= (a1 - a0)
+        return np.flatnonzero(inn)
     Y = X @ c["R"].T
     P2 = np.asarray(c["poly"])[:, :2]
     lo, hi = P2.min(0), P2.max(0)
@@ -761,6 +905,10 @@ def feature_solid(c, loop):
     if c.get("kind") == "revolve":                 # profile in the local xz plane (x = rho, z = axial), about z
         f = cq.Face.makeFromWires(P._wire(loop[0], 1, 0.0), [P._wire(h, 1, 0.0) for h in loop[1:]])
         body = cq.Solid.revolve(f, 360.0, cq.Vector(0, 0, 0), cq.Vector(0, 0, 1))
+        if c.get("sector") is not None:          # about part of a turn: within the wedge between its angles
+            from to2cad.exact.revfeat import wedge
+            reach = 2.0 * max(abs(float(v)) for v in c["poly2"].bounds) + 1.0
+            body = body.intersect(wedge(np.zeros(3), 2, c["sector"], reach=reach))
         t = c["c"]
     elif isinstance(loop, list):                   # a sketch with holes
         f = cq.Face.makeFromWires(P._wire(loop[0], 2, c["z0"]), [P._wire(h, 2, c["z0"]) for h in loop[1:]])
@@ -1271,7 +1419,9 @@ def fit_piece(piece, tol, log=print, first=None, room=None):
     elif best < 0.9 * len(y):                      # (its volume may exceed the piece's, into the free space)
         return None
     feats = [dict(kind=cands[i].get("kind", "extrude"), d=cands[i]["d"], R=cands[i]["R"], z0=cands[i].get("z0"),
-                  z1=cands[i].get("z1"), c=cands[i].get("c"), op=op, loop=L, fuzzy=fz)
+                  z1=cands[i].get("z1"), c=cands[i].get("c"), op=op, loop=L, fuzzy=fz,
+                  **({"sector": cands[i]["sector"], "poly2": cands[i]["poly2"]} if cands[i].get("sector") is not None
+                     else {}))
              for (i, op, fz), L in zip(kept, loops)]
     return s, feats
 
@@ -1538,6 +1688,22 @@ def reconstruct(mesh, tol, log=print, residual_passes=2):
             cands += revolve_candidates(mesh, tol, d, log)
         except Exception as e:                    # noqa: BLE001
             log(f"  compose: revolve about ({d[0]:.0f}, {d[1]:.0f}, {d[2]:.0f}): {type(e).__name__}: {str(e)[:60]}")
+    legs = [c for c in cands if c.get("leg_of") is not None]
+    if legs:
+        # extrusions along a leg's direction that cross the leg's start plane run into the revolved corner: the leg
+        # and the sector take their place (00000157: the track along y from the inner wall at y = -3.43, through the
+        # corner, beside the leg from y = 0)
+        def crosses(c):
+            if c.get("kind") == "revolve" or c.get("leg_of") is not None or "d" not in c or "z0" not in c:
+                return False
+            return any(abs(abs(float(np.asarray(c["d"]) @ g["d"])) - 1) < 1e-6
+                       and min(c["z0"], c["z1"]) * np.sign(c["d"] @ g["d"]) < g["z0"] - tol
+                       and max(c["z0"], c["z1"]) * np.sign(c["d"] @ g["d"]) > g["z0"] + tol
+                       for g in legs)
+        n0 = len(cands)
+        cands = [c for c in cands if not crosses(c)]
+        if len(cands) < n0:
+            log(f"  compose: {n0 - len(cands)} extrusion(s) through a revolved corner left out (its legs take their place)")
     if not cands or len(cands) > MAX_CANDIDATES:
         log(f"  compose: {len(cands)} candidate features; not tried")
         return None
@@ -1728,7 +1894,9 @@ def _result(mesh, solid, blist, cands, kept, loops, tol, log, t0):
     from to2cad.exact import candidates as cands_
     ok, ve, (d1, d2) = _checks(solid, mesh, tol)
     feats = [dict(kind=cands[i].get("kind", "extrude"), d=cands[i]["d"], R=cands[i]["R"], z0=cands[i].get("z0"),
-                  z1=cands[i].get("z1"), c=cands[i].get("c"), op=op, loop=L, fuzzy=fz)
+                  z1=cands[i].get("z1"), c=cands[i].get("c"), op=op, loop=L, fuzzy=fz,
+                  **({"sector": cands[i]["sector"], "poly2": cands[i]["poly2"]} if cands[i].get("sector") is not None
+                     else {}))
              for (i, op, fz), L in zip(kept, loops)]
     nb = sum(len(b["points"]) for b in blist)
     log(f"  compose: {len(feats)} feature(s){f', {nb} blended edge(s)' if nb else ''}: mesh->model {d1:.4f} mm, "
@@ -1757,7 +1925,7 @@ def cadquery_code(cm, name, nd=4):
          f"The part is built from {len(cm['features'])} features (extrusions and revolutions), each a sketch on its own",
          "plane, added or cut in order; then the fillets. Units: mm.",
          f"Run:  python {name}.py [out.step]\n\"\"\"\n",
-         "import sys\n", "import cadquery as cq\n",
+         "import sys\n", "import cadquery as cq", "import numpy as np\n",
          "",
          "def sketch(plane, loops):",
          "    \"\"\"Closed loops on a plane (the first the outline, the others holes) as a workplane ready to extrude.\"\"\"",
@@ -1794,6 +1962,19 @@ def cadquery_code(cm, name, nd=4):
             L.append(f"\n# feature {n + 1}: {ft['op']}, revolved about the axis through {V(c)} along {V(ft['d'])}")
             L.append(f"plane = cq.Plane(origin={V(c)}, xDir={V(R[0])}, normal={V(np.cross(R[0], R[2]))})")
             L.append(f"body = sketch(plane, {sk}).revolve(360, (0, 0, 0), (0, 1, 0))")
+            if ft.get("sector") is not None:     # about part of a turn: the wedge between its angles
+                reach = 2.0 * max(abs(float(v)) for v in ft["poly2"].bounds) + 1.0 if "poly2" in ft else 1e4
+                a0, a1 = ft["sector"]
+                k_ = max(3, int(np.ceil((a1 - a0) / 30.0)) + 1)
+                L.append(f"# within the angles {f(a0)} to {f(a1)} deg about the axis (from xDir towards xDir x normal)")
+                L.append(f"Rw = {f(reach)} / np.cos(np.radians(15.0))")
+                L.append(f"ts = np.radians(np.linspace({f(a0)}, {f(a1)}, {k_}))")
+                L.append(f"X_, Y_, Z_ = np.array({V(R[0])}), np.array({V(R[1])}), np.array({V(R[2])})")
+                L.append(f"c0 = np.array({V(c)}) - {f(reach)} * Z_")
+                L.append("pts = [c0] + [c0 + Rw * (np.cos(t) * X_ + np.sin(t) * Y_) for t in ts]")
+                L.append("w = cq.Wire.makePolygon([cq.Vector(*p) for p in pts], close=True)")
+                L.append(f"body = body.intersect(cq.Workplane().add(cq.Solid.extrudeLinear(cq.Face.makeFromWires(w), "
+                         f"cq.Vector(*(2 * {f(reach)} * Z_)))))")
         else:
             L.append(f"\n# feature {n + 1}: {ft['op']}, along {V(ft['d'])}, {f(ft['z1'] - ft['z0'])} mm")
             L.append(f"plane = cq.Plane(origin={V(ft['z0'] * R[2])}, xDir={V(R[0])}, normal={V(R[2])})")

@@ -103,11 +103,45 @@ def run(py, out, env=None, paths=(), timeout=900):
     penv = dict(os.environ, **env)
     if paths:
         penv["PYTHONPATH"] = os.pathsep.join(paths + ([penv["PYTHONPATH"]] if penv.get("PYTHONPATH") else []))
-    try:
-        r = subprocess.run([sys.executable, py, out], capture_output=True, text=True, timeout=timeout, env=penv)
-    except subprocess.TimeoutExpired:
+    rc, stdout, stderr = _run_child([sys.executable, py, out], penv, timeout)
+    if rc == "timeout":
         return False, "", "script timed out"
-    if r.returncode != 0 or not os.path.exists(out):
-        tail = (r.stderr or r.stdout).strip().splitlines()[-1:] or ["no output"]
-        return False, r.stdout, tail[0][:200]
-    return True, r.stdout, ""
+    if rc == "memory":
+        return False, "", "script stopped: memory"
+    if rc != 0 or not os.path.exists(out):
+        tail = (stderr or stdout).strip().splitlines()[-1:] or ["no output"]
+        return False, stdout, tail[0][:200]
+    return True, stdout, ""
+
+
+def _run_child(cmd, env, timeout):
+    """(returncode or "timeout" or "memory", stdout, stderr): the child stopped past the timeout, or once its
+    resident memory passes TO2CAD_SCRIPT_MEM_GB (default 2.5): OCC's face unification in a script's clean() can
+    run away as in the search (ABC 00007014: past 3 GB checking the script of a model that was rejected anyway)."""
+    import tempfile
+    mem = float(os.environ.get("TO2CAD_SCRIPT_MEM_GB", "2.5")) * 1e9
+    with tempfile.TemporaryFile("w+") as fo, tempfile.TemporaryFile("w+") as fe:
+        p = subprocess.Popen(cmd, stdout=fo, stderr=fe, text=True, env=env)
+        try:
+            import psutil
+            proc = psutil.Process(p.pid)
+        except Exception:
+            proc = None
+        t0, rc = time.time(), None
+        while p.poll() is None:
+            if time.time() - t0 > timeout:
+                rc = "timeout"
+            elif proc is not None:
+                try:
+                    if proc.memory_info().rss > mem:
+                        rc = "memory"
+                except Exception:
+                    pass
+            if rc is not None:
+                p.kill()
+                p.wait()
+                return rc, "", ""
+            time.sleep(0.1)
+        fo.seek(0)
+        fe.seek(0)
+        return p.returncode, fo.read(), fe.read()

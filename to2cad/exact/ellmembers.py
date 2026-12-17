@@ -100,24 +100,29 @@ def _members(mesh, tol, log):
     spacing = np.sqrt(mesh.area / len(P))
     tree = cKDTree(P)
     rad = 4.0 * spacing
-    nb = tree.query_ball_point(P, rad)
-    U = np.zeros((len(P), 3))
-    ok = np.zeros(len(P), bool)
-    for i, js in enumerate(nb):
-        if len(js) < 8:
-            continue
-        M = N[js].T @ N[js]
-        w, v = np.linalg.eigh(M)
-        if w[1] > 1e-9 and w[0] / w[1] < PLANAR:
-            ok[i] = True
-            U[i] = v[:, 0]
-    rows, cols = [], []
-    for i in np.flatnonzero(ok):
-        for j in nb[i]:
-            if j > i and ok[j] and abs(U[i] @ U[j]) > AGREE:
-                rows.append(i)
-                cols.append(j)
-    if not rows:
+    # each point's neighbours within rad (itself included), as pairs: the normals' second moment per point and
+    # the links between agreeing points without a Python loop over the points (a loop over 20000 points was
+    # most of the bar stage's time on parts that are no frames)
+    pr = tree.query_pairs(rad, output_type="ndarray")
+    n_pts = len(P)
+    cnt = 1 + np.bincount(pr[:, 0], minlength=n_pts) + np.bincount(pr[:, 1], minlength=n_pts)
+    O = N[:, :, None] * N[:, None, :]
+    M = O.copy()
+    np.add.at(M, pr[:, 0], O[pr[:, 1]])
+    np.add.at(M, pr[:, 1], O[pr[:, 0]])
+    U = np.zeros((n_pts, 3))
+    ok = np.zeros(n_pts, bool)
+    cand = np.flatnonzero(cnt >= 8)
+    if len(cand):
+        w, v = np.linalg.eigh(M[cand])
+        good = (w[:, 1] > 1e-9) & (w[:, 0] < PLANAR * np.where(w[:, 1] > 1e-9, w[:, 1], 1.0))
+        ok[cand[good]] = True
+        U[cand[good]] = v[good][:, :, 0]
+    keep = ok[pr[:, 0]] & ok[pr[:, 1]]
+    pr = pr[keep]
+    keep = np.abs(np.einsum("ij,ij->i", U[pr[:, 0]], U[pr[:, 1]])) > AGREE
+    rows, cols = pr[keep, 0], pr[keep, 1]
+    if not len(rows):
         return []
     n_c, lab = connected_components(coo_matrix((np.ones(len(rows)), (rows, cols)), shape=(len(P),) * 2),
                                     directed=False)

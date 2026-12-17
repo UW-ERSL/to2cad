@@ -293,6 +293,32 @@ def _rods_on_cut(piece, n, d, tol):
     from to2cad.exact import rods as R, struts
     n = np.asarray(n, float)
     size = float(np.linalg.norm(piece.extents))
+    key = _piece_key(piece, n, d, size)
+    if key in _NO_RODS:                          # the same piece, cut the same way, had no rods before
+        return None
+    res = _rods_on_cut1(piece, n, d, tol, R, struts, Result, size)
+    if res is None:
+        _NO_RODS.add(key)
+    return res
+
+
+# Pieces whose rod fit found nothing, in this process: a part with symmetry gives congruent pieces for its
+# symmetric cuts (ABC 00007806: 8 rod fits over 4 congruent pairs, 27 s), and the fit is geometric, so a piece
+# congruent to one that failed fails too. The key is unchanged by rotation and mirroring: area, volume,
+# principal moments, the cap's area on the cut. Only failures are kept, so a fit that finds rods always runs.
+_NO_RODS = set()
+
+
+def _piece_key(piece, n, d, size):
+    on_cut = np.abs(np.asarray(piece.triangles_center) @ n - d) < 1e-6 * size
+    on_cut &= np.abs(np.abs(np.asarray(piece.face_normals) @ n) - 1.0) < 1e-6
+    cap = float(np.asarray(piece.area_faces)[on_cut].sum())
+    I = np.sort(np.abs(np.asarray(piece.principal_inertia_components, float)))
+    v = [piece.area / size ** 2, abs(piece.volume) / size ** 3, cap / size ** 2] + list(I / max(abs(piece.volume) * size ** 2, 1e-300))
+    return tuple(np.round(np.asarray(v) / 1e-4).astype(np.int64).tolist())
+
+
+def _rods_on_cut1(piece, n, d, tol, R, struts, Result, size):
     for found, gap in ((lambda: R.fit_rods(piece, tol, log=lambda *a: None), R.NODE_GAP),
                        (lambda: R.fit_bent(piece, tol, log=lambda *a: None, hybrid=True), R.BENT_NODE_GAP)):
         f = found()
@@ -396,7 +422,11 @@ def split(mesh, opts, log=print):
     groups = sorted(((float(mesh.area_faces[g].sum()), n, d) for n, d, g in _flat_groups(mesh, size)
                      if mesh.area_faces[g].sum() > 0.02 * mesh.area), key=lambda x: -x[0])
     V = np.asarray(mesh.vertices, float)
+    from to2cad.exact.exact import _deadline
+    dl = _deadline()
     for _, n, d in groups:
+        if dl is not None and time.time() >= dl:   # the run's time is spent: no more cutting planes (ABC 00008128:
+            break                                  # 98 s from 192 s; not at the hybrid's share: 00000738 needed more)
         h = V @ n - d
         if h.max() < 0.05 * size or h.min() > -1e-6 * size:     # nothing in front, or the face is not inside
             continue
@@ -445,6 +475,7 @@ def split(mesh, opts, log=print):
 def reconstruct(mesh, opts, log=print, rods_only=False):
     """rods_only: only rods on a base (seconds), not the split into pieces (a whole-part segmentation, minutes on
     some parts): tried after an accepted composition, whose model it replaces when it passes."""
+    _NO_RODS.clear()
     # planes only (plates): the general path builds it, as one part. A curved surface's facets meet their
     # neighbours at small angles; between planes the edges are sharp
     a = np.degrees(mesh.face_adjacency_angles)

@@ -107,6 +107,13 @@ class SymmetryProbe:
         dp = np.abs(np.einsum("ij,ij->i", P - self.ref[j], self.ref_n[j]))
         return np.where(d < 3 * self.spacing, np.minimum(d, dp), d)
 
+    def quick(self, T, n=800):
+        """Mean distance over a fixed fifth of the points: a cheap first look. detect() drops a candidate only
+        when this is three times its threshold, so the full error decides every symmetry that could pass."""
+        if not hasattr(self, "_sub"):
+            self._sub = np.random.default_rng(7).permutation(len(self.pts))[:n]
+        return float(self.distance(transform_points(T, self.pts[self._sub])).mean())
+
     def error(self, T):
         """Mean distance; returns inf when the worst points are far off (outline mismatch)."""
         d = self.distance(transform_points(T, self.pts))
@@ -153,6 +160,11 @@ def detect(mesh, tol, log=print, max_order=12):
 
     def refine_center_mirror(i, c):
         n = R[:, i]
+        # far off at the centroid (on every plane of mirror symmetry): no refinement (ABC 00007806: symmetry took
+        # 9 s of 4000-point checks, most of them on candidates far from passing)
+        q = probe.quick(group_matrices(SymmetrySpec(center=c, axes=R, mirrors=(i,)))[1])
+        if q > 3 * thr:
+            return c, q
 
         def f(s):
             spec = SymmetrySpec(center=c + s * n, axes=R, mirrors=(i,))
@@ -186,7 +198,11 @@ def detect(mesh, tol, log=print, max_order=12):
             return rot_err(axis, n, c)
         errs = {}
         for n in range(2, max_order + 1):
-            errs[n] = rot_err(axis, n, center)
+            T = np.eye(4)
+            T[:3, :3] = R @ _rot(np.eye(3)[axis], 2 * np.pi / n) @ R.T
+            T[:3, 3] = center - T[:3, :3] @ center
+            q = probe.quick(T)
+            errs[n] = q if q > 3 * thr else rot_err(axis, n, center)
         good = [n for n, e in errs.items() if e < thr]
         lines.append(f"rotation about frame {'xyz'[axis]}: " +
                      " ".join(f"C{n}:{e:.3f}" for n, e in errs.items()))

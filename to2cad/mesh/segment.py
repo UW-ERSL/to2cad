@@ -897,6 +897,9 @@ def _arc_span_deg(p):
     return float(np.degrees(2 * np.pi - gaps.max()))
 
 
+TIME_CHECK = [None]    # a callable(what) that raises when the caller's time is up (exact sets it for the general path)
+
+
 def refit_odd_regions(prims, mesh, tol, log=print, seed=0, min_cover=0.9, group=None):
     """Re-segment odd regions with world-axis planes and cylinders.
 
@@ -945,6 +948,9 @@ def refit_odd_regions(prims, mesh, tol, log=print, seed=0, min_cover=0.9, group=
     adj = mesh.face_adjacency
     in_pool = np.zeros(len(F), bool)
     in_pool[pool] = True
+    # every inliers() call takes faces of the pool: the adjacency between pool faces is all it needs (the whole
+    # mesh's, searched with np.isin 200 times a pass, took minutes on 42702 triangles, ABC 00006247)
+    adj = adj[in_pool[adj[:, 0]] & in_pool[adj[:, 1]]]
     cosang = np.cos(np.radians(25))
     E = np.eye(3)
 
@@ -970,6 +976,8 @@ def refit_odd_regions(prims, mesh, tol, log=print, seed=0, min_cover=0.9, group=
     good = [i for i, p in enumerate(prims) if i not in odd and p.kind in ("plane", "cylinder", "cone", "torus")]
     absorbed = {}
     while len(remaining) >= 2:
+        if TIME_CHECK[0] is not None:
+            TIME_CHECK[0]("refitting odd regions")
         best = None
         for pr in images:
             sel = inliers(pr, remaining)

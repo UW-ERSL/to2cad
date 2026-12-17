@@ -71,11 +71,38 @@ def props(shape):
     return g.Mass(), h.Mass(), b.Get(), (c.X(), c.Y(), c.Z())
 
 
+def read_step(f):
+    """The solids of a STEP file, all its roots together: an ABC STEP can hold an empty compound before the solid
+    (00004096, 21 others of the 11-30 face models), and the first root alone read as volume 0, so the model was
+    counted as an STL/STEP mismatch and left out."""
+    import cadquery as cq
+    s = cq.importers.importStep(f)
+    sol = [x for v in s.vals() if isinstance(v, cq.Shape) for x in v.Solids()]
+    if not sol:
+        return s.val()
+    return sol[0] if len(sol) == 1 else cq.Compound.makeCompound(sol)
+
+
 def compare(a, b):
     """Differences between the solids in two STEP files: volume and area relative, box and centre of the
     diagonal of a's box."""
     import cadquery as cq
-    (va, aa, ba, ca), (vb, ab, bb, cb) = (props(cq.importers.importStep(f).val()) for f in (a, b))
+    (va, aa, ba, ca), (vb, ab, bb, cb) = (props(read_step(f)) for f in (a, b))
+    L = max(x - y for x, y in zip(ba[3:], ba[:3]))
+    return dict(volume=abs(va - vb) / va, area=abs(aa - ab) / aa,
+                bbox=max(abs(x - y) for x, y in zip(ba, bb)) / L,
+                centre=max(abs(x - y) for x, y in zip(ca, cb)) / L)
+
+
+def compare_stl(stl, b):
+    """compare() with an STL as the reference (an ABC model whose STEP is another part): the STL as the pipeline reads
+    it (units m), against the solid in the STEP file b."""
+    from to2cad.core import load_mesh
+    m = load_mesh(stl, 'm')
+    va, aa = float(m.volume), float(m.area)
+    ba = list(m.bounds[0]) + list(m.bounds[1])
+    ca = list(m.center_mass)
+    vb, ab, bb, cb = props(read_step(b))
     L = max(x - y for x, y in zip(ba[3:], ba[:3]))
     return dict(volume=abs(va - vb) / va, area=abs(aa - ab) / aa,
                 bbox=max(abs(x - y) for x, y in zip(ba, bb)) / L,
@@ -261,9 +288,12 @@ def main():
     if len(sys.argv) == 4 and sys.argv[1] == '--compare':       # one comparison, as JSON (see one())
         print(json.dumps(compare(sys.argv[2], sys.argv[3])))
         return
+    if len(sys.argv) == 4 and sys.argv[1] == '--compare-stl':   # the same, against the STL (see run_abc.one)
+        print(json.dumps(compare_stl(sys.argv[2], sys.argv[3])))
+        return
     if len(sys.argv) == 3 and sys.argv[1] == '--volume':        # a model's volume, as JSON (see one())
         import cadquery as cq
-        print(json.dumps(dict(volume=props(cq.importers.importStep(sys.argv[2]).val())[0])))
+        print(json.dumps(dict(volume=props(read_step(sys.argv[2]))[0])))
         return
     ap = argparse.ArgumentParser()
     ap.add_argument('dir')

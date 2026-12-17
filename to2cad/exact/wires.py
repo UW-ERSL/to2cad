@@ -317,6 +317,8 @@ def detect(mesh, tol, log=print, n_samples=30000):
             ph = (i_ + 0.5) / len(h) * 2 * np.pi
             dphi = np.angle(np.exp(1j * (theta - w * z - ph)))
             sel = m_ & (np.abs(dphi) < width)
+            if not sel.any():                    # no point near the peak (a width below the histogram's bins): no
+                break                            # line taken, and the loop would not end (ABC 00000643: 300 s)
             ph = (ph + np.mean(dphi[sel])) % (2 * np.pi)
             dphi = np.angle(np.exp(1j * (theta - w * z - ph)))
             sel = m_ & (np.abs(dphi) < width)

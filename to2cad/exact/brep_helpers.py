@@ -5,6 +5,7 @@ carry a verbatim copy of this module and run without to2cad installed.
 """
 import os
 
+import time
 import numpy as np
 from cadquery import Compound, Shape, Solid, Vector
 from cadquery import func as cf
@@ -200,6 +201,10 @@ def _split_isolated(box, tools, fuzzy, nondestructive, timeout=900):
         os.rmdir(d)
 
 
+DEADLINE = [None]      # time.time() after which no split is started and a running one is stopped (exact sets it for
+                       # the general path: on large parts a split took minutes and ran past the runner's timeout)
+
+
 def split_box(lo, hi, tools, fuzzy=0.0, isolated=True, return_ok=False):
     """Split the box [lo, hi] by all tool faces; returns the cells (solids).
     The OCC splitter occasionally fails (or crashes) on exact configurations; it runs in a child
@@ -213,7 +218,13 @@ def split_box(lo, hi, tools, fuzzy=0.0, isolated=True, return_ok=False):
     for fz, nd in [(fuzzy, True), (max(fuzzy, 1e-8 * size), True), (max(fuzzy, 1e-6 * size), True),
                    (max(fuzzy, 1e-5 * size), True)]:
         box = Solid.makeBox(*(hi - lo), Vector(*lo))
-        cells = _split_isolated(box, tools, fz, nd) if isolated else _split(box, tools, fz, nd)
+        if DEADLINE[0] is not None and isolated:
+            left = DEADLINE[0] - time.time()
+            if left <= 1.0:
+                break
+            cells = _split_isolated(box, tools, fz, nd, timeout=min(900.0, left))
+        else:
+            cells = _split_isolated(box, tools, fz, nd) if isolated else _split(box, tools, fz, nd)
         # a failed split may return the uncut box (or a lost cell); valid cells must also sum to the box
         uncut = bool(tools) and len(cells) == 1 and len(cells[0].Faces()) == 6
         err = abs(sum(c.Volume() for c in cells) - vbox) / vbox if cells else np.inf
@@ -275,16 +286,148 @@ def sew_cells(cells, tol=1e-6):
     return solids[0] if len(solids) == 1 else cf.compound(solids)
 
 
-def safe_clean(shape, mem_gb=2.5, timeout=120):
-    """Unify coplanar / co-surface faces in a child process with a memory limit and a timeout:
-    OCC's face unification occasionally exhausts memory on valid inputs."""
+class _CleanServer:
+    """One child process (python -m to2cad._worker serve) kept for the run: it unifies faces for each request, so
+    a call costs a BRep file each way and not a process start (seconds on Windows). The parent watches the child's
+    memory and time; past either it kills the child, and the next call starts another."""
+
+    def __init__(self, start_timeout=120):
+        import queue
+        import subprocess
+        import sys
+        import threading
+        self.p = subprocess.Popen([sys.executable, "-m", "to2cad._worker", "serve"], stdin=subprocess.PIPE,
+                                  stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, bufsize=1)
+        self.q = queue.Queue()
+        threading.Thread(target=self._read, daemon=True).start()
+        try:
+            import psutil
+            self.proc = psutil.Process(self.p.pid)
+        except Exception:
+            self.proc = None
+        self.ok = self._wait(start_timeout, None) == "ready"
+        if not self.ok:
+            self.kill()
+
+    def _read(self):
+        for line in self.p.stdout:
+            self.q.put(line.strip())
+        self.q.put(None)
+
+    def _wait(self, timeout, mem):
+        import queue
+        import time
+        t0 = time.time()
+        while True:
+            try:
+                return self.q.get(timeout=0.05)
+            except queue.Empty:
+                pass
+            if self.p.poll() is not None or time.time() - t0 > timeout:
+                return None
+            if mem and self.proc is not None:
+                try:
+                    if self.proc.memory_info().rss > mem:
+                        return None
+                except Exception:
+                    return None
+
+    def clean(self, src, dst, timeout, mem):
+        """True when the child wrote dst; False (the child killed) past the memory or the time limit."""
+        return self.request("clean", src, dst, timeout, mem)
+
+    def request(self, op, src, dst, timeout, mem):
+        try:
+            self.p.stdin.write(f"{op}\t{src}\t{dst}\n")
+            self.p.stdin.flush()
+        except Exception:
+            self.kill()
+            return False
+        r = self._wait(timeout, mem)
+        if r is None:
+            self.kill()
+            return False
+        return r == "ok"
+
+    def alive(self):
+        return self.ok and self.p.poll() is None
+
+    def kill(self):
+        self.ok = False
+        try:
+            self.p.kill()
+            self.p.wait(timeout=10)
+        except Exception:
+            pass
+
+
+_SERVER = [None]
+CLEAN_STOPPED = [0]   # unifications stopped in this process (the model keeps those faces; its script must too)
+
+
+def stop_clean_server():
+    """End the clean server (its memory back) once the search is over."""
+    if _SERVER[0] is not None:
+        _SERVER[0].kill()
+        _SERVER[0] = None
+
+
+def _clean_server():
+    s = _SERVER[0]
+    if s is None or not s.alive():
+        s = _CleanServer()
+        _SERVER[0] = s if s.ok else None
+        if s.ok:
+            import atexit
+            atexit.register(s.kill)
+    return _SERVER[0]
+
+
+def safe_mass(shape, timeout, mem_gb=2.5):
+    """core._mass_props of the shape in the clean server, (volume, centre), or None past the time or memory limit or
+    on a crash (the server is then killed): OCC's adaptive volume ran past 4 GB on a solid the pipeline then waited on
+    until the runner's timeout (ABC 00006215)."""
+    import json
+    import os
+    import tempfile
+    d = tempfile.mkdtemp()
+    src, dst = os.path.join(d, "in.brep"), os.path.join(d, "out.json")
+    try:
+        shape.exportBrep(src)
+        srv = _clean_server()
+        if srv is None or not srv.request("mass", src, dst, timeout, int(mem_gb * 1e9)) or not os.path.exists(dst):
+            return None
+        with open(dst) as f:
+            r = json.load(f)
+        return float(r["v"]), tuple(r["c"])
+    except Exception:
+        return None
+    finally:
+        for f in (src, dst):
+            if os.path.exists(f):
+                os.remove(f)
+        os.rmdir(d)
+
+
+def safe_clean(shape, mem_gb=1.5, timeout=120, log=None):
+    """Unify coplanar / co-surface faces in a child process with a memory limit and a timeout: OCC's face
+    unification occasionally exhausts memory on valid inputs (ABC 00000952, 36 triangles: past 3 GB after revolve
+    with cuts; ABC 00006517: after the 2.5D blends), and can crash (ABC 00003403). The child stays for the run
+    (_CleanServer). Past a limit, or on a crash, the shape comes back as it was (faces not unified)."""
     import os
     import tempfile
     d = tempfile.mkdtemp()
     src, dst = os.path.join(d, "in.brep"), os.path.join(d, "out.brep")
+    mem = int(mem_gb * 1e9)
     try:
         shape.exportBrep(src)
-        if not _run_worker(["clean", src, dst, int(mem_gb * 1e9)], timeout, mem=int(mem_gb * 1e9)) or not os.path.exists(dst):
+        srv = _clean_server()
+        done = srv.clean(src, dst, timeout, mem) if srv is not None else \
+            _run_worker(["clean", src, dst, int(2.5e9)], timeout, mem=int(2.5e9))
+        if not done or not os.path.exists(dst):
+            CLEAN_STOPPED[0] += 1
+            if log is not None:
+                log("  face unification stopped (memory, time or a crash in OCC); the faces are left as they are")
             return shape
         out = Shape.importBrep(dst)
         if out.Solids() and abs(out.Volume() - shape.Volume()) < 1e-4 * abs(shape.Volume()):

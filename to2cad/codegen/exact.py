@@ -167,9 +167,13 @@ def _exact_distances(P, shape, closest=False, verify=None):
         if out_foot < best:                      # measured with BRepExtrema, as before
             ok = False
         if not ok:
+            # a foot inside a face is a point of the shape: BRepExtrema can only lower the distance, never raise it
+            # (ABC 00008340: a cylinder face whose parameters span 450 deg, a foot inside it 0.007 mm away; a
+            # neighbouring plane's foot outside its face, 0.004 mm, sent the point to BRepExtrema, which read 2.49 mm
+            # to that face and rejected a model identical to the part's CAD)
             dd = BRepExtrema_DistShapeShape(BRepBuilderAPI_MakeVertex(g).Vertex(), comp)
-            best = dd.Value() if dd.IsDone() else np.inf
-            q = dd.PointOnShape2(1) if dd.IsDone() else None
+            if dd.IsDone() and dd.Value() < best:
+                best, q = dd.Value(), dd.PointOnShape2(1)
         if ok and verify is not None and best > (verify if np.ndim(verify) == 0 else verify[k]):
             dd = BRepExtrema_DistShapeShape(BRepBuilderAPI_MakeVertex(g).Vertex(), comp)
             if dd.IsDone() and dd.Value() < best:
@@ -726,10 +730,48 @@ def revolve_script(rv, name, nd=4):
         inner.append(f"inner_{n}")
     L += ["", f"profile = Face.makeFromWires(outline, [{', '.join(inner)}])",
           "part = Solid.revolve(profile, 360.0, AXIS_POINT, AXIS_POINT + AXIS_DIR)", ""]
+    L += _socket_code(rv, f, vec)
     L += _cut_code(rv, f, vec)
     L += ['if __name__ == "__main__":',
           f'    part.exportStep(sys.argv[1] if len(sys.argv) > 1 else "{name}.step")']
     return "\n".join(L) + "\n"
+
+
+def _socket_code(rv, f, vec):
+    """A socket along the axis (a hexagonal socket with a drill point under it): the profile above is drawn
+    through the outline's farthest corner, so its cavity at the axis is the round hole that the outline's corners
+    touch; that cavity, inside a cylinder just outside the corners over the part's length, is filled again
+    except within the outline's prism."""
+    socks = rv.get("sockets") or []
+    if not socks:
+        return []
+    import numpy as np
+    k = rv["axis"]
+    i, j = [m for m in range(3) if m != k]
+    L = ["# ---- socket along the axis: outline (model coordinates across the axis) as a prism, cut from the",
+         "# profile's cavity at the axis ----",
+         "from cadquery import Solid as _S"]
+    for n, sk in enumerate(socks, 1):
+        if any(e[0] != "line" for e in sk["loop"].edges):
+            raise ValueError("a socket outline with arcs")
+        mid = 0.5 * (sk["h"][0] + sk["h"][1])
+        L += [f"SOCKET_{n} = [                      # corners of the outline, in order",
+              *[f"    ({f(e[1][0])}, {f(e[1][1])})," for e in sk["loop"].edges], "]",
+              f"R_CYL, H_MIN, H_MAX = {f(sk['rc'])}, {f(sk['hmin'])}, {f(sk['hmax'])}   "
+              f"# cylinder round the socket, the part's extent along the axis",
+              f"WALL_MID = {f(mid)}                 # a height of the socket's walls",
+              "",
+              "def _q(a, b, h):",
+              "    p = [0.0, 0.0, 0.0]",
+              f"    p[{i}], p[{j}], p[{k}] = a, b, h",
+              "    return Vector(*p)",
+              "",
+              "cyl = Solid.makeCylinder(R_CYL, H_MAX - H_MIN, AXIS_POINT + AXIS_DIR * H_MIN, AXIS_DIR)",
+              "cavity = [s for s in (cyl - part).Solids() if s.isInside(AXIS_POINT + AXIS_DIR * WALL_MID)][0]",
+              f"outline = Wire.makePolygon([_q(a, b, H_MIN - 1.0) for a, b in SOCKET_{n}], close=True)",
+              "prism = Solid.extrudeLinear(Face.makeFromWires(outline, []), AXIS_DIR * (H_MAX - H_MIN + 2.0))",
+              "part = part.fuse(cavity - prism)", ""]
+    return L
 
 
 def _cut_code(rv, f, vec):
@@ -956,7 +998,21 @@ def stacked_script(p25, name, nd=4):
               "def edges_at(points):",
               "    es = part.Edges()",
               "    return [min(es, key=lambda e: e.distance(Vertex.makeVertex(*p))) for p in points]", ""]
+        if any(b["kind"] == "cove" for b in bl):  # a round cut along convex edges: its tool, as the model makes it
+            import inspect
+            import textwrap
+            from to2cad.exact import blends as blends_
+            L += ["# ---- coves: a circle swept along the cove's axis (the edges' outline, offset), cut " + "-" * 20,
+                  "import numpy as np", "import shapely", "import cadquery as cq", ""]
+            for fn in (blends_._cap_face, blends_._on_cap, blends_._ordered_points, blends_.cove_tool):
+                L += [textwrap.dedent(inspect.getsource(fn)).rstrip(), "", ""]
         for b in bl:
+            if b["kind"] == "cove":
+                o_ = b.get("offset", (0.0, 0.0))
+                L.append(f"part = part.cut(cove_tool({f(b['size'])}, edges_at([")
+                L += [f"    ({f(p[0])}, {f(p[1])}, {f(p[2])})," for p in b["points"]]
+                L.append(f"]), ({f(o_[0])}, {f(o_[1])}), part))")
+                continue
             L.append(f"part = part.{'fillet' if b['kind'] == 'fillet' else 'chamfer'}({f(b['size'])}, "
                      + ("" if b["kind"] == "fillet" else "None, ") + "edges_at([")
             L += [f"    ({f(p[0])}, {f(p[1])}, {f(p[2])})," for p in b["points"]]
@@ -966,7 +1022,19 @@ def stacked_script(p25, name, nd=4):
             if ln.startswith("from cadquery import ") and "Vector" in ln and "Vertex" not in ln:
                 L[n_] = ln + ", Vertex"
                 break
-    L.append("part = part.clean()")
+    rh = p25.get("round_holes") or []
+    if rh:
+        from to2cad.exact.roundholes import code as rh_code
+        L += rh_code(rh, p25["axis"], f)
+        for n_, ln in enumerate(L):
+            if ln.startswith("from cadquery import ") and " as " not in ln:
+                have = {x.strip() for x in ln[len("from cadquery import "):].split(",")}
+                L[n_] = "from cadquery import " + ", ".join(sorted(have | {"Edge", "Solid", "Vector", "Wire"}))
+                break
+    if not p25.get("noclean"):
+        L.append("part = part.clean()")
+    else:                                    # as the model: its unification was stopped
+        L.append("# no final clean: OCC's face unification was stopped on this model (it crashed or ran away)")
     L += ["", 'if __name__ == "__main__":',
           f'    part.exportStep(sys.argv[1] if len(sys.argv) > 1 else "{name}.step")']
     return "\n".join(L) + "\n"
@@ -993,22 +1061,43 @@ def _crosscut_code(xc, f):
          "    face = Face.makeFromWires(Wire.assembleEdges(es), [])",
          "    return Solid.extrudeLinear(face.translate(Vector(*along) * lo), Vector(*along) * (hi - lo))", ""]
     P = lambda q: f"({f(q[0])}, {f(q[1])})"
+
+    def outline(Lp):
+        out = ["outline = ["]
+        for e in Lp.edges:
+            if e[0] == "line":
+                out.append(f"    (\"line\", {P(e[1])}, {P(e[2])}),")
+            elif e[0] == "arc":
+                out.append(f"    (\"arc\", {P(e[1])}, {P(e[2])}, {P(e[3])}),")
+            elif e[0] == "circle":
+                out.append(f"    (\"circle\", {P(e[1])}, {f(e[2])}),")
+            else:
+                raise ValueError(f"a {e[0]} in a cut outline")
+        return out + ["]"]
     for n, cu in enumerate(xc, 1):
         w, h = plane_frame(cu["j"])
         along = np.eye(3)[cu["j"]]
+        c = cu.get("clip")
+        if c is not None:                        # a pocket with a slanted floor: the wedge beyond the floor's
+            wk, hk = plane_frame(c["k"])         # plane, within the pocket's outline along k
+            L.append(f"# cut {n}: a pocket along {'xyz'[c['k']]} with a slanted floor")
+            L.append("tool = None")
+            for Lp in cu["loops"]:
+                L += outline(Lp)
+                L.append(f"piece = cross_prism({tup(w)}, {tup(h)}, {tup(along)}, outline, {f(cu['lo'])}, {f(cu['hi'])})")
+                L.append("tool = piece if tool is None else tool + piece")
+            L.append("pocket = None")
+            for Lp in c["loops"]:
+                L += outline(Lp)
+                L.append(f"piece = cross_prism({tup(wk)}, {tup(hk)}, {tup(np.eye(3)[c['k']])}, outline, "
+                         f"{f(c['lo'])}, {f(c['hi'])})")
+                L.append("pocket = piece if pocket is None else pocket + piece")
+            L.append("part = part - tool.intersect(pocket)")
+            L.append("")
+            continue
         for Lp in cu["loops"]:
             L.append(f"# cut {n} along {'xyz'[cu['j']]}")
-            L.append("outline = [")
-            for e in Lp.edges:
-                if e[0] == "line":
-                    L.append(f"    (\"line\", {P(e[1])}, {P(e[2])}),")
-                elif e[0] == "arc":
-                    L.append(f"    (\"arc\", {P(e[1])}, {P(e[2])}, {P(e[3])}),")
-                elif e[0] == "circle":
-                    L.append(f"    (\"circle\", {P(e[1])}, {f(e[2])}),")
-                else:
-                    raise ValueError(f"a {e[0]} in a cut outline")
-            L.append("]")
+            L += outline(Lp)
             L.append(f"part = part - cross_prism({tup(w)}, {tup(h)}, {tup(along)}, outline, "
                      f"{f(cu['lo'])}, {f(cu['hi'])})")
             L.append("")
@@ -1024,9 +1113,11 @@ def _revolved_code(revs, k, f, P):
     axes = "xyz"
     rad = ["0", "0", "0"]
     rad[i] = "1"
+    tan = ["0", "0", "0"]
+    tan[j] = "1"
 
     def key(ft):
-        return (ft["op"], ft["mode"], tuple((e[0],) + tuple(tuple(np.round(np.asarray(q, float), 9)) if m else q
+        return (ft["op"], ft["mode"], ft.get("sector"), tuple((e[0],) + tuple(tuple(np.round(np.asarray(q, float), 9)) if m else q
                                                             for m, q in enumerate(e[1:], 1))
                                             for L_ in ft["loops"] for e in L_.edges))
     groups = []
@@ -1058,6 +1149,17 @@ def _revolved_code(revs, k, f, P):
          '    """Profile rings (outline first, then holes) revolved about the axis through axis along DIR."""',
          "    face = Face.makeFromWires(Wire.assembleEdges(rings[0]), [Wire.assembleEdges(r) for r in rings[1:]])",
          "    return Solid.revolve(face, 360.0, Vector(*axis), Vector(*axis) + Vector(*DIR))", ""]
+    if any(ft.get("sector") is not None for ft in revs):
+        L += [f"TANG = ({', '.join(tan)})", "", "",
+              "def wedge(axis, t0, t1, R):",
+              '    """The wedge about the axis between the angles t0 and t1 (degrees from RADIAL towards TANG)."""',
+              "    n = max(3, math.ceil((t1 - t0) / 30.0)) + 1",
+              "    rr = R / math.cos(math.radians(15.0))",
+              "    c = Vector(*axis) - Vector(*DIR) * R",
+              "    ts = [math.radians(t0 + (t1 - t0) * q / (n - 1)) for q in range(n)]",
+              "    pts = [c] + [c + Vector(*RADIAL) * (rr * math.cos(t)) + Vector(*TANG) * (rr * math.sin(t)) for t in ts]",
+              "    return Solid.extrudeLinear(Face.makeFromWires(Wire.makePolygon(pts, close=True)), Vector(*DIR) * (2 * R))",
+              ""]
     for n, g in enumerate(groups, 1):
         ft = g[0]
         what = {"add": "boss", "cut": "cut"}[ft["op"]]
@@ -1072,10 +1174,11 @@ def _revolved_code(revs, k, f, P):
             L += [f"            {e}," for e in edges(Lp)]
             L.append("        ],")
         L.append("    ]")
-        if ft["op"] == "cut":
-            L.append("    part = part - revolved(axis, rings)")
-        else:
-            L.append("    part = part + revolved(axis, rings)")
+        body = "revolved(axis, rings)"
+        if ft.get("sector") is not None:         # a group about part of its axis: the feature only in its sector
+            body = (f"revolved(axis, rings).intersect(wedge(axis, {f(ft['sector'][0])}, {f(ft['sector'][1])}, "
+                    f"{f(ft['reach'])}))")
+        L.append(f"    part = part {'-' if ft['op'] == 'cut' else '+'} {body}")
         L.append("")
     return L
 
@@ -1187,6 +1290,21 @@ def generate(res, name, tol, log=print, unverified=None, forms_only=False):
                 return code, "feature", msg
         else:
             msgs.append("composed-feature script " + msg)
+        code = None
+    tv = res.extras.get("threeview")
+    if tv is not None:                           # the intersection of three views: one extruded outline each
+        from to2cad.exact import threeview
+        for nd in (4, 10):
+            try:
+                code = threeview.cadquery_code(tv, name, nd)
+            except ValueError as e:
+                msgs.append(f"three-view script: {e}")
+                break
+            ok, msg = _v(code)
+            if ok:
+                return code, "feature", msg
+        else:
+            msgs.append("three-view script " + msg)
         code = None
     if forms_only:                               # the model's own forms only (an approximate model): no plate or
         info = res.extras.get("brep")          # feature detection on the solid (minutes on a large rejected solid:

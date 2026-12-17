@@ -329,10 +329,26 @@ def find_blends(mesh, solid, patches, tol, log=print, robust=False, collect=None
                     log(f"  blends: the cross-section of a blend of {len(comp)} faces fits no fillet or chamfer")
                     return None
                 continue
+            if Lg <= 1e-9:                       # the patch's vertices all lie on the edge: no width to measure
+                continue                         # (ABC 00006215: a division by zero ended the 2.5D attempt)
             ch = np.cos(beta / 2)
             fi = np.tan(beta / 2) * (1 / np.sin(beta / 2) - 1)
             kind = "chamfer" if abs(dmid / Lg - ch) < abs(dmid / Lg - fi) else "fillet"
             size = Lg if kind == "chamfer" else Lg * np.tan(beta / 2)
+            from to2cad.exact.prism25 import extended
+            if extended() and abs(dmid / Lg - 1.0) < abs(dmid / Lg - ch) and abs(dmid / Lg - 1.0) < 0.15:
+                # a cove: a round cut along a convex edge, its axis at or near the edge (ABC 00001289: r 12.5 along
+                # the top edges of two stacked hexagons, the axis 0.6 inside the edge on the top face); the edge lies
+                # about one radius from the surface, as far as the legs. The circle is fitted to the blend's
+                # vertices across the edge: radius and the axis's offset from the edge
+                cv = _cove_fit(e, fs, Vm, sel, edges, solid)
+                if cv is None:
+                    log(f"  blends: a cove under a blend of {len(comp)} faces could not be fitted")
+                    return None
+                found.append(("cove", cv[0], tuple(np.array(mid.toTuple())), cv[1]))
+                if collect is not None:
+                    collect.append(("cove", float(cv[0])))
+                continue
             if kind == "fillet" and e.geomType() in ("LINE", "CIRCLE") and len(Vm) >= 6:
                 # the radius from a circle fitted to the blend's vertices across the edge: the leg above misses
                 # the facets next to a face that are within the wall angle of it (a coarse fillet, 5 segments:
@@ -362,6 +378,19 @@ def find_blends(mesh, solid, patches, tol, log=print, robust=False, collect=None
             continue
         if unmeasured:
             continue
+        if found and all(f[0] == "cove" for f in found):
+            from to2cad.mesh.snap2d import nice_any
+            r_ = nice_any(float(np.median([f[1] for f in found])), tol / 4)
+            off = np.median(np.array([f[3] for f in found]), axis=0)
+            off = [nice_any(float(off[0]), tol / 4) + 0.0, nice_any(float(off[1]), tol / 4) + 0.0]
+            pts = [tuple(np.array(edges[m].positionAt(0.5).toTuple())) for m in sel]
+            out.append(dict(kind="cove", size=r_, offset=off, points=pts))
+            log(f"  blends: cove r {r_:g} mm on {len(pts)} edge(s), axis {off[0]:g} mm into the face and "
+                f"{off[1]:g} mm off it")
+            continue
+        if any(f[0] == "cove" for f in found):
+            log(f"  blends: a blend of {len(comp)} faces reads as a cove and as another blend")
+            return None
         kinds = {f[0] for f in found}
         if len(kinds) > 1:
             if below:
@@ -456,6 +485,9 @@ def _measure_section(e, normals, X, poly, S, cpS, dmid, tol):
     beta = float(np.arccos(np.clip(t1 @ t2, -1.0, 1.0)))
     if not np.radians(20) < beta < np.radians(170):
         return None
+    # the wedge's bisector from the faces themselves; the sampled direction only chose the side (on a circular edge it
+    # was 0.6, 0.8 for a right angle: a fillet r 1 around a slot's rounded end read as a chamfer 0.57, ABC 00004488)
+    b = (t1 + t2) / np.linalg.norm(t1 + t2)
     sh = np.sin(beta / 2)
     r_d = dmid / (1 / sh - 1)                     # fillet radius and chamfer leg that give the distance dmid
     L_d = dmid / np.cos(beta / 2)
@@ -543,9 +575,160 @@ def edges_at(solid, points):
     return sel
 
 
+def _chains(es, eps=1e-6):
+    """The edges in connected chains (each ordered end to end)."""
+    left = list(es)
+    out = []
+    while left:
+        ch = [left.pop(0)]
+        grown = True
+        while grown:
+            grown = False
+            for e in list(left):
+                a, b = e.startPoint(), e.endPoint()
+                s0, s1 = ch[0].startPoint(), ch[-1].endPoint()
+                if (a - s1).Length < eps:
+                    ch.append(e)
+                elif (b - s0).Length < eps:
+                    ch.insert(0, e)
+                elif (b - s1).Length < eps:
+                    ch.append(e.reversed() if hasattr(e, "reversed") else e)
+                elif (a - s0).Length < eps:
+                    ch.insert(0, e.reversed() if hasattr(e, "reversed") else e)
+                else:
+                    continue
+                left.remove(e)
+                grown = True
+        out.append(ch)
+    return out
+
+
+def _cap_face(solid, es):
+    """The planar face of the solid whose plane holds the most edges of es (the cap their chain outlines; a vertical
+    edge at a corner of the outline, picked up by the blend at its top, is not on it), when it holds at least half
+    of them; else None."""
+    best = None
+    for e in es:
+        for f in e.ancestors(solid, "Face").Faces():
+            if f.geomType() != "PLANE":
+                continue
+            n = np.array(f.normalAt().toTuple())
+            o = np.array(f.Center().toTuple())
+            k = sum(all(abs((np.array(x.positionAt(t).toTuple()) - o) @ n) < 1e-6 for t in (0.0, 0.5, 1.0)) for x in es)
+            if best is None or k > best[0]:
+                best = (k, f)
+    return best[1] if best is not None and 2 * best[0] >= len(es) else None
+
+
+def _on_cap(cap, es):
+    n = np.array(cap.normalAt().toTuple())
+    o = np.array(cap.Center().toTuple())
+    return [x for x in es if all(abs((np.array(x.positionAt(t).toTuple()) - o) @ n) < 1e-6 for t in (0.0, 0.5, 1.0))]
+
+
+def _cove_fit(e, fs, Vm, sel, edges, solid):
+    """(radius, (u, v)) of the circle through the blend's vertices across the straight edge e: u along the cap face
+    (the face of the two holding the whole chain; else the larger one), from the edge inwards; v along the cap's
+    outward normal. None when the fit is poor."""
+    if e.geomType() != "LINE" or len(Vm) < 5:
+        return None
+    cap = _cap_face(solid, [edges[m] for m in sel]) or max(fs, key=lambda f: f.Area())
+    n = np.array(cap.normalAt(e.positionAt(0.5)).toTuple())
+    t = np.array(e.tangentAt(0.5).toTuple())
+    p = np.array(e.positionAt(0.5).toTuple())
+    u = np.cross(n, t)
+    if (np.array(cap.Center().toTuple()) - p) @ u < 0:
+        u = -u                                   # towards the cap's inside
+    X = np.c_[(Vm - p) @ u, (Vm - p) @ n]
+    A = np.c_[2 * X, np.ones(len(X))]
+    sol, *_ = np.linalg.lstsq(A, (X ** 2).sum(1), rcond=None)
+    c = sol[:2]
+    r = float(np.sqrt(max(sol[2] + c @ c, 0.0)))
+    res = np.abs(np.linalg.norm(X - c, axis=1) - r)
+    if r <= 0 or res.max() > 0.05 * r:
+        return None
+    return r, (float(c[0]), float(c[1]))
+
+
+def _ordered_points(wire):
+    """The vertices of a wire in order along it (BRepTools_WireExplorer)."""
+    from OCP.BRepTools import BRepTools_WireExplorer
+    from OCP.BRep import BRep_Tool
+    ex = BRepTools_WireExplorer(wire.wrapped)
+    out = []
+    while ex.More():
+        p = BRep_Tool.Pnt_s(ex.CurrentVertex())
+        out.append(np.array([p.X(), p.Y(), p.Z()]))
+        ex.Next()
+    return out
+
+
+def cove_tool(r, es, offset=(0.0, 0.0), solid=None):
+    """The material a cove removes: a circle of radius r swept along the cove's axis. A whole outline of the cap face
+    (every edge of one of its wires selected, short ones aside) is offset inwards by offset[0] as a polygon (mitred
+    corners) and moved offset[1] along the cap's outward normal; other edges get one straight tool each, moved the
+    same way and run on by r past both ends."""
+    import cadquery as cq
+    import shapely
+    cap = _cap_face(solid, es) if solid is not None else None
+    if cap is not None:
+        es = _on_cap(cap, es)                    # the corner edges across the cap: the mitred path covers them
+    tool, done = None, set()
+
+    def add(t):
+        nonlocal tool
+        tool = t if tool is None else tool.fuse(t)
+
+    def sweep(path):
+        e0 = path.Edges()[0]
+        circ = cq.Wire.assembleEdges([cq.Edge.makeCircle(r, e0.positionAt(0.0), e0.tangentAt(0.0))])
+        return cq.Solid.sweep(circ, [], path, makeSolid=True, transitionMode="right")
+    if cap is not None:
+        n = np.array(cap.normalAt().toTuple())
+        a = np.cross(n, [1.0, 0, 0] if abs(n[0]) < 0.9 else [0, 1.0, 0])
+        a /= np.linalg.norm(a)
+        b = np.cross(n, a)
+        for w in [cap.outerWire()] + list(cap.innerWires()):
+            we = w.Edges()
+            mine = [x for x in we if any(x.isSame(y) for y in es)]
+            short = [x for x in we if x.Length() < 0.05 * r]
+            if not mine or len(mine) + len([x for x in short if x not in mine]) < len(we):
+                continue
+            P = _ordered_points(w)
+            o = P[0]
+            Q = np.array([[(q - o) @ a, (q - o) @ b] for q in P])
+            g = shapely.Polygon(Q).buffer(0)
+            outer = w.isSame(cap.outerWire())
+            # inwards: into the cap face (the outline shrinks; a hole's outline grows)
+            g = g.buffer(-offset[0] if outer else offset[0], join_style="mitre", mitre_limit=10.0)
+            if g.is_empty or g.geom_type != "Polygon":
+                raise ValueError("the cove's axis path vanishes")
+            Q2 = shapely.simplify(g, 1e-3 * r).exterior.coords[:-1]   # (the seam's sliver edges dropped)
+            V3 = [cq.Vector(*(o + q[0] * a + q[1] * b + offset[1] * n)) for q in Q2]
+            add(sweep(cq.Wire.makePolygon(V3, close=True)))
+            done |= {id(x) for x in es if any(x.isSame(y) for y in mine)}
+    for e in es:
+        if id(e) in done or e.Length() < 1e-9:
+            continue
+        p0, p1 = np.array(e.startPoint().toTuple()), np.array(e.endPoint().toTuple())
+        t = (p1 - p0) / np.linalg.norm(p1 - p0)
+        sh = np.zeros(3)
+        if cap is not None:
+            n = np.array(cap.normalAt(e.positionAt(0.5)).toTuple())
+            u = np.cross(n, t)
+            if (np.array(cap.Center().toTuple()) - np.array(e.positionAt(0.5).toTuple())) @ u < 0:
+                u = -u
+            sh = offset[0] * u + offset[1] * n
+        add(sweep(cq.Wire.makePolygon([cq.Vector(*(p0 + sh - r * t)), cq.Vector(*(p1 + sh + r * t))], close=False)))
+    return tool
+
+
 def apply_blends(solid, blends):
     for b in blends:
         es = edges_at(solid, b["points"])
+        if b["kind"] == "cove":
+            solid = solid.cut(cove_tool(b["size"], es, b.get("offset", (0.0, 0.0)), solid))
+            continue
         if b["kind"] == "fillet":
             try:
                 solid = solid.fillet(b["size"], es)

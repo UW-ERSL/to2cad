@@ -49,6 +49,82 @@ def _fit_axis(n, p, w, e, i, j):
     return a3
 
 
+
+
+
+def _not_ring_planes(mesh, comp, sel, a3, e, tol):
+    """Facets of comp (among sel) in connected coplanar regions (normals within 0.5 deg) whose vertices at one
+    height (within tol / 4) differ in radius about the axis by more than tol: planes, not a surface of revolution."""
+    import trimesh
+    comp = np.asarray(comp)
+    pos = {f: q for q, f in enumerate(comp)}
+    idx = comp[sel]
+    inc = np.zeros(len(mesh.faces), bool)
+    inc[idx] = True
+    adj = mesh.face_adjacency
+    E = adj[inc[adj[:, 0]] & inc[adj[:, 1]]]
+    N = mesh.face_normals
+    same = np.einsum("ij,ij->i", N[E[:, 0]], N[E[:, 1]]) > np.cos(np.radians(0.5))
+    out = np.zeros(len(comp), bool)
+    V = np.asarray(mesh.vertices, float) - a3
+    for c in trimesh.graph.connected_components(E[same], nodes=idx, min_len=1):
+        c = np.asarray(c)
+        vi = np.unique(mesh.faces[c])
+        h = V[vi] @ e
+        r = np.linalg.norm(V[vi] - h[:, None] * e, axis=1)
+        b = np.round(h / max(tol / 4, 1e-12)).astype(np.int64)
+        for hb in np.unique(b):
+            rr = r[b == hb]
+            if len(rr) >= 2 and np.ptp(rr) > tol:
+                out[[pos[f] for f in c]] = True
+                break
+    return out
+
+def _big_coplanar(mesh, comp, area):
+    """Facets of comp in connected coplanar regions (normals within 0.5 deg) of more than the given area."""
+    import trimesh
+    comp = np.asarray(comp)
+    pos = {f: q for q, f in enumerate(comp)}
+    adj = mesh.face_adjacency
+    inc = np.zeros(len(mesh.faces), bool)
+    inc[comp] = True
+    E = adj[inc[adj[:, 0]] & inc[adj[:, 1]]]
+    N = mesh.face_normals
+    same = np.einsum("ij,ij->i", N[E[:, 0]], N[E[:, 1]]) > np.cos(np.radians(0.5))
+    out = np.zeros(len(comp), bool)
+    for c in trimesh.graph.connected_components(E[same], nodes=comp, min_len=1):
+        c = np.asarray(c)
+        if mesh.area_faces[c].sum() > area:
+            out[[pos[f] for f in c]] = True
+    return out
+
+def _ransac_axis(n, p, w, e, i, j, tol, tries=200):
+    """The axis point (along e) that the normals of the largest area of facets point at: candidates where two
+    facets' normal lines cross (in the plane across e), scored by the area within the meridian residual."""
+    n2 = np.c_[n[:, i], n[:, j]]
+    s2 = np.linalg.norm(n2, axis=1)
+    use = np.flatnonzero(s2 > 0.05)
+    if len(use) < 6:
+        return None
+    P2 = np.c_[p[:, i], p[:, j]]
+    D2 = n2 / np.maximum(s2, 1e-30)[:, None]
+    rng = np.random.default_rng(0)
+    best = None
+    for _ in range(tries):
+        a, b = rng.choice(use, 2, replace=False)
+        M = np.array([D2[a], -D2[b]]).T
+        if abs(np.linalg.det(M)) < 0.1:
+            continue
+        t, _u = np.linalg.solve(M, P2[b] - P2[a])
+        c = P2[a] + t * D2[a]
+        a3 = np.zeros(3)
+        a3[i], a3[j] = c
+        res, rr = _residual(n, p, a3, e)
+        score = float(w[(res < ANG) & (rr > 2 * tol)].sum())
+        if best is None or score > best[0]:
+            best = (score, a3)
+    return None if best is None else best[1]
+
 def _on_rings(mesh, comp, a3, e, tol):
     """Faces of comp whose vertices all lie on rings: at least 3 vertices of the patch share
     their (radius, height) about the axis. A tessellated surface of revolution is made of such
@@ -61,6 +137,11 @@ def _on_rings(mesh, comp, a3, e, tol):
     cnt = np.array([len(x) for x in cKDTree(rh).query_ball_point(rh, tol / 4)])
     ok = np.zeros(int(vid.max()) + 1, bool)
     ok[vid] = cnt >= 3
+    from to2cad.exact.prism25 import extended
+    if extended():
+        # a vertex on the axis is a ring of radius zero (ABC 00000707: the drill point under a hexagonal socket,
+        # tessellated as a fan from its apex, so that every facet held the single apex vertex)
+        ok[vid[rh[:, 0] < tol / 4]] = True
     return ok[F].all(axis=1)
 
 
@@ -104,31 +185,51 @@ def find_groups(mesh, k, tol, log=print):
     for comp in sorted(comps, key=lambda c: -A[c].sum()):
         comp = np.asarray(comp)
         n, p, w = N[comp], C[comp], A[comp]
-        sel = np.ones(len(comp), bool)
-        a3, claimed = None, comp[:0]
-        for _ in range(8):
-            if sel.sum() < 6:
-                break
-            a3 = _fit_axis(n[sel], p[sel], w[sel], e, i, j)
-            res, rr = _residual(n, p, a3, e)
-            new = (res < ANG) & (rr > 2 * tol)
-            if (new == sel).all():
-                break
-            sel = new
-        if a3 is not None and sel.sum() >= 6:
-            sel &= _on_rings(mesh, comp, a3, e, tol)
-            # facets with one radius or one height are walls or caps of the prism, tilted by
-            # poor triangle shapes where a cross hole pierces them: claimed (not cross-hole
-            # facets), but not part of the revolved surface
-            T = mesh.triangles[comp] - a3
-            rT = np.linalg.norm(T - (T @ e)[..., None] * e, axis=2)
-            hT = T @ e
-            flat = (np.ptp(rT, axis=1) <= tol / 4) | (np.ptp(hT, axis=1) <= tol / 4)
-            claimed = comp[sel & flat]
-            sel &= ~flat
-        if a3 is None or sel.sum() < 6 or w[sel].sum() < 0.3 * w.sum():
-            continue
-        if _coverage(p[sel], a3, i, j) < 45.0:     # a short cross cylinder seen from afar
+
+        def attempt(sel):
+            a3, claimed = None, comp[:0]
+            for _ in range(8):
+                if sel.sum() < 6:
+                    break
+                a3 = _fit_axis(n[sel], p[sel], w[sel], e, i, j)
+                res, rr = _residual(n, p, a3, e)
+                new = (res < ANG) & (rr > 2 * tol)
+                if (new == sel).all():
+                    break
+                sel = new
+            if a3 is not None and sel.sum() >= 6:
+                sel = sel & _on_rings(mesh, comp, a3, e, tol)
+                # facets with one radius or one height are walls or caps of the prism, tilted by
+                # poor triangle shapes where a cross hole pierces them: claimed (not cross-hole
+                # facets), but not part of the revolved surface
+                T = mesh.triangles[comp] - a3
+                rT = np.linalg.norm(T - (T @ e)[..., None] * e, axis=2)
+                hT = T @ e
+                flat = (np.ptp(rT, axis=1) <= tol / 4) | (np.ptp(hT, axis=1) <= tol / 4)
+                claimed = comp[sel & flat]
+                sel = sel & ~flat
+            from to2cad.exact.prism25 import extended
+            if a3 is not None and sel.sum() >= 6 and extended():
+                # planes whose normals pass through the axis (ABC 00004447: the six 45 deg chamfers around a
+                # hexagonal socket's mouth, centred on the pin's axis) pass the meridian test; a plane is not a
+                # surface of revolution: its vertices at one height lie at different radii
+                sel = sel & ~_not_ring_planes(mesh, comp, sel, a3, e, tol)
+            ok = (a3 is not None and sel.sum() >= 6 and w[sel].sum() >= 0.3 * w.sum()
+                  and _coverage(p[sel], a3, i, j) >= 45.0)   # (under 45 deg: a short cross cylinder seen from afar)
+            return ok, a3, sel, claimed
+        ok, a3, sel, claimed = attempt(np.ones(len(comp), bool))
+        from to2cad.exact.prism25 import extended
+        if not ok and extended():
+            # the fit from every facet of the patch can be pulled off by other faces joined smoothly to the
+            # surface of revolution (ABC 00000162: a cone between two slanted planes, the axis fitted 2.4 mm
+            # off): again from the axis point that most of the patch's area points at
+            # the facets of a large coplanar region are a plane's, not the surface's: left out of the start
+            big = _big_coplanar(mesh, comp, 0.1 * float(w.sum()))
+            a0 = _ransac_axis(n[~big], p[~big], w[~big], e, i, j, tol) if (~big).sum() >= 6 else None
+            if a0 is not None:
+                res, rr = _residual(n, p, a0, e)
+                ok, a3, sel, claimed = attempt((res < ANG) & (rr > 2 * tol))
+        if not ok:
             continue
         member[claimed] = True
         for g in found:
@@ -180,10 +281,24 @@ def cap_skip(mesh, k, tol, groups):
     cap = np.abs(mesh.face_normals[:, k]) > np.cos(np.radians(1.0))
     out = np.zeros(len(mesh.faces), bool)
     T = mesh.triangles
+    from to2cad.exact.prism25 import extended
     for g in groups:
         q = T - g["a3"]
         r = np.linalg.norm(q - (q @ e)[..., None] * e, axis=2)
         h = T[..., k].mean(axis=1)
+        if extended() and len(g.get("spans") or []) > 1:
+            # a group of separate surfaces (ABC 00004447: the cones at a pin's tip and at both ends of its head):
+            # its whole annulus and height range held the floor of the head's socket, which then made no level.
+            # Each span with the radii of the group's facets in it
+            gf = np.asarray(g["faces"])
+            gh = T[gf][..., k].mean(axis=1)
+            for lo, hi in g["spans"]:
+                inn = (gh >= lo - tol) & (gh <= hi + tol)
+                if not inn.any():
+                    continue
+                r0, r1 = r[gf][inn].min(), r[gf][inn].max()
+                out |= (cap & (r > r0 - tol).all(1) & (r < r1 + tol).all(1) & (h > lo + tol) & (h < hi - tol))
+            continue
         out |= (cap & (r > g["rmin"] - tol).all(1) & (r < g["rmax"] + tol).all(1)
                 & (h > g["ext"][0] + tol) & (h < g["ext"][1] - tol))
     return np.nonzero(out)[0]
@@ -195,8 +310,23 @@ def set_modes(groups, slabs, tol):
     for g in groups:
         g["mode"] = "disk" if any(lo <= a + tol and hi >= b - tol for a, b in slabs
                                   for lo, hi in g["spans"]) else "local"
+        if g.get("sector") is not None:          # about part of its axis: no dish, a feature in its sector
+            g["mode"] = "local"
         g["R"] = nice(g["rmax"], tol / 4)
     return groups
+
+
+def _island(poly, sec):
+    """Whether the outline poly encloses material in the section sec (loops (points, polygon)): a point just
+    inside it lies inside an odd number of the section's loops, and it lies inside no other loop of sec."""
+    from matplotlib.path import Path
+    import shapely
+    P = shapely.Polygon(poly)
+    if not P.is_valid or P.area <= 0:
+        return False
+    q = shapely.get_coordinates(P.representative_point())[0]
+    depth = sum(Path(pl).contains_point(q) for _, pl in sec)
+    return depth % 2 == 1
 
 
 def disk_sections(sec, groups, k, tol):
@@ -210,9 +340,14 @@ def disk_sections(sec, groups, k, tol):
             continue
         c2, R = np.array([g["a3"][i], g["a3"][j]]), g["R"]
         keep = []
+        from to2cad.exact.prism25 import extended
         for pts, poly in out:
             d = np.linalg.norm(poly - c2, axis=1)
             if d.max() < R + tol:
+                if extended() and np.ptp(d) > 2 * tol and _island(poly, sec):
+                    # not a ring about the axis and material inside it (ABC 00009999: pins standing in a dish): the
+                    # revolve does not make it; it stays, an outline of its own built on the revolve
+                    keep.append((pts, poly))
                 continue
             if d.min() < R - tol:
                 return None
@@ -321,9 +456,20 @@ def profile(mesh, k, tol, g, slabs, secs, prism=None):
     hi_k = max(b for _, b in slabs) + 1.0
     lo_k, hi_k = min(lo_k, g["ext"][0] - 1.0), max(hi_k, g["ext"][1] + 1.0)
     cands = []
-    for m in (i, j):
-        for s in (1.0, -1.0):
-            e1 = s * _unit(m)
+    dirs = [s * _unit(m) for m in (i, j) for s in (1.0, -1.0)]
+    sec = g.get("sector")
+    if sec is not None:
+        # a group about part of its axis: only half planes well inside its sector (ABC 00009298: the half plane
+        # along -y lay on the sector's edge, where the post's flat faces are, and its profile was distorted)
+        inside = lambda d: ((np.degrees(np.arctan2(d[j], d[i])) - sec[0] - 10.0) % 360.0) <= (sec[1] - sec[0] - 20.0)
+        dirs = [d for d in dirs if inside(d)]
+        if not dirs:
+            tm = np.radians(0.5 * (sec[0] + sec[1]))
+            d = np.zeros(3)
+            d[i], d[j] = np.cos(tm), np.sin(tm)
+            dirs = [d]
+    for e1 in dirs:
+        if True:
             S = _half_section(mesh, k, g["a3"], e1)
             if S is None:
                 continue
@@ -373,6 +519,18 @@ def profile(mesh, k, tol, g, slabs, secs, prism=None):
         grown = _clean(C.union(affinity.translate(C, xoff=-2 * tol).intersection(void)), tol)
         if grown and abs(sum(q.area for q in grown) - C.area) > 1e-9:
             cuts = grown
+        from to2cad.exact.prism25 import extended
+        if extended():
+            # and up to 2 tol further, where the part is empty in every half plane: the prism's outline fitted as
+            # lines has corners a little outside the circle, and a chamfer cut ending on the circle left a sliver
+            # there (ABC 00009732: corners at r 13.52, the cut to 13.5, its edge 0.58 mm from the chamfer). Not
+            # cleaned (the opening takes the 2 tol strip off again)
+            C2 = shapely.union_all(cuts)
+            G_ = C2.union(C2.buffer(2 * tol, join_style="mitre").intersection(void)).buffer(0)
+            G_ = shapely.simplify(G_, tol / 8)
+            out_ = [q for q in getattr(G_, "geoms", [G_]) if q.geom_type == "Polygon" and q.area > 0]
+            if out_ and len(out_) == len(cuts):
+                cuts = out_
     return e1, adds, cuts
 
 
@@ -451,6 +609,33 @@ def fit_region(poly, tol, UV=None):
             return None
         loops.append(L)
     return loops, rings
+
+
+def _onto_axis(L, tol):
+    """The loop with its vertices within tol / 4 of the axis put on it (radius 0). A profile vertex a few thousandths
+    of a millimetre off the axis revolves its edge along the axis into a cylinder of that radius, a face of zero area
+    (ABC 00005380: a disk boss r 12, a cylinder face of area 0 at its axis), valid in memory and invalid once the STEP
+    file is read back."""
+    from to2cad.exact.prism25 import Loop
+    if L.pattern is not None or L.linear is not None:
+        return L
+    on = lambda q: np.array([0.0, float(q[1])]) if abs(float(q[0])) < tol / 4 else np.asarray(q, float)
+    E, changed = [], False
+    for e in L.edges:
+        if e[0] == "line":
+            a, b = on(e[1]), on(e[2])
+            changed |= not (np.allclose(a, e[1]) and np.allclose(b, e[2]))
+            E.append(("line", a, b) + tuple(e[3:]))
+        elif e[0] == "arc":
+            a, b = on(e[1]), on(e[3])
+            changed |= not (np.allclose(a, e[1]) and np.allclose(b, e[3]))
+            E.append(("arc", a, np.asarray(e[2], float), b) + tuple(e[4:]))
+        else:
+            E.append(e)
+    if not changed:
+        return L
+    E = [e for e in E if not (e[0] == "line" and np.linalg.norm(np.asarray(e[1]) - np.asarray(e[2])) < 1e-12)]
+    return Loop(E, L.area)
 
 
 def to3(q, a3, e1, k):
@@ -741,6 +926,72 @@ def _to_prism(L, tol, radii, levels, ring=None):
     return Loop([("line", Q[n], Q[(n + 1) % len(Q)]) for n in range(len(Q))], L.area)
 
 
+
+def sector(mesh, g, k):
+    """The angles (degrees, from axis i towards j) a group's faces cover about its axis, when less than 350
+    (ABC 00009298: a half-round post with a half hole, its hole's bottom round about one half of the axis);
+    None for a group all the way round. Each end goes to a multiple of 45 degrees within 2 of it."""
+    i, j = [m for m in range(3) if m != k]
+    p = mesh.triangles_center[np.asarray(g["faces"])]
+    t = np.sort(np.degrees(np.arctan2(p[:, j] - g["a3"][j], p[:, i] - g["a3"][i])))
+    gaps = np.diff(np.r_[t, t[0] + 360.0])
+    m = int(np.argmax(gaps))
+    if 360.0 - gaps[m] >= 350.0:
+        return None
+    t0, t1 = float(t[(m + 1) % len(t)]), float(t[m])
+    if t1 < t0:
+        t1 += 360.0
+    # facet centroids stop short of the faces' ends by half a facet: the ends are where the gap's edges are
+    snap = lambda a: 45.0 * round(a / 45.0) if abs(a - 45.0 * round(a / 45.0)) < 2.0 else a
+    return (snap(t0), snap(t1))
+
+
+def _reach(mesh):
+    return float(2.0 * np.linalg.norm(mesh.extents)) + 1.0
+
+
+def wedge(a3, k, sec, mesh=None, reach=None):
+    """The wedge about the axis through a3 along k between the angles sec (degrees), through the whole part."""
+    import cadquery as cq
+    i, j = [m for m in range(3) if m != k]
+    R = reach if reach is not None else _reach(mesh)
+    e = np.zeros(3)
+    e[k] = 1.0
+    c = np.asarray(a3, float) - R * e
+    ts = np.radians(np.linspace(sec[0], sec[1], max(3, int(np.ceil((sec[1] - sec[0]) / 30.0)) + 1)))
+    pts = [c]
+    for t in ts:                                 # the polygon's corners at R / cos(half step): it holds the arc
+        q = c.copy()
+        rr = R / np.cos(np.radians(15.0))
+        q[i] += rr * np.cos(t)
+        q[j] += rr * np.sin(t)
+        pts.append(q)
+    w = cq.Wire.makePolygon([cq.Vector(*q) for q in pts], close=True)
+    return cq.Solid.extrudeLinear(cq.Face.makeFromWires(w), cq.Vector(*(2 * R * e)))
+
+def _region_sector(mesh, g, k, poly, tol):
+    """sector() of the group's facets whose (rho, height) centres lie in the profile region poly (within 2 tol)."""
+    import shapely
+    e = _unit(k)
+    f = np.asarray(g["faces"])
+    q = mesh.triangles_center[f] - g["a3"]
+    h = q @ e
+    r = np.linalg.norm(q - np.outer(h, e), axis=1)
+    reg = shapely.geometry.shape(poly).buffer(2 * tol)
+    inside = shapely.contains_xy(reg, r, h)
+    if inside.sum() < 6:
+        return None
+    sec = sector(mesh, dict(g, faces=f[inside]), k)
+    if sec is None:
+        return None
+    # the facet centres stop short of the face's ends; a cut's sector is widened by REGION_MARGIN degrees each way,
+    # less than a gap of air or of the group's other faces would need to be
+    return (sec[0] - REGION_MARGIN, sec[1] + REGION_MARGIN) if sec[1] - sec[0] + 2 * REGION_MARGIN < 350.0 else None
+
+
+REGION_MARGIN = 3.0
+
+
 def features(mesh, k, tol, groups, slabs, secs, snap=True, log=print, prism=None, ref=None):
     """Fitted revolved features of all groups: list of dict(op, a3, e1, k, loops, mode, R, solid)
     in build order (disk bosses, local bosses, local cuts); None if a group cannot be fitted."""
@@ -756,6 +1007,26 @@ def features(mesh, k, tol, groups, slabs, secs, snap=True, log=print, prism=None
         V = mesh.vertices[np.unique(mesh.faces[g["faces"]])] - g["a3"]
         UV = np.unique(np.round(np.c_[np.linalg.norm(V - np.outer(V @ e, e), axis=1), V @ e], 6), axis=0)
         n_feat = 0
+        from to2cad.exact.prism25 import extended
+        if extended():
+            # the vertices of walls that are cylinders about the group's axis are profile points too (ABC 00009999:
+            # a dish's rim, its torus ends at the r 19 cylinder's foot (19, 7); without it the profile's line ran
+            # from the last torus vertex up the wall, a cone)
+            T_ = mesh.triangles - g["a3"]
+            rT = np.linalg.norm(T_ - (T_ @ e)[..., None] * e, axis=2)
+            res_, _ = _residual(mesh.face_normals, mesh.triangles_center, g["a3"], e)
+            cw = ((np.abs(mesh.face_normals @ e) < np.sin(np.radians(1.0))) & (np.ptp(rT, axis=1) <= tol / 4)
+                  & (res_ < ANG))             # normals through the axis (not a slim facet along a socket's corner)
+            if cw.any():
+                W_ = mesh.vertices[np.unique(mesh.faces[cw])] - g["a3"]
+                UV = np.unique(np.vstack([UV, np.round(np.c_[np.linalg.norm(W_ - np.outer(W_ @ e, e), axis=1),
+                                                            W_ @ e], 6)]), axis=0)
+            # only regions that the group's own surface bounds (ABC 00004447: the chamfer at a hexagonal socket's
+            # mouth, released to the blends, fell in the height span of the head's top cone and was revolved)
+            import shapely
+            pts_ = shapely.MultiPoint(UV)
+            adds = [q_ for q_ in adds if shapely.geometry.shape(q_).distance(pts_) < 2 * tol] if len(UV) else adds
+            cuts = [q_ for q_ in cuts if shapely.geometry.shape(q_).distance(pts_) < 2 * tol] if len(UV) else cuts
         for op, polys in (("add", adds), ("cut", cuts)):
             for poly in polys:
                 fr = fit_region(poly, tol, UV)
@@ -775,15 +1046,30 @@ def features(mesh, k, tol, groups, slabs, secs, snap=True, log=print, prism=None
                     near = [c for d_, c in near if d_ < tol / 2]
                     if near and np.linalg.norm(np.asarray(near[0]) - g["a3"][ij]) >= 1e-6:
                         g["a3"][ij] = np.asarray(near[0], float)
-                    radii = [r for c, r in ref[0] if np.linalg.norm(np.asarray(c) - g["a3"][ij]) < 1e-6]
+                    # every prism circle about this axis, also one fitted 0.01 off the first (ABC 00009298: the hole's
+                    # r 8 about (-32.600, -6.450), the post's r 10 about (-32.592, -6.443))
+                    from to2cad.exact.prism25 import extended
+                    radii = [r for c, r in ref[0]
+                             if np.linalg.norm(np.asarray(c) - g["a3"][ij]) < (tol / 2 if extended() else 1e-6)]
                     rg = rings if len(rings) == len(loops) else [None] * len(loops)
                     loops = [_to_prism(L, tol, radii, ref[1], r_) for L, r_ in zip(loops, rg)]
+                loops = [_onto_axis(L, tol) for L in loops]
                 solid = region_solid(loops, g["a3"], e1, k)
                 if solid is None or not solid.isValid():
                     log(f"  revolved group {gi + 1}: invalid revolved {op}")
                     return None
+                sec = g.get("sector")
+                if sec is None and op == "cut" and extended():
+                    # a cut whose own facets cover part of the turn: only there (ABC 00009732: the disk's top chamfer
+                    # stops where a pocket and a boss take the rim; revolved all round it cut 0.21 mm off the boss)
+                    sec = _region_sector(mesh, g, k, poly, tol)
+                if sec is not None:              # a group about part of its axis: the feature only there
+                    solid = solid.intersect(wedge(g["a3"], k, sec, mesh))
+                    if not solid.isValid() or solid.Volume() <= 0:
+                        log(f"  revolved group {gi + 1}: the {op} clipped to its sector is empty or invalid")
+                        return None
                 out.append(dict(op=op, a3=g["a3"], e1=e1, k=k, loops=loops, mode=g["mode"], R=g["R"],
-                                solid=solid, group=gi))
+                                solid=solid, group=gi, sector=sec, reach=_reach(mesh)))
                 n_feat += 1
         log(f"  revolved group {gi + 1} ({g['mode']}, axis through ({g['a3'][0]:.3f}, {g['a3'][1]:.3f}, "
             f"{g['a3'][2]:.3f}), r {g['rmin']:.3f}..{g['rmax']:.3f}, half plane {'+-'[int(e1.sum() < 0)]}"

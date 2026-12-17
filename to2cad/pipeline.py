@@ -100,6 +100,44 @@ def _largest_flat(mesh):
     return float(fa.max() / mesh.area) if len(fa) else 0.0
 
 
+
+def sheet_triangles(mesh, tol):
+    """STL triangles in a zero-thickness sheet: coplanar with triangles facing the other way that overlap them
+    (ABC 00008910: the CAD has a slit of zero width, two faces of 8 mm^2 on one plane; its STL keeps both sides).
+    A solid cannot hold such a sheet, so its triangles are no surface the model can meet."""
+    import shapely
+    N = np.asarray(mesh.face_normals, float)
+    C = np.asarray(mesh.triangles_center, float)
+    A = np.asarray(mesh.area_faces, float)
+    out = np.zeros(len(N), bool)
+    ok = A > 1e-12
+    if not ok.any():
+        return out
+    sgn = np.sign(N[np.arange(len(N)), np.argmax(np.abs(N), axis=1)])
+    n = N * sgn[:, None]
+    d = np.einsum("ij,ij->i", n, C)
+    key = np.c_[np.round(n * 1e4), np.round(d / max(tol / 4, 1e-9))].astype(np.int64)
+    groups = {}
+    for t in np.flatnonzero(ok):
+        groups.setdefault(tuple(key[t]), []).append(t)
+    for ts in groups.values():
+        ts = np.asarray(ts)
+        if len(ts) < 2 or len(set(sgn[ts])) < 2:
+            continue
+        nn = n[ts[0]]
+        u = np.cross(nn, [1.0, 0, 0] if abs(nn[0]) < 0.9 else [0, 1.0, 0])
+        u /= np.linalg.norm(u)
+        v = np.cross(nn, u)
+        T = mesh.triangles[ts]
+        polys = [shapely.Polygon(np.c_[t_ @ u, t_ @ v]) for t_ in T]
+        for side in (1.0, -1.0):
+            mine = [p_ for p_, s_ in zip(polys, sgn[ts]) if s_ == side]
+            other = shapely.union_all([p_ for p_, s_ in zip(polys, sgn[ts]) if s_ != side])
+            for t_, p_, s_ in zip(ts, polys, sgn[ts]):
+                if s_ == side and p_.area > 0 and p_.intersection(other).area > 0.5 * p_.area:
+                    out[t_] = True
+    return out
+
 def run(path, o: Options, log=None, mesh=None):
     log = Log(log)
     t0 = time.time()
@@ -146,6 +184,7 @@ def run(path, o: Options, log=None, mesh=None):
         except Exception as e:
             log(f"  ellipsoid shell: failed ({type(e).__name__}: {e})")
             res = None
+        res = _early_gate(res, mesh, tol, "ellipsoid shell", log)
         if res is not None:
             mode = "exact"
     # rod frames and bent rods: little flat area, or (a swept tube's quads count as coplanar) no flat facet
@@ -158,6 +197,7 @@ def run(path, o: Options, log=None, mesh=None):
         except Exception as e:
             log(f"  rods: failed ({type(e).__name__}: {e})")
             res = None
+        res = _early_gate(res, mesh, tol, "rods", log)
         if res is not None:
             mode = "exact"
     if res is None and mode in ("auto", "exact") and o.rods:       # bars: straight members of rectangular section
@@ -168,6 +208,7 @@ def run(path, o: Options, log=None, mesh=None):
         except Exception as e:
             log(f"  bars: failed ({type(e).__name__}: {e})")
             res = None
+        res = _early_gate(res, mesh, tol, "bars", log)
         if res is not None:
             mode = "exact"
     if res is None and mode in ("auto", "exact") and o.heightfield:   # a plate between four flat sides
@@ -178,6 +219,7 @@ def run(path, o: Options, log=None, mesh=None):
         except Exception as e:
             log(f"  height field: failed ({type(e).__name__}: {e})")
             res = None
+        res = _early_gate(res, mesh, tol, "height field", log)
         if res is not None:
             mode = "exact"
     if res is None:
@@ -252,13 +294,37 @@ def run(path, o: Options, log=None, mesh=None):
         res.deviation.update(volume_ref=float(mesh.volume), volume_model=float(chk["volume"]))
     else:
         from to2cad.core import heal_via_step
-        with stage("heal+mesh"):
-            res.shape = heal_via_step(res.shape)
-            from to2cad.exact.brep_helpers import clean_mesh
-            clean_mesh(res.shape)
-            res.valid = res.shape.isValid()      # checked before meshing (the mesh leaves edge polygons)
-            from to2cad.core import shape_to_mesh_checked
-            res.mesh = shape_to_mesh_checked(res.shape, max(2e-4 * diag, 0.25 * tol), 0.25, log=log)
+        for attempt in range(2):
+            with stage("heal+mesh"):
+                res.shape = heal_via_step(res.shape)
+                from to2cad.exact.brep_helpers import clean_mesh
+                clean_mesh(res.shape)
+                res.valid = res.shape.isValid()  # checked before meshing (the mesh leaves edge polygons)
+                if not res.valid and res.mode == "exact":
+                    # an invalid solid whose faces narrower than tol / 4 are slivers: without them, sewn again
+                    # (ABC 00002246: tiny faces with edges of 3e-5 mm; 0.0002 mm from the STL)
+                    from to2cad.core import drop_narrow_faces
+                    s7 = drop_narrow_faces(res.shape, tol)
+                    if s7 is not None:
+                        log(f"  invalid solid: without its faces narrower than tol / 4 it is valid "
+                            f"({len(res.shape.Faces())} -> {len(s7.Faces())} faces)")
+                        res.shape, res.valid = s7, True
+                        clean_mesh(res.shape)
+                from to2cad.core import shape_to_mesh_checked
+                res.mesh = shape_to_mesh_checked(res.shape, max(2e-4 * diag, 0.25 * tol), 0.25, log=log)
+            if len(res.mesh.faces) or attempt or res.mode != "exact" or not o.approximate:
+                break
+            # a model with no triangles cannot be checked (ABC 00002495: the deviation check failed with an
+            # IndexError and the run wrote nothing): the best candidate is checked in its place, marked
+            # approximate unless it passes the detectors' checks (exact.approx_result)
+            from to2cad.exact.exact import approx_result
+            alt = approx_result(log, why="the result does not tessellate")
+            if alt is None:
+                break
+            log("  the model does not tessellate (no triangles); the best candidate is checked in its place")
+            res = alt
+        if not len(res.mesh.faces):
+            raise RuntimeError("the model does not tessellate (no triangles), and no candidate is in hand")
         with stage("check"):
             res.deviation = deviation(mesh, res.mesh)
         if res.mode == "exact":
@@ -289,6 +355,12 @@ def run(path, o: Options, log=None, mesh=None):
             res.deviation["ref_to_model"] = dict(mean=float(dd.mean()), median=float(np.median(dd)),
                                                  p95=float(np.percentile(dd, 95)), max=float(dd.max()))
             log(f"  STL vertices to the model's faces: max {dd.max():.4f} mm (exact distances)")
+            # rejected whatever the volume and the read-back: an approximate result, or the STL's vertices (on the
+            # part's surface) beyond the limit. Their exact volume and STEP read-back are then not computed: on such
+            # solids OCC's adaptive volume ran past 4 GB (ABC 00006215) and the read-back for minutes (00002887)
+            sure_reject = bool(res.extras.get("approximate")) or \
+                res.deviation.get("ref_to_model_outer_max", float(dd.max())) > o.accept_distance * tol
+            res.extras["sure_reject"] = sure_reject
             if len(mesh.faces) <= 600000:
                 from to2cad.codegen.exact import surface_volume
                 from to2cad.core import mass_props, closest_faces
@@ -298,7 +370,13 @@ def run(path, o: Options, log=None, mesh=None):
                     f"{vs:.2f} mm^3 (largest chord error {sag:.4f} mm)")
                 res.deviation["volume_ref"] = vs
                 with stage("volume"):
-                    res.deviation["volume_model"] = float(mass_props(res.shape)[0])   # exact, not of its mesh
+                    if sure_reject:                 # fixed-order Gauss: fast, and the model is rejected anyway
+                        res.deviation["volume_model"] = float(res.shape.Volume())
+                        log("  model volume by fixed-order integration (the model is rejected on its distances)")
+                    else:
+                        res.deviation["volume_model"], ok_ = _model_volume(res.shape, log)   # exact, not of its mesh
+                        if not ok_:
+                            res.extras["volume_unchecked"] = res.extras["sure_reject"] = sure_reject = True
                 # the surfaces, not only vertices (a flat STL triangle has its vertices at its corners only: a model
                 # that leaves its middle was not seen, extrude_018). A point inside an STL triangle may lie off the
                 # part's surface by that triangle's chord error: a quadratic surface over a triangle, zero at its
@@ -312,31 +390,64 @@ def run(path, o: Options, log=None, mesh=None):
                         far = inside > tol
                         far[far] = ~res.mesh.contains(Ps[far])
                         inside = np.where(inside > tol, inside * far, inside)
+                    sheet = sheet_triangles(mesh, tol)
+                    if sheet[ti].any() and (inside[sheet[ti]] > tol).any():
+                        log(f"  STL surface to the model's faces: {int(sheet.sum())} triangle(s) of a zero-thickness "
+                            f"sheet (coincident, facing both ways) left out (up to {inside[sheet[ti]].max():.4f} mm)")
+                        inside = np.where(sheet[ti], 0.0, inside)
                     res.deviation["ref_to_model_beyond_chord"] = float(inside.max())
-                # model -> STL: points on a fine tessellation of the model (within 0.05 tol of its faces), each may
-                # lie below the STL triangle nearest it by that triangle's chord error
-                with stage("check"):
-                    fine = shape_to_mesh(res.shape, tolerance=0.05 * tol, angular=0.1)
-                    P, _ = trimesh.sample.sample_surface_even(fine, 30000, seed=0)
-                    P = np.r_[P, np.asarray(fine.vertices, float)[:30000]]
-                    dm, fi = closest_faces(mesh, P)
-                    beyond = np.maximum(dm - 2.25 * np.abs(h[fi]) - 0.05 * tol, 0.0)
-                res.deviation["model_to_ref"] = dict(mean=float(dm.mean()), median=float(np.median(dm)),
-                                                     p95=float(np.percentile(dm, 95)), max=float(dm.max()))
-                res.deviation["model_to_ref_beyond_chord"] = float(beyond.max())
-                log(f"  STL surface to the model's faces, beyond each triangle's chord error: max "
-                    f"{res.deviation['ref_to_model_beyond_chord']:.4f} mm")
-                log(f"  model faces to the STL: max {dm.max():.4f} mm; beyond the STL triangles' chord error "
-                    f"{beyond.max():.4f} mm")
+                if res.extras.get("volume_unchecked"):    # OCC cannot measure the solid: its fine tessellation ran on too
+                    log("  model faces to the STL: not measured on a fine tessellation (the exact volume was stopped)")
+                else:
+                    # model -> STL: points on a fine tessellation of the model (within 0.05 tol of its faces), each may
+                    # lie below the STL triangle nearest it by that triangle's chord error
+                    with stage("check"):
+                        fine = shape_to_mesh(res.shape, tolerance=0.05 * tol, angular=0.1)
+                        P, _ = trimesh.sample.sample_surface_even(fine, 30000, seed=0)
+                        P = np.r_[P, np.asarray(fine.vertices, float)[:30000]]
+                        dm, fi = closest_faces(mesh, P)
+                        beyond = np.maximum(dm - 2.25 * np.abs(h[fi]) - 0.05 * tol, 0.0)
+                        # every point of the tessellation is taken to lie on the model: one that does not (a face meshed
+                        # wrongly: ABC 00005915 on Windows OCC, 5 % of the points 1.9 to 6.2 mm off, a model within
+                        # 0.01 mm of the STL rejected; the same solid tessellates correctly on Linux OCC) is no point of
+                        # the model and is left out
+                        far = np.flatnonzero(beyond > tol)
+                        if len(far):
+                            own = _exact_distances(P[far], res.shape)
+                            off = far[own > 0.1 * tol]
+                            if len(off):
+                                log(f"  model faces to the STL: {len(off)} of {len(P)} points of the model's tessellation "
+                                    f"lie off its faces (up to {own.max():.4f} mm); left out")
+                                keep = np.ones(len(P), bool)
+                                keep[off] = False
+                                dm, beyond = dm[keep], beyond[keep]
+                    res.deviation["model_to_ref"] = dict(mean=float(dm.mean()), median=float(np.median(dm)),
+                                                         p95=float(np.percentile(dm, 95)), max=float(dm.max()))
+                    res.deviation["model_to_ref_beyond_chord"] = float(beyond.max())
+                    log(f"  STL surface to the model's faces, beyond each triangle's chord error: max "
+                        f"{res.deviation['ref_to_model_beyond_chord']:.4f} mm")
+                    log(f"  model faces to the STL: max {dm.max():.4f} mm; beyond the STL triangles' chord error "
+                        f"{beyond.max():.4f} mm")
             else:                                   # a very large STL: the model's mesh against the STL, as before,
                 from to2cad.core import mass_props    # and the model's exact volume (its mesh's loses ~1 % on thin
-                res.deviation["volume_model"] = float(mass_props(res.shape)[0])   # members)
+                if sure_reject:
+                    res.deviation["volume_model"] = float(res.shape.Volume())
+                else:
+                    res.deviation["volume_model"], ok_ = _model_volume(res.shape, log)
+                    if not ok_:
+                        res.extras["volume_unchecked"] = res.extras["sure_reject"] = True
+    from to2cad.exact.brep_helpers import stop_clean_server
+    stop_clean_server()                          # the search and the volume are done: the clean server's memory back
     res.extras["input_mesh"] = mesh
     res.extras["symmetry"] = sym_report
     if res.mode == "exact":
         from to2cad.core import step_readback
         with stage("readback"):
-            res.extras["step_readback"] = step_readback(res.shape)
+            if res.extras.get("sure_reject"):
+                res.extras["step_readback"] = ""
+                log("  STEP read-back not checked (the model is rejected)")
+            else:
+                res.extras["step_readback"] = step_readback(res.shape)
             if res.extras["step_readback"]:          # the same solid with its closed faces split, if that one
                 from to2cad.core import split_closed    # reads back (the file is what is delivered)
                 s2 = split_closed(res.shape)
@@ -344,6 +455,50 @@ def run(path, o: Options, log=None, mesh=None):
                     log(f"  STEP: {res.extras['step_readback']}; with its closed faces split it reads back "
                         f"({len(res.shape.Faces())} -> {len(s2.Faces())} faces)")
                     res.shape, res.extras["step_readback"] = s2, ""
+            if res.extras["step_readback"]:          # sliver faces between nearly coincident surfaces, removed
+                from to2cad.core import fix_small_faces  # (no surface moves by more than tol / 4)
+                s3 = fix_small_faces(res.shape, 0.25 * tol)
+                if s3 is not None and not step_readback(s3):
+                    log(f"  STEP: {res.extras['step_readback']}; with its small faces removed (narrower than tol/4) "
+                        f"it reads back ({len(res.shape.Faces())} -> {len(s3.Faces())} faces)")
+                    res.shape, res.extras["step_readback"] = s3, ""
+            if res.extras["step_readback"]:          # surfaces of revolution as (exact) B-splines
+                from to2cad.core import revolutions_to_bspline
+                s4 = revolutions_to_bspline(res.shape)
+                if s4 is not None and not step_readback(s4):
+                    log(f"  STEP: {res.extras['step_readback']}; with its surfaces of revolution as B-splines it reads "
+                        f"back")
+                    res.shape, res.extras["step_readback"] = s4, ""
+            if res.extras["step_readback"]:          # faces of zero area dropped and the rest sewn again
+                from to2cad.core import drop_null_faces
+                s5 = drop_null_faces(res.shape, tol)
+                if s5 is not None and not step_readback(s5):
+                    log(f"  STEP: {res.extras['step_readback']}; without its faces of zero area it reads back "
+                        f"({len(res.shape.Faces())} -> {len(s5.Faces())} faces)")
+                    res.shape, res.extras["step_readback"] = s5, ""
+                if res.extras["step_readback"]:          # slivers narrower than tol / 4 dropped, sewn again
+                    from to2cad.core import drop_narrow_faces
+                    s7 = drop_narrow_faces(res.shape, tol)
+                    if s7 is not None and not step_readback(s7):
+                        log(f"  STEP: {res.extras['step_readback']}; without its faces narrower than tol / 4 it reads "
+                            f"back ({len(res.shape.Faces())} -> {len(s7.Faces())} faces)")
+                        res.shape, res.extras["step_readback"] = s7, ""
+                if res.extras["step_readback"].startswith("the STEP file reads back with volume"):
+                    # the solid the file holds, when it is one valid solid that reads back as itself and is as close
+                    # to the STL as the acceptance asks (ABC 00008763: the solid in memory 3951.56 mm^3, its file
+                    # 3956.17, the STL 3955.73: the file's solid was the closer one; both valid, 33 faces)
+                    s6 = _file_solid(res.shape)
+                    if s6 is not None and not step_readback(s6):
+                        from to2cad.exact.prism25 import _distance_check
+                        from to2cad.codegen.exact import volume_error
+                        ve6 = volume_error(mesh, s6)
+                        d1, d2 = _distance_check(s6, mesh)
+                        if ve6 <= o.accept_volume and max(d1, d2) <= o.accept_distance * tol:
+                            log(f"  STEP: {res.extras['step_readback']}; the solid the file holds is taken (one valid "
+                                f"solid; volume error against the STL {100 * ve6:.3f} %, distances {d1:.4f} and "
+                                f"{d2:.4f} mm) and reads back as itself")
+                            res.shape, res.extras["step_readback"] = s6, ""
+                            res.deviation["volume_model"] = float(s6.Volume())
         if res.extras["step_readback"]:
             log("  STEP: " + res.extras["step_readback"])
     res.extras["rejected"] = rejection(res, tol, o) if res.mode == "exact" else None
@@ -374,6 +529,35 @@ def run(path, o: Options, log=None, mesh=None):
     return res
 
 
+def _early_gate(res, mesh, tol, name, log):
+    """A detector tried before the exact path (ellipsoid shell, rods, bars, height field) ends the search with its
+    result. One that the acceptance check would reject anyway (a distance either way above 10 tol, beyond the STL's
+    chord error; volume off by more than 1 %; an invalid solid) is offered as an approximate candidate instead, and
+    the later forms run (ABC 00006532: a flat bar read as one rod, 1.25 mm off; 00001855: a height field 6.3 mm off).
+    The check is the 2.5D one (prism25._distance_check), with the acceptance limits."""
+    if res is None or res.shape is None or res.extras.get("wires") is not None:
+        return res
+    from to2cad.exact.prism25 import _distance_check
+    from to2cad.codegen.exact import volume_error, chord_bound
+    try:
+        valid = res.shape.isValid() and len(res.shape.Solids()) == 1
+        ve = volume_error(mesh, res.shape) if valid else float("inf")
+        d1, d2 = _distance_check(res.shape, mesh) if valid else (float("inf"), float("inf"))
+        sag = float(2 * chord_bound(mesh).max()) if len(mesh.faces) else 0.0
+    except Exception as e:                       # noqa: BLE001: a result that cannot be checked is kept, as before
+        log(f"  {name}: not checked ({type(e).__name__})")
+        return res
+    if valid and ve <= 0.01 and d1 <= 10 * tol and d2 <= 10 * tol + sag:
+        return res
+    log(f"  {name}: its solid fails the acceptance limits (mesh->model {d1:.4f} mm, model->mesh {d2:.4f} mm, "
+        f"volume error {100 * ve:.3f} %, valid={valid}); the other forms are tried")
+    if valid:
+        from to2cad.exact import candidates
+        extras = {k: v for k, v in res.extras.items() if k in ("heightfield", "bars", "rods", "quadshell")}
+        candidates.offer(res.shape, name, tol, ve, d1, d2, log, extras=extras or None)
+    return None
+
+
 def rejection(res, tol, o):
     """Why an exact result does not reproduce the STL ('' if it does): invalid solid, a distance
     either way above accept_distance tolerances, or a volume differing by more than accept_volume."""
@@ -384,6 +568,8 @@ def rejection(res, tol, o):
         why.append(f"approximate result ({a['why']}): {a['source']}")
     if not res.valid:
         why.append("invalid solid")
+    if res.extras.get("volume_unchecked"):
+        why.append("the exact volume could not be computed (time or memory)")
     back = d["model_to_ref_beyond_chord"] if "model_to_ref_beyond_chord" in d else \
         (0.0 if d.get("model_to_ref_unused") else d["model_to_ref"]["max"])
     far = max(d.get("ref_to_model_outer_max", d["ref_to_model"]["max"]), d.get("ref_to_model_beyond_chord", 0.0), back)
@@ -406,6 +592,60 @@ def approx_score(res):
               d.get("ref_to_model_beyond_chord", 0.0))
     dv = abs(d["volume_model"] - d["volume_ref"]) / d["volume_ref"] if "volume_model" in d else float("inf")
     return candidates.score(tol, dv, far, back), dv, far, back
+
+
+def _approx_script(failed, accept_volume):
+    """(script, why) of the first script that ran and built a valid solid whose volume is within accept_volume of the
+    model's (it failed only the script check's tighter limits), or None."""
+    import re
+    for code, msg in failed:
+        if not code:
+            continue
+        if msg.startswith("surfaces differ"):
+            return code, msg
+        m = re.match(r"volume differs by ([0-9.eE+-]+) %", msg)
+        if m and float(m.group(1)) / 100.0 <= accept_volume:
+            return code, msg
+    return None
+
+
+def _model_volume(shape, log):
+    """(volume, exact): the model's exact volume (core.mass_props). Under a time limit it is integrated in the clean
+    server, stopped past 2.5 GB or the time left (at most 60 s): then the fixed-order volume and exact False (ABC
+    00006215: the integration past 4 GB, and the fine tessellation after it ran on too: the solid is one OCC cannot
+    measure, and the model is rejected)."""
+    from to2cad.scriptrun import time_left
+    from to2cad.core import mass_props
+    left = time_left()
+    if left is None:
+        return float(mass_props(shape)[0]), True
+    from to2cad.exact.brep_helpers import safe_mass
+    r = safe_mass(shape, timeout=max(10.0, min(60.0, left - 10.0)))
+    if r is None:
+        log("  the exact volume was stopped (time or memory): the model is rejected; its volume by fixed-order "
+            "integration")
+        return float(shape.Volume()), False
+    return r[0], True
+
+
+def _file_solid(shape):
+    """The solid a STEP file of the shape holds (written and read back), or None unless it is one valid solid."""
+    import os
+    import tempfile
+    import cadquery as cq
+    fd, path = tempfile.mkstemp(suffix=".step")
+    os.close(fd)
+    try:
+        shape.exportStep(path)
+        back = cq.importers.importStep(path).val()
+    except Exception:                            # noqa: BLE001
+        return None
+    finally:
+        os.remove(path)
+    sol = back.Solids()
+    if len(sol) != 1 or not sol[0].isValid():
+        return None
+    return sol[0]
 
 
 def _write_approx(res, stem, log):
@@ -573,15 +813,27 @@ def save(res, path, o, log=print, out_dir=None):
     elif o.export_script and res.mode == "exact":
         from to2cad.codegen.exact import generate
         t0 = time.time()
+        failed = []
         with stage("CQ script"):
             try:
-                code, kind, msg = generate(res, stem, res.extras.get("tolerance", 0.1), log=log)
+                code, kind, msg = generate(res, stem, res.extras.get("tolerance", 0.1), log=log, unverified=failed)
             except Exception as e:               # noqa: BLE001: the model is kept without its script
                 code, kind, msg = None, None, f"{type(e).__name__}: {str(e)[:80]}"
+        head = ""
+        if code is None:
+            # a script that builds a valid solid within the acceptance limits of the model, but not within the script
+            # check's (volume 1e-4, surfaces 0.5 tol), is still written, marked approximate (ABC 00005532: a
+            # composed-feature script 0.026 % off the accepted model)
+            ap = _approx_script(failed, o.accept_volume)
+            if ap is not None:
+                code, why = ap
+                kind, msg = "approximate", f"its solid differs from {stem}.step: {why}"
+                head = (f"# APPROXIMATE SCRIPT: the solid it builds differs from {stem}.step, the accepted model "
+                        f"({why}).\n")
         if code is not None:
             f = os.path.join(out_dir, stem + "_cadquery.py")
             with open(f, "w") as fh:
-                fh.write(code)
+                fh.write(head + code)
             files.append(f)
             log(f"script: {kind} script, {msg} ({time.time() - t0:.1f}s)")
         else:
