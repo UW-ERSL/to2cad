@@ -223,6 +223,15 @@ def any_error(r):
     return None
 
 
+IOU_FLOOR = 0.5   # an approximate model below this IoU is written but counted as no model (STEP and CQ: No)
+
+
+def useless(r):
+    """An approximate (not accepted) model too far off to count as a model: IoU below IOU_FLOOR (ABC 00005928: a
+    2.5D candidate missing 96 % of the volume, IoU 0.025)."""
+    return r.get('result') != 'built' and r.get('iou') is not None and r['iou'] < IOU_FLOOR
+
+
 def dist_tol(r):
     """The larger of the two STL-model distances of the solid scored, in units of the tolerance (accepted up to 10),
     or None."""
@@ -360,7 +369,7 @@ def main():
         len(todo), len(todo) - len(jobs), len(jobs), a.jobs, mem / 1e9), flush=True)
     from concurrent.futures import ProcessPoolExecutor, as_completed
     # STEP: Yes when a model was written, accepted or approximate (NAME.step or NAME_approx.step); the other columns
-    # tell how good it is; No: only the rejected solid, or nothing. When the ABC STL and STEP are not the same part,
+    # tell how good it is; No: only the rejected solid, or nothing, or an approximate model with IoU below IOU_FLOOR. When the ABC STL and STEP are not the same part,
     # the error and the IoU are against the STL (STEP marked *). CQ, SW: the CadQuery and SolidWorks scripts written
     # (SW '-' with --no-sw)
     fmt = '%-9s %-7s %-18s %-5s %-3s %-3s %8s %8s %8s %11s %6s'
@@ -375,8 +384,8 @@ def main():
             dt, ae = dist_tol(r), any_error(r)
             print(fmt % (r['id'], r['bin'], r['mix'],
                          ('Yes' if r.get('step_written', r['result'] == 'built' or r.get('iou_of') == 'approx')
-                          else 'No') + ('*' if r['result'] == 'mismatch' else ''),
-                         'Yes' if r.get('cq_written') else 'No',
+                          and not useless(r) else 'No') + ('*' if r['result'] == 'mismatch' else ''),
+                         'Yes' if r.get('cq_written') and not useless(r) else 'No',
                          '-' if a.no_sw else 'Yes' if r.get('sw_written') else 'No',
                          '%.1e' % ae if ae is not None else '-',
                          '%.4f' % r['iou']

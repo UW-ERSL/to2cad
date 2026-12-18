@@ -87,7 +87,7 @@ def _shadow(body, m, a, b, size, tol):
     x = frame(m)
     y = np.cross(m, x)
     big = cq.Face.makePlane(6 * size, 6 * size, basePnt=cq.Vector(*(a * m)), dir=cq.Vector(*m))
-    part = body.intersect(cq.Solid.extrudeLinear(big, cq.Vector(*((b - a) * m))))
+    part = _bop(body, "intersect", cq.Solid.extrudeLinear(big, cq.Vector(*((b - a) * m))))
     polys = []
     for f in part.Faces():
         if f.geomType() != "PLANE":
@@ -147,12 +147,17 @@ class _Inside:
         bb = solid.BoundingBox()
         self.lo = np.array([bb.xmin, bb.ymin, bb.zmin])
         self.hi = np.array([bb.xmax, bb.ymax, bb.zmax])
+        self.calls = 0
 
     def __call__(self, p):
         from OCP.gp import gp_Pnt
         from OCP.TopAbs import TopAbs_IN
         if np.any(p < self.lo) or np.any(p > self.hi):
             return False
+        self.calls += 1
+        if self.calls % 256 == 0:                # a classification takes up to ~0.05 s on a solid of many blends:
+            from to2cad.scriptrun import check_time   # the plates search stops at the run's time limit (ABC
+            check_time()                         # 00000522: 120 s in the samples of one decomposition)
         self.c.Perform(gp_Pnt(*map(float, p)), 1e-9)
         return self.c.State() == TopAbs_IN
 

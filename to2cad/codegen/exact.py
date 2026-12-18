@@ -260,7 +260,9 @@ def _max_distance(own, other, tol, n=800, seed=0):
     if w.sum() <= 0:
         return 0.0
     rng = np.random.default_rng(seed)
-    Q = m.vertices[rng.choice(len(w), size=min(n, len(w)), replace=False, p=w / w.sum())]
+    # no more points than vertices of nonzero weight (a stand-in body of few vertices, some on no face of area:
+    # generated plates_071)
+    Q = m.vertices[rng.choice(len(w), size=min(n, int(np.count_nonzero(w))), replace=False, p=w / w.sum())]
     dt = closest_distance(shape_to_mesh(other, tolerance=0.05 * tol), Q)
     far = np.union1d(np.flatnonzero(dt > 0.1 * tol), np.argsort(dt)[-20:])   # and the 20 largest, measured exactly
     if len(far):
@@ -1244,6 +1246,15 @@ def generate(res, name, tol, log=print, unverified=None, forms_only=False):
                 return code, "feature", msg
             m = msg
         msgs.append("hybrid script " + m)
+        code = None
+    tb = res.extras.get("tubes")
+    if tb is not None:                           # a swept tube: the bender's path, the section swept along it
+        from to2cad.exact import tubes
+        code = tubes.cadquery_code(tb, name)
+        ok, msg = _v(code)
+        if ok:
+            return code, "feature", msg
+        msgs.append("swept-tube script " + msg)
         code = None
     rd = res.extras.get("rods")
     if rd is not None:                           # a rod frame: rods and node spheres, fused

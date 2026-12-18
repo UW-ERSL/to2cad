@@ -744,8 +744,9 @@ class Extension:
             ex = BRepExtrema_DistShapeShape(e.wrapped, ray.wrapped)
             if not ex.IsDone() or ex.Value() > tol:
                 continue
-            q = ex.PointOnShape2(1)
-            t = float((np.array([q.X(), q.Y(), q.Z()]) - o) @ d)
+            # the nearest crossing (a circle seen edge on meets the ray twice)
+            t = min(float((np.array([q.X(), q.Y(), q.Z()]) - o) @ d)
+                    for q in (ex.PointOnShape2(i) for i in range(1, ex.NbSolution() + 1)))
             if best is None or t < best[0]:
                 best = (t, e)
         if best is None:
@@ -1311,8 +1312,9 @@ class FeatureManager:
         return f
 
     def CreateDefinition(self, kind):
-        """Feature definitions: only the sweep (17, swFmSweep), with a circular profile."""
-        if kind != 17:
+        """Feature definitions: only the sweep (17, swFmSweep) and the cut sweep (18, swFmSweepCut), with a circular
+        profile."""
+        if kind not in (17, 18):
             return None
         return types.SimpleNamespace(kind=kind, CircularProfile=False, CircularProfileDiameter=0.0, Merge=True)
 
@@ -1320,7 +1322,8 @@ class FeatureManager:
         """Circular-profile sweep along the lines of the selected 3D sketch (Mark 4): a cylinder per line,
         fused to the body (sw_probe_helix, struts: SolidWorks 2025)."""
         m = self.model
-        if d is None or getattr(d, "kind", None) != 17 or not d.CircularProfile or d.CircularProfileDiameter <= 0:
+        if d is None or getattr(d, "kind", None) not in (17, 18) or not d.CircularProfile or \
+                d.CircularProfileDiameter <= 0:
             return None
         sel = getattr(m, "ext_sel", [])
         paths = [o for k, o, mk in sel if k == "feature" and o.kind == "ProfileFeature" and mk == 4
@@ -1345,8 +1348,12 @@ class FeatureManager:
                 c = c.rotate(cq.Vector(*a), cq.Vector(*b), 61.0)      # seam off the node spheres' (same solid)
             body = c if body is None else body.fuse(c)
         before = m.body
-        m.body = body if before is None else _boolean(before, body, cut=False)
-        f = Feature(m, "Extrusion", dict(before=before, tool=body, cut=False))
+        cut = d.kind == 18                           # a cut sweep (sw_probe_tube: the bore of a tube)
+        if cut and before is None:
+            return None
+        m.body = _boolean(before, body, cut=True) if cut else body if before is None else \
+            _boolean(before, body, cut=False)
+        f = Feature(m, "Extrusion", dict(before=before, tool=body, cut=cut))
         m.features.append(f)
         return f
 

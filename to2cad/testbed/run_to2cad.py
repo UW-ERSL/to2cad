@@ -13,10 +13,13 @@ For each case folder below DIR (a truth.json with a step file), in its own proce
 The error of a case is the largest of the four differences (volume and area relative, box and centre relative
 to the diagonal); the report gives its median and maximum by generator, and the case with the maximum. A case is
 `rejected` when to2cad's own acceptance check (distance and volume against the STL) refused the result and wrote
-no STEP, `failed` when no STEP was written otherwise (error or time limit), `built` otherwise. Results go to OUT/to2cad_results.jsonl (an interrupted run resumes;
---redo starts over, for the generators given by --only if any); --report prints the summary by generator from the results file.
+no STEP, `approximate` when it stopped with a best rejected solid (NAME_approx.step), `failed` when no STEP was
+written otherwise (error or time limit), `built` otherwise. As run_abc does, each case is also scored by the volume
+IoU of the model written (accepted, else approximate, else rejected) with the case CAD (--no-iou: not), and printed
+with STEP, CQ and SW Yes/No, the error, the IoU, the distance in tolerances and the volume error. Results go to
+OUT/to2cad_results.jsonl (an interrupted run resumes; --redo starts over, for the generators given by --only if any); --report prints the summary by generator from the results file.
 
-Usage (from the repository root):  python -m to2cad.testbed.run_to2cad DIR [--jobs N] [--timeout S] [--redo] [--report] [--only GEN ...] [--all] [--first N] [--cases NAME ...] [--retry failed ...] [--skip-failed] [--mem-gb G] [--no-sw] [--no-scripts] [--times] [--out OUT]
+Usage (from the repository root):  python -m to2cad.testbed.run_to2cad DIR [--jobs N] [--timeout S] [--redo] [--report] [--only GEN ...] [--all] [--first N] [--cases NAME ...] [--retry failed ...] [--skip-failed] [--mem-gb G] [--no-sw] [--no-scripts] [--no-iou] [--times] [--out OUT]
    DIR: data/exact-generated (or a part of it)
 """
 import argparse, glob, json, os, re, subprocess, sys, time
@@ -141,14 +144,15 @@ def truth_dir(case):
 
 
 def one(job):
-    case, rel, timeout, res, flags, mem = job
+    case, rel, timeout, res, flags, mem = job[:6]
+    with_iou = job[6] if len(job) > 6 else True
     tr = json.load(open(os.path.join(case, 'truth.json')))
     base = tr['step'][:-len('.step')]
     out = dict(case=rel, generator=tr.get('generator', base), type=tr.get('type'))
     t0 = time.time()
     cmd = [sys.executable, '-m', 'to2cad.cli', os.path.join(case, base + '_design.stl'), '--units', 'mm',
            '--mode', 'exact', '--name', base, '-o', res,
-           '--time-limit', str(max(timeout - LIMIT_MARGIN, timeout / 2))] + list(flags)
+           '--time-limit', str(max(timeout - LIMIT_MARGIN, timeout / 2)), '--rejected-step'] + list(flags)
     try:
         os.makedirs(res, exist_ok=True)
         for g in glob.glob(os.path.join(res, base + '_*')) + glob.glob(os.path.join(res, base + '.*')):
@@ -194,8 +198,76 @@ def one(job):
             out['compare_error'] = 'comparison with the truth timed out (%d s)' % COMPARE_TIMEOUT
         except Exception as e:
             out['compare_error'] = repr(e)[:200]
-    out['result'] = verdict(out)
+    score(out, case, tr, res, base, with_iou)
+    out['result'] = status(out)
     return out
+
+
+def score(out, case, tr, res, base, with_iou=True):
+    """As run_abc scores an ABC model: the approximate model (NAME_approx.json) of a case that wrote no STEP; the IoU
+    with the case CAD of the model written (the accepted one, else the approximate one, else the rejected one), and
+    for an approximate or rejected one its comparison with the case CAD (x_); the tolerance and volume error from
+    the log; the distances in tolerances of the solid scored; which files were written."""
+    step = os.path.join(res, base + '.step')
+    apx = os.path.join(res, base + '_approx.json')
+    if not os.path.exists(step) and os.path.exists(apx):
+        try:
+            out['approx'] = json.load(open(apx))
+        except Exception as e:
+            out['approx'] = dict(error=repr(e)[:200])
+    truth = os.path.join(truth_dir(case), tr['step'])
+    good_truth = tr.get('step_check', 'exact') == 'exact' and os.path.exists(truth)
+    for tag, suf in (('model', '.step'), ('approx', '_approx.step'), ('rejected', '_rejected.step')):
+        fm = os.path.join(res, base + suf)
+        if not os.path.exists(fm):
+            continue
+        if with_iou and good_truth:
+            try:
+                r = subprocess.run([sys.executable, '-m', 'to2cad.testbed.iou', truth, fm], capture_output=True,
+                                   text=True, timeout=COMPARE_TIMEOUT, cwd=REPO)
+                q = json.loads(r.stdout.strip().splitlines()[-1])
+                out.update(iou=q['iou'], iou_method=q['method'], iou_of=tag)
+            except Exception as e:
+                out.update(iou_error=repr(e)[:120], iou_of=tag)
+        else:
+            out['iou_of'] = tag
+        if tag != 'model' and good_truth:          # the same comparison as for a built case, kept apart (x_)
+            try:
+                r = subprocess.run([sys.executable, '-m', 'to2cad.testbed.run_to2cad', '--compare', truth, fm],
+                                   capture_output=True, text=True, timeout=COMPARE_TIMEOUT, cwd=REPO)
+                out.update({'x_' + k: v for k, v in json.loads(r.stdout.strip().splitlines()[-1]).items()})
+            except Exception:
+                pass
+        break
+    else:
+        out.update(iou=0.0, iou_of='none') if with_iou else out.update(iou_of='none')
+    lg = os.path.join(res, base + '.log')
+    if os.path.exists(lg):
+        txt = open(lg, errors='ignore').read()
+        t = re.search(r'^tolerance: ([0-9.eE+-]+) mm', txt, re.M)
+        if t:
+            out['tol'] = float(t.group(1))
+        t = re.search(r'^  volume ref [0-9.eE+-]+ +model [0-9.eE+-]+ mm\^3 +\(([-+0-9.]+) %\)', txt, re.M)
+        if t:
+            out['vol_pct'] = float(t.group(1))
+        if out.get('rc') not in (0, None):           # the last line of the log: why the run stopped
+            lines = [l.strip() for l in txt.splitlines() if l.strip()]
+            if lines:
+                out['reason'] = lines[-1][:120]
+    a = out.get('approx') if out.get('iou_of') == 'approx' else None
+    if isinstance(a, dict) and a.get('tol'):
+        out['s_dist_tol'] = max(a.get('dmax', 0.0), a.get('dback', 0.0)) / a['tol']
+        out['s_vol_pct'] = 100.0 * a.get('volume_error', 0.0)
+    else:
+        d_ = [out[k] for k in ('ref_to_model_max', 'model_to_ref_max') if k in out]
+        if d_ and out.get('tol'):
+            out['s_dist_tol'] = max(d_) / out['tol']
+        if 'vol_pct' in out:
+            out['s_vol_pct'] = out['vol_pct']
+    has = lambda *sufs: any(os.path.exists(os.path.join(res, base + s_)) for s_ in sufs)
+    out['step_written'] = has('.step', '_approx.step')
+    out['cq_written'] = has('_cadquery.py', '_approx_cadquery.py')
+    out['sw_written'] = has('_solidworks.py', '_approx_solidworks.py')
 
 
 def verdict(r):
@@ -204,6 +276,65 @@ def verdict(r):
     if 'd_volume' not in r:
         return 'failed'
     return 'built'
+
+
+def status(r):
+    """verdict, or `approximate` for a failed case that left a best rejected solid (NAME_approx.step: stopped by the
+    time or memory limit), as run_abc counts it."""
+    v = verdict(r)
+    return 'approximate' if v == 'failed' and r.get('approx') else v
+
+
+IOU_FLOOR = 0.5   # an approximate model below this IoU is written but counted as no model (STEP and CQ: No)
+
+
+def useless(r):
+    """A model not accepted whose IoU with the case CAD is below IOU_FLOOR (as run_abc)."""
+    return status(r) != 'built' and isinstance(r.get('iou'), (int, float)) and r['iou'] < IOU_FLOOR
+
+
+def any_error(r):
+    """The comparison with the case CAD of the model scored: the accepted one (d_), else the approximate or rejected
+    one (x_); None when there is none."""
+    for p in ('d_', 'x_'):
+        if p + 'volume' in r:
+            return max(r[p + k] for k in ('volume', 'area', 'bbox', 'centre'))
+    return None
+
+
+def dist_tol(r):
+    """The larger of the two STL-model distances of the solid scored, in tolerances (accepted up to 10), or None."""
+    if r.get('s_dist_tol') is not None:
+        return r['s_dist_tol']
+    d = [r[k] for k in ('ref_to_model_max', 'model_to_ref_max') if k in r]
+    return max(d) / r['tol'] if d and r.get('tol') else None
+
+
+def row_line(r, no_sw=False, no_scripts=False):
+    """One case as run_abc prints a model: STEP, CQ, SW Yes/No, the error, the IoU, the distance in tolerances, the
+    volume error and the time."""
+    dt, ae = dist_tol(r), any_error(r)
+    st = status(r)
+    step = r.get('step_written', st == 'built') and not useless(r)
+    return ROW % (r['case'], 'Yes' if step else 'No',
+                  '-' if no_scripts else 'Yes' if r.get('cq_written', r.get('script', 'none') != 'none')
+                  and not useless(r) else 'No',
+                  '-' if (no_sw or no_scripts) else 'Yes' if r.get('sw_written', r.get('solidworks')) else 'No',
+                  '%.1e' % ae if ae is not None else '-',
+                  '%.4f' % r['iou'] if isinstance(r.get('iou'), (int, float)) and r.get('iou_of') != 'none' else '-',
+                  '%.1f' % dt if dt is not None else '-',
+                  '%.2f' % r['s_vol_pct'] if isinstance(r.get('s_vol_pct'), float) else
+                  '%.2f' % r['vol_pct'] if isinstance(r.get('vol_pct'), float) else '-',
+                  '%.0fs' % r['seconds'])
+
+
+ROW = '%-40s %-5s %-3s %-3s %8s %8s %8s %11s %6s'
+HEAD = ROW % ('part', 'STEP', 'CQ', 'SW', 'error', 'IoU', 'dist/tol', 'volError %', 'time')
+NOTE = ('STEP: Yes when a model was written, accepted or approximate (the other columns tell how good it is); No: only '
+        'the rejected solid, or nothing, or a model with IoU below %g. CQ, SW: the CadQuery and SolidWorks scripts '
+        'written (- = not asked for). error: largest difference from the case CAD in volume, area, box and centre; '
+        'IoU: with the case CAD; dist/tol: the larger STL-model distance in tolerances (accepted up to 10)'
+        % IOU_FLOOR)
 
 
 def error(r):
@@ -216,14 +347,15 @@ def error(r):
 def report(rows, path=None):
     import numpy as np
     for r in rows:
-        r['result'] = verdict(r)
+        r['result'] = status(r)
         r['error'] = error(r)
     by = defaultdict(list)
     for r in rows:
         by[r['generator']].append(r)
-    head = '%-20s %4s %5s %4s %4s %8s %8s  %-22s %6s %4s'
-    row = '%-20s %4d %5d %4d %4d %8s %8s  %-22s %6d %4d'
-    L = [head % ('generator', 'n', 'built', 'rej', 'fail', 'median', 'max', 'max case', 'script', 'SW')]
+    head = '%-20s %4s %5s %4s %4s %4s %8s %8s  %-22s %6s %6s %6s %4s'
+    row = '%-20s %4d %5d %4d %4d %4d %8s %8s  %-22s %6s %6s %6d %4d'
+    L = [head % ('generator', 'n', 'built', 'rej', 'apx', 'fail', 'median', 'max', 'max case', 'IoU md', 'IoU99',
+                 'script', 'SW')]
     sw = lambda rs: sum(1 for r in rs if r.get('solidworks') or r.get('solidworks_cq_failed')
                         or r.get('solidworks_no_check'))
     script = lambda rs: sum(1 for r in rs if r.get('script', 'none') != 'none')
@@ -234,15 +366,39 @@ def report(rows, path=None):
             return '-', '-', ''
         worst = max(e)
         return ('%.1e' % float(np.median([x for x, _ in e])), '%.1e' % worst[0], os.path.basename(worst[1]))
-    for g in sorted(by, key=lambda g: (min(r.get('type') or 0 for r in by[g]), g)):
-        rs = by[g]
+
+    def ious(rs):
+        q = [r['iou'] for r in rs if isinstance(r.get('iou'), (int, float))]
+        return ('%.4f' % float(np.median(q)), '%d' % sum(x >= 0.99 for x in q)) if q else ('-', '-')
+
+    def line(name, rs):
         c = Counter(r['result'] for r in rs)
-        L.append(row % ((g, len(rs), c['built'], c['rejected'], c['failed']) + errs(rs) + (script(rs), sw(rs))))
-    c = Counter(r['result'] for r in rows)
-    L.append(row % (('all', len(rows), c['built'], c['rejected'], c['failed']) + errs(rows) + (script(rows), sw(rows))))
-    L.append('rej: built but rejected; median, max: error (largest difference from the case CAD in volume, relative\n'
-             'area, bounding box and centre of mass relative to the diagonal) over the built cases; script: cases with a\n'
-             'verified CadQuery script; SW: cases with a SolidWorks script (height fields: not checked before SolidWorks)')
+        return row % ((name, len(rs), c['built'], c['rejected'], c['approximate'], c['failed']) + errs(rs)
+                      + ious(rs) + (script(rs), sw(rs)))
+    for g in sorted(by, key=lambda g: (min(r.get('type') or 0 for r in by[g]), g)):
+        L.append(line(g, by[g]))
+    L.append(line('all', rows))
+    L.append('rej: built but rejected; apx: stopped, with an approximate solid (NAME_approx.step); median, max: error\n'
+             '(largest difference from the case CAD in volume, relative area, bounding box and centre of mass relative to\n'
+             'the diagonal) over the built cases; IoU md: median volume IoU with the case CAD of the model written\n'
+             '(accepted, else approximate, else rejected; none: 0), IoU99: cases with IoU >= 0.99 (cases run before the\n'
+             'IoU was scored have none); script: cases with a verified CadQuery script; SW: cases with a SolidWorks script')
+    fails = defaultdict(list)                                  # reasons with their numbers replaced by #
+    for r in rows:
+        if r['result'] != 'built':
+            why = r.get('rejected') or r.get('compare_error') or r.get('reason') or 'rc %s' % r.get('rc')
+            why = re.sub(r'; no model or script is written.*', '', why)
+            fails[re.sub(r'(?<![A-Za-z_])\d+(\.\d+)?', '#', why)[:90]].append(os.path.basename(r['case']))
+    if fails:
+        L.append('\nreasons (rejected, approximate, failed), numbers replaced by #:')
+        for why, ids in sorted(fails.items(), key=lambda kv: -len(kv[1])):
+            L.append('%4d  %s\n      %s' % (len(ids), why, ' '.join(sorted(ids))))
+    near = sorted((r for r in rows if r['result'] != 'built' and isinstance(r.get('iou'), (int, float))
+                   and r['iou'] >= 0.99), key=lambda r: -r['iou'])
+    if near:
+        L.append('\nnot built, IoU with the case CAD >= 0.99 (case IoU distance/tol of the scored model):')
+        L.append('  ' + ', '.join('%s %.4f %s' % (os.path.basename(r['case']), r['iou'],
+                                                 '%.1f' % dist_tol(r) if dist_tol(r) else '-') for r in near))
     vo = [os.path.basename(r['case']) for r in rows if r.get('truth_note')]
     if vo:
         L.append('compared by volume only (the case STEP file does not read back as its CAD): ' + ', '.join(vo))
@@ -315,6 +471,7 @@ def main():
     ap.add_argument('--high-memory', action='store_true', help="to2cad's checks that need much memory on every model")
     ap.add_argument('--no-scripts', action='store_true', help='no CadQuery or SolidWorks script: the model only '
                     '(a quick run while tuning a detector)')
+    ap.add_argument('--no-iou', action='store_true', help='no IoU with the case CAD (it takes a few seconds a case)')
     ap.add_argument('--times', action='store_true', help='print the mean time per stage of each generator, '
                     'from the last results (to2cad.timing), and stop')
     a = ap.parse_args()
@@ -334,10 +491,23 @@ def main():
         if a.times:
             times(rows)
         return
+    def runnable(r):
+        """A row whose case this run will run again: not a deferred template unless --only or --all (a row dropped
+        for --retry or --cases and then not run is lost from the results: 78 fillet and abclike rows once)."""
+        if a.only and r.get('generator') not in a.only:
+            return False
+        t = os.path.join(a.dir, r['case'], 'truth.json')
+        try:
+            tr = json.load(open(t))
+        except Exception:                        # noqa: BLE001: no case folder: not run again
+            return False
+        if a.first is not None and tr.get('seed', 0) >= a.first:
+            return False
+        return a.only or a.all or tr.get('template') not in DEFERRED
     if a.cases:                                  # named cases run again, the others' rows are kept
         names = set(a.cases)
         hit = lambda case: case in names or case.split('/')[-1] in names
-        keep = [r for r in rows if not hit(r['case'])]
+        keep = [r for r in rows if not (hit(r['case']) and runnable(r))]
         print('running %d named case(s) again' % (len(rows) - len(keep)))
         rows = keep
         with open(res, 'w') as f:
@@ -348,8 +518,8 @@ def main():
 
         def again(r):
             e = error(r)
-            return verdict(r) in names or (above and e is not None and e > min(above))
-        keep = [r for r in rows if not (again(r) and (not a.only or r.get('generator') in a.only))]
+            return status(r) in names or (above and e is not None and e > min(above))
+        keep = [r for r in rows if not (again(r) and runnable(r))]
         print('retrying %d case(s)' % (len(rows) - len(keep)))
         rows = keep
         with open(res, 'w') as f:
@@ -370,40 +540,28 @@ def main():
         if a.cases and not (rel in a.cases or rel.split('/')[-1] in a.cases):
             continue
         if 'step' in tr and rel not in done and (not a.only or tr.get('generator') in a.only) and not deferred:
-            cases.append((c, rel, a.timeout, os.path.join(od, rel), flags, mem))
+            cases.append((c, rel, a.timeout, os.path.join(od, rel), flags, mem, not a.no_iou))
     print('%d to rebuild, %d done, %d jobs, %.1f GB per case' % (len(cases), len(rows), a.jobs, mem / 1e9), flush=True)
     # a process pool that raises (BrokenProcessPool) when a worker dies, where multiprocessing.Pool waited
     from concurrent.futures import ProcessPoolExecutor, as_completed
-    line = '%-40s %-9s %-8s %-10s %6s'
-    head = line % ('part', 'max error', 'CQ', 'SW', 'time')
-    cq_tag = {'feature': 'yes', 'surface': 'yes', 'construction': 'partial'}
     done_now = Counter()
+    print(HEAD, flush=True)
     with ProcessPoolExecutor(a.jobs) as p, open(res, 'a') as f:
         for i, fut in enumerate(as_completed([p.submit(one, c) for c in cases]), 1):
             out = fut.result()
             f.write(json.dumps(out) + '\n'); f.flush()
             rows.append(out)
-            done_now[verdict(out)] += 1
-            if i % 50 == 1:
-                if i > 1:
-                    print('%d/%d completed: %d built, %d rejected, %d failed' % (
-                        i - 1, len(cases), done_now['built'] - (verdict(out) == 'built'),
-                        done_now['rejected'] - (verdict(out) == 'rejected'),
-                        done_now['failed'] - (verdict(out) == 'failed')), flush=True)
-                print(head, flush=True)
-            e = error(out)
-            sw = ('yes' if out.get('solidworks') else 'unchecked' if out.get('solidworks_no_check')
-                  else 'partial' if out.get('solidworks_cq_failed') else 'no')
-            cq = '-' if '--no-script' in flags else cq_tag.get(out.get('script'), 'no')
-            sw = '-' if '--no-solidworks' in flags else sw
-            print(line % (out['case'], '%.1e' % e if e is not None else out['result'], cq, sw,
-                          '%.0fs' % out['seconds']), flush=True)
-    print('%d/%d completed in this round: %d built, %d rejected, %d failed' % (
-        sum(done_now.values()), len(cases), done_now['built'], done_now['rejected'], done_now['failed']))
-    print('CQ, SW: - = not asked for (--no-scripts, --no-sw); CQ: yes = a feature script (or a fitted surface, mass), partial = a construction script (the fitted '
-          'surfaces, trimmed and sewn), no = none;\nSW: yes = checked on the CadQuery API stand-in, unchecked = '
-          'written without that check (height fields), partial = written, the stand-in check failed (plates), '
-          'no = none\n')
+            if i > 1 and i % 50 == 1:
+                print('%d/%d completed: %d built, %d rejected, %d approximate, %d failed' % (
+                    i - 1, len(cases), done_now['built'], done_now['rejected'], done_now['approximate'],
+                    done_now['failed']), flush=True)
+                print(HEAD, flush=True)
+            done_now[status(out)] += 1
+            print(row_line(out, a.no_sw, a.no_scripts), flush=True)
+    print('%d/%d completed in this round: %d built, %d rejected, %d approximate, %d failed' % (
+        sum(done_now.values()), len(cases), done_now['built'], done_now['rejected'], done_now['approximate'],
+        done_now['failed']))
+    print(NOTE + '\n')
     report(rows, os.path.join(od, 'to2cad_report.txt'))
 
 

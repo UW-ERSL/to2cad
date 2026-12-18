@@ -811,6 +811,11 @@ def _reconstruct(mesh, opts, spec=None, log=print):
         res = candidate_result(log, "a model that passes is in hand; the hybrid and the general path are not run "
                                     "under a time limit", mesh=mesh, tol=tol)
         if res is not None:
+            # a composition: the hybrid's rods on a base still tried (seconds), as after an accepted composition
+            # (plate_wall_truss: the composition passed at 0.98 x the limits only as a candidate, and its 32 faces
+            # within 3e-3 replaced the hybrid's 15 faces within 1e-7 with their SolidWorks script)
+            if "composed" in str(res.extras.get("summary", "")):
+                return _prefer_rods(mesh, opts, res, tol, log)
             return res
     if opts.get("before_general") is not None:   # the hybrids: after the one-feature forms, before the general path
         with stage("hybrid"), candidates.paused(), _hybrid_due():
