@@ -25,7 +25,7 @@ python -m to2cad.testbed.to_workflow [TRUTH_CAD_PY] [--name NAME] [--tol 1] [--n
        [--sigma 0.8] [--noise 0.1] [--seed 0] [--no-sw]
 --n-across: elements of the TO across the domain box's longest side (the reconstruction assumes 100:
 to2cad.to.target); --per-t: elements across the thinnest member instead.
-Default truth: out/synthetic-cad/07_rodframe/rodframe/truth/rodframe_cad.py.
+Default truth: out/parked/exact_models/07_rodframe/rodframe/truth/rodframe_cad.py (exact_models' rod frame).
 """
 import argparse, json, math, os, runpy, shutil, time
 import numpy as np
@@ -317,7 +317,7 @@ def figure(path, truth_m, T, to_m, R, model_m, dev, e, cls, cmp_, noise_info):
 # ---- the workflow ---------------------------------------------------------------------------------------
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('truth', nargs='?', default=os.path.join(OUT, 'synthetic-cad', '07_rodframe', 'rodframe', 'truth',
+    ap.add_argument('truth', nargs='?', default=os.path.join(OUT, 'parked', 'exact_models', '07_rodframe', 'rodframe', 'truth',
                                                            'rodframe_cad.py'))
     ap.add_argument('--name'); ap.add_argument('--tol', type=float, default=1.0)
     ap.add_argument('--n-across', type=float, default=100.0); ap.add_argument('--per-t', type=float)

@@ -366,8 +366,9 @@ All parts and test sets are under `data/` at the repository root:
                                  <study>_envelope.stl (TO design domain), <study>_design.stl (TO result), <study>.prj
                                  (its GEOMETRY line names the envelope), Pareto.log, results/
     data/synthetic-cad/              not in git; rebuilt by the seeded generators (defaults of their OUT argument)
-        basic/NN_TYPE/NAME_SEED/          gen_random.py, 1000 models
-        hybrid/TEMPLATE/TEMPLATE_SEED/    gen_hybrid.py, 500 hybrids
+        NN_GEN/NAME_SEED/                 one folder per generator, numbered as gen_random.SETS (01_extrude ...
+                                          29_roundstep): 50 cases each (seeds 0-49), or 25 for the rarer forms and
+                                          the ABC-like sets; gen_random, gen_fillets, gen_hybrid, gen_abclike
         noisy/                            run_noise.py cache
     data/parked/                     cases set aside from the test sets
         exact_models/NN_TYPE/NAME/        exact_models.py, 21 fixed models: the classifier regression and noise studies

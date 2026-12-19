@@ -377,7 +377,10 @@ def report(rows, path=None):
         c = Counter(r['result'] for r in rs)
         return row % ((name, len(rs), c['built'], c['rejected'], c['approximate'], c['failed']) + errs(rs)
                       + ious(rs) + (pct(script(rs), rs), pct(sw(rs), rs)))
-    for g in sorted(by, key=lambda g: (min(r.get('type') or 0 for r in by[g]), g)):
+    def place(g):                                # the folder number (gen_random.SETS order), else the type
+        nums = [int(r['case'][:2]) for r in by[g] if r['case'][:2].isdigit() and r['case'][2:3] == '_']
+        return (min(nums) if nums else 99, min(r.get('type') or 0 for r in by[g]), g)
+    for g in sorted(by, key=place):
         L.append(line(g, by[g]))
     L.append(line('all', rows))
     table = len(L)                                             # printed; the legend and the reasons go to the file

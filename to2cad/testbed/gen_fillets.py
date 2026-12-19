@@ -2,7 +2,7 @@
 each the sharp parent case of the same seed (gen_random, drawn from the parent's own random stream, so that
 stepped_fillet_017 is stepped_017 with blends) with fillets or chamfers on groups of its edges.
 
-A case goes into its parent's type folder (01_extrude, 02_stepped, 05_axisym) as NAME_SEED/ with NAME_SEED_design.stl
+A case goes into its generator's folder (10_extrude_fillet, 11_stepped_fillet, 12_axisym_fillet) as NAME_SEED/ with NAME_SEED_design.stl
 and truth.json; the true model (NAME_SEED.step and NAME_SEED_cad.py, the blends included) goes to the case's
 truth folder, as for gen_random. truth.json keeps the parent's type and adds:
   parent    the sharp case (e.g. stepped_017);
@@ -34,6 +34,17 @@ from to2cad.testbed.exact_models import TYPES
 from to2cad.testbed.gen_random import wp
 
 COUNT = 50
+NO_BUILD = {'extrude_fillet': [16, 19, 20, 37]}   # seeds whose draw no edge group blends: skipped, the set filled past 49
+
+
+def seeds(name, count=COUNT):
+    """The first count seeds of a generator, past the ones that do not build (NO_BUILD)."""
+    out, s = [], 0
+    while len(out) < count:
+        if s not in NO_BUILD.get(name, []):
+            out.append(s)
+        s += 1
+    return out
 FINE = (0.02, 0.1)                 # gen_random's STL tessellation (mm, rad)
 COARSE = (0.1, math.pi / 10)       # 5 facets per quarter circle
 METRIC = [0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 4.0, 5.0, 6.0, 8.0]
@@ -231,7 +242,7 @@ def make(job):
     """One case: the parent's draw (its random stream and attempt), then the blends from the case's own stream."""
     name, t, parent, g, groups, seed, out, btry = job
     base = '%s_%03d' % (name, seed)
-    d = os.path.join(out, gen_random.type_folder(t), base)
+    d = os.path.join(out, gen_random.set_folder(name), base)
     tj = os.path.join(d, 'truth.json')
     if os.path.exists(tj) and os.path.exists(os.path.join(cadtrace.truth_dir(d), base + '.step')):
         return d, 'exists'
@@ -283,7 +294,7 @@ def make(job):
         info, dom, part, blends, sv = good
         if not blends:
             raise RuntimeError('no edge group could be blended')
-        pt = os.path.join(out, gen_random.type_folder(t), '%s_%03d' % (parent, seed), 'truth.json')
+        pt = os.path.join(out, gen_random.set_folder(parent), '%s_%03d' % (parent, seed), 'truth.json')
         if os.path.exists(pt):                         # the parent case on disk: the same sharp part
             pv = json.load(open(pt)).get('volume')
             info['parent_check'] = 'same volume' if pv and abs(pv - sv) <= 1e-6 * pv else 'volume %r, not %r' % (sv, pv)
@@ -311,12 +322,12 @@ def main():
     ap.add_argument('out', nargs='?', default=gen_random.OUT)
     ap.add_argument('--jobs', type=int, default=max(1, (os.cpu_count() or 2) - 1))
     ap.add_argument('--only', nargs='*', help='extrude_fillet, stepped_fillet, axisym_fillet')
-    ap.add_argument('--count', type=int, default=COUNT, help='cases per base (seeds 0 to N-1)')
+    ap.add_argument('--count', type=int, default=COUNT, help='cases per base (seeds 0 upward, past NO_BUILD)')
     ap.add_argument('--seeds', nargs='*', type=int, help='only these seeds')
     ap.add_argument('--timeout', type=int, default=300, help='seconds per case')
     a = ap.parse_args()
     jobs = [(n, t, p, g, gr, s, a.out, 0) for n, t, p, g, gr in BASES if not a.only or n in a.only
-            for s in (a.seeds if a.seeds is not None else range(a.count))]
+            for s in (a.seeds if a.seeds is not None else seeds(n, a.count))]
     run(jobs, a.jobs, a.timeout)
 
 

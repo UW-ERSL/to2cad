@@ -1,5 +1,5 @@
 """Randomized exact test models with known types: N instances per generator, written as case folders
-OUT/NN_TYPE/NAME_SEED/ holding NAME_SEED_design.stl (and NAME_SEED_envelope.stl with --envelope) and truth.json
+OUT/NN_NAME/NAME_SEED/ holding NAME_SEED_design.stl (and NAME_SEED_envelope.stl with --envelope) and truth.json
 (type, parameters, and cad_check: 'exact' when the script reproduces both solids). The true model goes to the case's
 truth folder under out/ (cadtrace.truth_dir): NAME_SEED.step (the design as an exact B-rep) and NAME_SEED_cad.py (a
 CadQuery script that rebuilds design and envelope; cadtrace.py). Units mm.
@@ -7,8 +7,9 @@ CadQuery script that rebuilds design and envelope; cadtrace.py). Units mm.
 Each generator draws its dimensions, counts and placements from a seeded RNG, so a case is reproduced from
 (generator, seed). The type is known by construction. Boundary generators sit near a decision between two
 tests (a gear or near-round thin plate: extrude, not axisymmetric; a revolved cup: axisymmetric); they are drawn
-within the extrude and axisymmetric sets (mixed). 920 models: 100 per basic type, 20 masses (seeds 0-19, the
-same as before; a rare form). The hybrids (type 11) come
+within the extrude and axisymmetric sets (mixed). 450 models: 50 per basic type (seeds 0-49), each generator in its
+own folder (set_folder); the solid masses (type 10, 20 of them) only when named (--only mass), into data/parked/mass,
+for the TO classifier. The hybrids (type 11) come
 from gen_hybrid. Variants met in topology-optimized parts, drawn within their sets and named in truth.json
 (variant, section, pattern): among the extrudes, 10 % each of a linear row or grid of holes, a circular bolt
 pattern, and a mirror-symmetric outline (pattern records its kind, count and pitch); among the rod frames, 15 %
@@ -759,11 +760,11 @@ def g_axisym_mix(rng):
     return mixed(rng, ((g_axisym, 0), (g_cup, 0.15)))
 
 
-GENS = [('extrude', 1, g_extrude_mix, 100), ('stepped', 2, g_stepped, 100),
-        ('heightfield', 3, g_height, 100), ('sandwich', 4, g_sandwich, 100),
-        ('axisym', 5, g_axisym_mix, 100), ('plates', 6, g_plates, 100),
-        ('rodframe', 7, g_frame_mix, 100), ('curved', 8, g_curved_mix, 100), ('shell', 9, g_shell, 100),
-        ('mass', 10, g_mass, 20)]                              # hybrids (type 11): gen_hybrid
+GENS = [('extrude', 1, g_extrude_mix, 50), ('stepped', 2, g_stepped, 50),
+        ('heightfield', 3, g_height, 50), ('sandwich', 4, g_sandwich, 50),
+        ('axisym', 5, g_axisym_mix, 50), ('plates', 6, g_plates, 50),
+        ('rodframe', 7, g_frame_mix, 50), ('curved', 8, g_curved_mix, 50), ('shell', 9, g_shell, 50),
+        ('mass', 10, g_mass, 20)]                              # hybrids (type 11): gen_hybrid; mass: not in SETS
 
 
 SPINS = 6                                                      # builds tried with the seams moved
@@ -775,7 +776,7 @@ def make(job):
     truth.json."""
     name, t, g, seed, out = job
     base = '%s_%03d' % (name, seed)
-    d = os.path.join(out, '%02d_%s' % (t, name), base)
+    d = os.path.join(out, set_folder(name), base)
     tj = os.path.join(d, 'truth.json')                       # done when the truth STEP exists too (out/ may
     if os.path.exists(tj) and os.path.exists(os.path.join(   # have been cleared; data/ is kept)
             cadtrace.truth_dir(d), json.load(open(tj)).get('step', base + '.step'))):
@@ -844,9 +845,27 @@ def status(info):
     return s
 
 
+# the generated set: one folder per generator, numbered in this order (the order of run_to2cad's report). Each holds
+# 50 cases (seeds 0-49), or 25 (seeds 0-24) for the rarer forms and the ABC-like sets. The solid masses (type 10) are
+# not in it: lofted spline lumps and fused spheres test the TO classifier, not a form CAD parts take
+ABC_LIKE = ['patterns', 'turned', 'crossaxis', 'chamfered', 'shelled', 'tubes', 'multifillet', 'multislant', 'roundstep']
+SETS = ['extrude', 'stepped', 'heightfield', 'sandwich', 'axisym', 'plates', 'rodframe', 'curved', 'shell',
+        'extrude_fillet', 'stepped_fillet', 'axisym_fillet',
+        'hyb_mix3', 'hyb_mix4', 'hyb_plate_arches', 'hyb_plate_dome', 'hyb_plate_rods', 'hyb_plate_truss_arch',
+        'hyb_plate_wall_truss', 'hyb_two_plates_truss'] + ABC_LIKE
+SIZE = dict(dict.fromkeys(SETS, 50), hyb_plate_dome=25, **dict.fromkeys(ABC_LIKE, 25))
+
+
+def set_folder(gen):
+    """The folder of generator gen (its name in truth.json and in run_to2cad's report: hyb_mix3 for gen_hybrid's mix3),
+    relative to the set's root: NN_GEN, NN its place in SETS; a generator not in SETS (mass, a parked hybrid template)
+    goes to ../parked/GEN, out of the set."""
+    return '%02d_%s' % (SETS.index(gen) + 1, gen) if gen in SETS else os.path.join('..', 'parked', gen)
+
+
 def type_folder(t):
-    """The folder of type t in the generated set (the first generator of that type names it: 01_extrude ...);
-    gen_hybrid and exact_models write their cases into the same folders."""
+    """The folder of type t in the parked fixed models of exact_models (the first generator of that type names it:
+    01_extrude ...); the generated set has one folder per generator (set_folder)."""
     n = next((n for n, t_, g, k in GENS if t_ == t), 'hybrid' if t == 11 else None)
     return '%02d_%s' % (t, n)
 
@@ -865,7 +884,7 @@ def main():
     a = ap.parse_args()
     if a.envelope:
         os.environ['TO2CAD_ENVELOPE'] = '1'
-    jobs = [(n, t, g, s, a.out) for n, t, g, k in GENS if not a.only or n in a.only for s in range(k)]
+    jobs = [(n, t, g, s, a.out) for n, t, g, k in GENS if (n in a.only if a.only else n in SETS) for s in range(k)]
     from multiprocessing import Pool
     with Pool(a.jobs) as p:
         for d, st in p.imap_unordered(make, jobs):

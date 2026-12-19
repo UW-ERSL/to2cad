@@ -3,8 +3,9 @@
 domes and bowls). Eleven templates, each a different combination of two or three member kinds, and composed
 parts (mix3, mix4): a base (a plate or an extruded block) with features of 2 or 3 other kinds (struts, arches, a
 dome, an extruded boss, a turned post, an ellipsoidal lump, a wall), each on its own part of the base's top face.
-718 hybrids: 50 per template (plate_dome: 10, a rare form), 100 mix3 and 100 mix4 (seeds 0-99) and the composed
-parts above seed 99 that a regression run found hard (EXTRA: 3 mix3, 5 mix4).
+375 hybrids in the default set: 50 per template (seeds 0-49; plate_dome 25, a rare form) for the 6 templates not
+parked and mix3 and mix4, each in its own folder (gen_random.set_folder: 13_hyb_mix3 ...); a parked template, made
+only when named, goes to data/parked/hyb_TEMPLATE.
 
 Clear cases only, as a person would label them at a glance:
   - every rod is at least 8 diameters long between its end nodes and is inclined at least 15 deg to every
@@ -406,12 +407,11 @@ TEMPLATES = [('plate_rods', t_plate_rods, ['plate', 'rod']),
              ('plate_wall_truss', t_plate_wall_truss, ['plate', 'rod']),
              ('mix3', lambda g: composed(g, 3), 3),
              ('mix4', lambda g: composed(g, 4), 4)]
-COUNT = {'mix3': 100, 'mix4': 100,           # composed parts; each template: 50 (510 + 208 = 718 hybrids)
-         'plate_dome': 10}                    # a plate with a dome on it: rare in practice
+COUNT = {'plate_dome': 25}                   # a plate with a dome on it: rare in practice; each other template 50
 # composed parts past COUNT kept for what they found when there were 250 mix3 and 200 mix4 (exact-generated-p16,
 # 2026-12-07): mix3_200, mix4_170 failed, mix4_187 rejected; mix3_143, mix3_156, mix4_145, mix4_151, mix4_168 built
 # without a feature script. Seeds 0-99 hold the other failures and rejections (mix3_017, mix3_099, mix4_098).
-EXTRA = {'mix3': [143, 156, 200], 'mix4': [145, 151, 168, 170, 187]}
+EXTRA = {}     # (they were mix3 143, 156, 200 and mix4 145, 151, 168, 170, 187; the set now holds seeds 0-49 only)
 # rods or arches on a dome, and arches on a truss, are not reconstructed yet (every case stopped at the time limit,
 # synthetic-cad-p138): these templates are made only when named with --only (run_to2cad.DEFERRED likewise), so a
 # default run writes 8 templates, 468 hybrids
@@ -456,7 +456,7 @@ def make(job):
     name, seed, out = job
     fn, kinds = next((f, k) for n, f, k in TEMPLATES if n == name)
     base = '%s_%03d' % (name, seed)
-    d = os.path.join(out, gen_random.type_folder(11), base)
+    d = os.path.join(out, gen_random.set_folder('hyb_' + name), base)
     tj = os.path.join(d, 'truth.json')                       # done when the truth STEP exists too (out/ may
     if os.path.exists(tj) and os.path.exists(os.path.join(   # have been cleared; data/ is kept)
             cadtrace.truth_dir(d), json.load(open(tj)).get('step', base + '.step'))):
@@ -505,8 +505,7 @@ def make(job):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('out', nargs='?', default=OUT)
-    ap.add_argument('--n', type=int, help='cases per template, seeds 0 to N-1 (default: 50; mix3 and mix4 100 and '
-                    'their EXTRA seeds, plate_dome 10)')
+    ap.add_argument('--n', type=int, help='cases per template, seeds 0 to N-1 (default: 50; plate_dome 25)')
     ap.add_argument('--jobs', type=int, default=max(1, (os.cpu_count() or 2) - 1))
     ap.add_argument('--only', nargs='*', help='templates to make (the PARKED ones are made only when named here)')
     ap.add_argument('--envelope', action='store_true', help='also write <case>_envelope.stl (TO classifier tests)')

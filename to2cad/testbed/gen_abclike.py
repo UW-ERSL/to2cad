@@ -33,8 +33,8 @@ Meshes are tessellated as ABC's are: the angle between neighbouring facets of a 
 percentile 2.9 degrees), with a linear tolerance that does not bind. Any triangulation the checks left on the
 solid is cleared first (OCC exports the triangulation a shape already has).
 
-A case goes to OUT/12_patterns/patterns_SEED/ (13_turned/, 14_crossaxis/, 15_chamfered/, 16_shelled/, 17_tubes/,
-18_multifillet/, 19_multislant/, 20_roundstep/) with
+A case goes to OUT/21_patterns/patterns_SEED/ (22_turned/, 23_crossaxis/, 24_chamfered/, 25_shelled/, 26_tubes/,
+27_multifillet/, 28_multislant/, 29_roundstep/; gen_random.set_folder) with
 NAME_SEED_design.stl and truth.json; the true
 model (NAME_SEED.step and NAME_SEED_cad.py) goes to the case's truth folder. truth.json lists the features:
   features  one entry per pattern or feature group: kind, count, sizes (mm).
@@ -787,12 +787,10 @@ def g_roundstep(rng):
     return box(bb.xlen, bb.ylen, bb.zlen, bb.xmin, bb.ymin, bb.zmin), s, info
 
 
-GENS = [('patterns', 1, g_patterns, '12_patterns'), ('turned', 5, g_turned, '13_turned'),
-        ('crossaxis', 1, g_crossaxis, '14_crossaxis'), ('chamfered', 1, g_chamfered, '15_chamfered'),
-        ('shelled', 9, g_shelled, '16_shelled'), ('tubes', 8, g_tubes, '17_tubes'),
-        ('multifillet', 1, g_multifillet, '18_multifillet'),
-        ('multislant', 1, g_multislant, '19_multislant'),
-        ('roundstep', 2, g_roundstep, '20_roundstep')]
+GENS = [(n, t, g, gen_random.set_folder(n)) for n, t, g in [
+    ('patterns', 1, g_patterns), ('turned', 5, g_turned), ('crossaxis', 1, g_crossaxis),
+    ('chamfered', 1, g_chamfered), ('shelled', 9, g_shelled), ('tubes', 8, g_tubes),
+    ('multifillet', 1, g_multifillet), ('multislant', 1, g_multislant), ('roundstep', 2, g_roundstep)]]
 
 
 # ------------------------------------------------------------------------------------------ cases
