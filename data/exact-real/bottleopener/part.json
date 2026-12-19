@@ -1,6 +1,0 @@
-{
- "name": "bottleopener",
- "units": "m",
- "source": "exact/bottleopener.STL",
- "envelope": "bounding box of the design, grown by 1 % of its diagonal"
-}

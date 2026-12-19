@@ -1,6 +1,0 @@
-{
- "name": "lever",
- "units": "m",
- "source": "exact/lever.STL",
- "envelope": "bounding box of the design, grown by 1 % of its diagonal"
-}

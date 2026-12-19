@@ -1,6 +1,0 @@
-{
- "name": "plate_holes",
- "units": "mm",
- "source": "exact/plate_holes.stl",
- "envelope": "bounding box of the design, grown by 1 % of its diagonal"
-}

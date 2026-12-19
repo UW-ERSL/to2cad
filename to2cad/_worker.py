@@ -3,7 +3,8 @@
     python -m to2cad._worker split <in.brep> <out.brep> <fuzzy> <nondestructive>
     python -m to2cad._worker clean <in.brep> <out.brep> <mem_bytes>
     python -m to2cad._worker serve
-        (reads "clean<TAB>in.brep<TAB>out.brep" or "mass<TAB>in.brep<TAB>out.json" lines from stdin, answers "ok"
+        (reads "clean<TAB>in.brep<TAB>out.brep", "mass<TAB>in.brep<TAB>out.json", "blend<TAB>req.json<TAB>out.brep" or
+        "fix<TAB>in.brep<TAB>out.brep" lines from stdin, answers "ok"
         or "err" per line; the parent watches its memory and time: brep_helpers.safe_clean, safe_mass)
 """
 
@@ -52,13 +53,29 @@ def _serve():
         v, c = _mass_props(cq.Shape.importBrep(src))
         with open(dst, "w") as f:
             json.dump(dict(v=float(v), c=[float(x) for x in c]), f)
+    def blend(src, dst):                         # fillets and chamfers (blends.apply_blends): OCC's fillet can crash
+        import json                              # the process (an access violation), which here costs only this
+        import cadquery as cq                    # child (synthetic roundstep_014, _020)
+        import numpy as np
+        from to2cad.exact.blends import apply_blends
+        with open(src) as f:
+            req = json.load(f)
+        bl = [dict(b, points=[np.asarray(p, float) for p in b["points"]]) for b in req["blends"]]
+        out = apply_blends(cq.Shape.importBrep(req["brep"]), bl)
+        out.exportBrep(dst)
+        with open(dst + ".json", "w") as f:
+            json.dump([float(b["size"]) for b in bl], f)
+    def fix(src, dst):                           # the end of brep_helpers.fuse_cells: OCC's validity check of the
+        import cadquery as cq                    # unified cells can crash the process (synthetic extrude_fillet_045)
+        from to2cad.exact.brep_helpers import fix_shape, strip_internal
+        fix_shape(strip_internal(cq.Shape.importBrep(src))).exportBrep(dst)
     print("ready", flush=True)
     for line in sys.stdin:
         parts = line.rstrip("\n").split("\t")
         try:
-            if parts[0] not in ("clean", "mass") or len(parts) != 3:
+            if parts[0] not in ("clean", "mass", "blend", "fix") or len(parts) != 3:
                 raise ValueError(line)
-            (clean if parts[0] == "clean" else mass)(parts[1], parts[2])
+            dict(clean=clean, mass=mass, blend=blend, fix=fix)[parts[0]](parts[1], parts[2])
             print("ok", flush=True)
         except Exception:
             print("err", flush=True)

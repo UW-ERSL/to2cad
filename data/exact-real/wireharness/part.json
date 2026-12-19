@@ -1,6 +1,0 @@
-{
- "name": "wireharness",
- "units": null,
- "source": "exact/wireharness.STL",
- "envelope": "bounding box of the design, grown by 1 % of its diagonal"
-}

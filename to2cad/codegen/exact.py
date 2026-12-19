@@ -530,6 +530,11 @@ def safe_clean(shape):
         return None
 
 
+def _safe_fix(shape):
+    """The unified solid's internal faces stripped and its validity fixed (to2cad does it in a child process)."""
+    return fix_shape(strip_internal(shape)), False
+
+
 def _edge_mid(e):
     from OCP.BRepAdaptor import BRepAdaptor_Curve
     c = BRepAdaptor_Curve(e.wrapped)
@@ -962,6 +967,7 @@ def stacked_script(p25, name, nd=4):
         L += _revolved_code(revs, k, f, P)
         L[L.index("from cadquery import Edge, Vector")] = "from cadquery import Edge, Face, Solid, Vector, Wire"
     cyls = p25.get("cylinders") or []
+    n_cyl = len(L)
     if cyls:
         import numpy as np
         L.append("# ---- off-axis bosses and holes: (start point, axis direction, diameter, length) " + "-" * 4)
@@ -985,6 +991,9 @@ def stacked_script(p25, name, nd=4):
                 L.append("")
         if "from cadquery import Edge, Vector" in L:
             L[L.index("from cadquery import Edge, Vector")] = "from cadquery import Edge, Solid, Vector"
+    cyl_L = []
+    if p25.get("blends_first") and not p25.get("crosscuts"):   # the model made its blends before these
+        cyl_L, L = L[n_cyl:], L[:n_cyl]
     xc = p25.get("crosscuts") or []
     if xc:
         L += _crosscut_code(xc, f)
@@ -1024,6 +1033,8 @@ def stacked_script(p25, name, nd=4):
             if ln.startswith("from cadquery import ") and "Vector" in ln and "Vertex" not in ln:
                 L[n_] = ln + ", Vertex"
                 break
+    if cyl_L:
+        L += ["# (the blends above are made before the off-axis bosses and holes, as in the model)"] + cyl_L
     rh = p25.get("round_holes") or []
     if rh:
         from to2cad.exact.roundholes import code as rh_code

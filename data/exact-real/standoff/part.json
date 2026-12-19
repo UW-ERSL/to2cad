@@ -1,6 +1,0 @@
-{
- "name": "standoff",
- "units": "m",
- "source": "exact/standoff.STL",
- "envelope": "bounding box of the design, grown by 1 % of its diagonal"
-}

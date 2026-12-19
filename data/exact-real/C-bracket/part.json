@@ -1,6 +1,0 @@
-{
- "name": "C-bracket",
- "units": "m",
- "source": "exact/C-bracket.STL",
- "envelope": "bounding box of the design, grown by 1 % of its diagonal"
-}

@@ -1,17 +1,22 @@
 """Exact CAD test models, one per TO type (types 1-11 of the classification slide; lattices are out of scope). Units mm.
 
-Each model is written to OUT/NN_type/NAME/ (beside gen_random's cases of that type) as a case folder:
+The 21 fixed parts of the early tests. Each type's generator (gen_random and the others) now covers them with
+seeded draws, so they are no longer a to2cad test set: they are parked in data/parked/exact_models, where the TO
+classifier's regression (run_classify) and the noise studies (run_noise, noise_sweep) read them. The module is
+also the shape library of the generators (box, rod, sphere, torus, circle, TYPES, SPIN).
+
+Each model is written to OUT/NN_type/NAME/ as a case folder:
   NAME_envelope.stl          design domain (envelope), with --envelope only
   NAME_design.stl            the exact "TO" part (design)
   NAME.step, NAME_cad.py     the exact part and its CadQuery script, in the truth folder under out/ (cadtrace.truth_dir)
   truth.json                 type number, name, regions, parameters
 
-Usage (from the repository root):  python -m to2cad.testbed.exact_models [OUT]       (default data/exact-generated)
+Usage (from the repository root):  python -m to2cad.testbed.exact_models [OUT]       (default data/parked/exact_models)
 """
 import json, math, os, sys
 import cadquery as cq
 
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'data', 'exact-generated')
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'data', 'parked', 'exact_models')
 
 TYPES = {1: 'extrude', 2: 'stepped', 3: 'height field', 4: 'sandwich', 5: 'axisymmetric', 6: 'plates',
          7: 'rod frame', 8: 'curved rods', 9: 'shells', 10: 'solid mass', 11: 'hybrid'}   # lattices: out of scope
@@ -341,7 +346,7 @@ def main():
     out = args[0] if args else OUT
     for n, name, f in MODELS:
         from to2cad.testbed.gen_random import type_folder
-        d = os.path.join(out, type_folder(n), name)          # beside gen_random's cases of that type
+        d = os.path.join(out, type_folder(n), name)
         os.makedirs(d, exist_ok=True)
         good = None
         for SPIN in range(6):                                  # the STEP file must read back as written

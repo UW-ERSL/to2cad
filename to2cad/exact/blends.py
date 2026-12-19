@@ -723,6 +723,43 @@ def cove_tool(r, es, offset=(0.0, 0.0), solid=None):
     return tool
 
 
+def apply_blends_isolated(solid, blends, timeout=180, mem_gb=2.5):
+    """apply_blends in the run's child process (brep_helpers' clean server): OCC's fillet can end the process with
+    an access violation (synthetic roundstep_014 and _020 lost the whole run that way), which there costs only the
+    child. Raises RuntimeError when the child fails, crashes or passes its limits; in process when no child starts
+    (or TO2CAD_NO_ISOLATE is set). The radii the child adjusted (see apply_blends) are copied back."""
+    import json
+    import os
+    import tempfile
+    if os.environ.get("TO2CAD_NO_ISOLATE"):
+        return apply_blends(solid, blends)
+    from to2cad.exact.brep_helpers import _clean_server
+    srv = _clean_server()
+    if srv is None:
+        return apply_blends(solid, blends)
+    d = tempfile.mkdtemp(prefix="to2cad_blend_")
+    try:
+        src, req, dst = (os.path.join(d, n) for n in ("in.brep", "req.json", "out.brep"))
+        solid.exportBrep(src)
+        with open(req, "w") as f:
+            json.dump(dict(brep=src, blends=[{k: (v if k != "points" else [[float(c) for c in p] for p in v])
+                                              for k, v in b.items()} for b in blends]), f, default=float)
+        alive = srv.alive()
+        ok = srv.request("blend", req, dst, timeout, int(mem_gb * 1e9))
+        if not ok or not os.path.exists(dst):
+            raise RuntimeError("OCC could not make the blends" + ("" if srv.alive() or not alive else
+                                                                   " (the child process crashed or passed its limits)"))
+        import cadquery as cq
+        out = cq.Shape.importBrep(dst)
+        with open(dst + ".json") as f:
+            for b, r in zip(blends, json.load(f)):
+                b["size"] = r
+        return out
+    finally:
+        import shutil
+        shutil.rmtree(d, ignore_errors=True)
+
+
 def apply_blends(solid, blends):
     for b in blends:
         es = edges_at(solid, b["points"])

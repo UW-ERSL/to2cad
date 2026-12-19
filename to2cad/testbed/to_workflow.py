@@ -1,15 +1,15 @@
 """TO workflow on a generated case with a known answer: exact model -> TO-like STL -> classification -> frame model
 -> SolidWorks script -> comparison with the exact model. One case, every stage written out and plotted.
 
-Stages (files in out/to-generated/<NN_type>/<case>/, inputs of the reconstruction in data/to-generated/...):
-  1. truth      the exact model's CadQuery script (out/exact-generated/.../truth/<name>_cad.py) gives the part and
+Stages (files in out/synthetic-to/<NN_type>/<case>/, inputs of the reconstruction in data/synthetic-to/...):
+  1. truth      the exact model's CadQuery script (out/synthetic-cad/.../truth/<name>_cad.py) gives the part and
                 the envelope; the truth frame is read from the part's B-rep: each cylindrical face an axis segment
                 (point, direction, radius), each spherical face a node; joints where axes meet (closest approach
                 within half a radius, within two radii of both segments), merged within a radius; a member between
                 consecutive joints on one axis. truth_frame.json.
   2. TO-like    tonoise.to_like (element size from the thinnest member, density filter, symmetric density noise,
                 isosurface at the level that keeps the part's volume inside the domain, Taubin smoothing) writes
-                <case>_envelope.stl and <case>_design.stl into data/to-generated/<NN_type>/<case>/ with truth.json.
+                <case>_envelope.stl and <case>_design.stl into data/synthetic-to/<NN_type>/<case>/ with truth.json.
                 The noise floor: the TO mesh against the truth (volume, two-way surface distance, voxel overlap).
   3. classify   classify.classify on the two STL files (type 7 expected).
   4. fit        frame3d.fit on to2cad.to.inputs.load of the two STL files (the route's own inputs: the envelope a
@@ -25,7 +25,7 @@ python -m to2cad.testbed.to_workflow [TRUTH_CAD_PY] [--name NAME] [--tol 1] [--n
        [--sigma 0.8] [--noise 0.1] [--seed 0] [--no-sw]
 --n-across: elements of the TO across the domain box's longest side (the reconstruction assumes 100:
 to2cad.to.target); --per-t: elements across the thinnest member instead.
-Default truth: out/exact-generated/07_rodframe/rodframe/truth/rodframe_cad.py.
+Default truth: out/synthetic-cad/07_rodframe/rodframe/truth/rodframe_cad.py.
 """
 import argparse, json, math, os, runpy, shutil, time
 import numpy as np
@@ -317,7 +317,7 @@ def figure(path, truth_m, T, to_m, R, model_m, dev, e, cls, cmp_, noise_info):
 # ---- the workflow ---------------------------------------------------------------------------------------
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('truth', nargs='?', default=os.path.join(OUT, 'exact-generated', '07_rodframe', 'rodframe', 'truth',
+    ap.add_argument('truth', nargs='?', default=os.path.join(OUT, 'synthetic-cad', '07_rodframe', 'rodframe', 'truth',
                                                            'rodframe_cad.py'))
     ap.add_argument('--name'); ap.add_argument('--tol', type=float, default=1.0)
     ap.add_argument('--n-across', type=float, default=100.0); ap.add_argument('--per-t', type=float)
@@ -329,8 +329,8 @@ def main():
     base = os.path.basename(a.truth).replace('_cad.py', '')
     typ = os.path.basename(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(a.truth)))))
     name = a.name or '%s_n%d' % (base, a.seed)
-    din = os.path.join(DATA, 'to-generated', typ, name)
-    dout = os.path.join(OUT, 'to-generated', typ, name)
+    din = os.path.join(DATA, 'synthetic-to', typ, name)
+    dout = os.path.join(OUT, 'synthetic-to', typ, name)
     os.makedirs(din, exist_ok=True); os.makedirs(dout, exist_ok=True)
     rep = []
     say = lambda s='': (print(s), rep.append(s))
@@ -368,7 +368,7 @@ def main():
     noise_info = dict(kw, **{k: (v if not isinstance(v, (np.floating, np.integer)) else float(v)) for k, v in info.items()})
     noise_info['iso'] = info['iso']
     json.dump(dict(type=7, type_name='rod frame', source=os.path.relpath(a.truth), noise=noise_info,
-                   truth_frame='out/to-generated/%s/%s/truth_frame.json' % (typ, name)),
+                   truth_frame='out/synthetic-to/%s/%s/truth_frame.json' % (typ, name)),
               open(os.path.join(din, 'truth.json'), 'w'), indent=1)
     pieces = to_m.split(only_watertight=False)
     to_main = max(pieces, key=lambda b: len(b.faces))

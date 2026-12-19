@@ -2,7 +2,7 @@
 
 Usage:  python -m to2cad.testbed.run_sw_scripts [FOLDER] [--pattern "*_solidworks.py"] [--close]
 
-FOLDER defaults to out/exact-real; scripts matching the pattern are found in it and below it (each part's
+FOLDER defaults to out/real-cad; scripts matching the pattern are found in it and below it (each part's
 folder) and run in name order; each one's output goes to logs/NAME.log beside the script, and a
 pass/fail summary is printed at the end.
 --close closes all open SolidWorks documents (without saving) after each script.
@@ -10,7 +10,7 @@ pass/fail summary is printed at the end.
 import argparse, glob, os, subprocess, sys, time
 
 ap = argparse.ArgumentParser()
-ap.add_argument('folder', nargs='?', default=os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'out', 'exact-real'))
+ap.add_argument('folder', nargs='?', default=os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'out', 'real-cad'))
 ap.add_argument('--pattern', default='*_solidworks.py')
 ap.add_argument('--close', action='store_true')
 a = ap.parse_args()

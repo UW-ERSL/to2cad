@@ -16,23 +16,33 @@ windows. Each case is seeded and carries its true CAD, as gen_random's cases do.
   shelled   a box, vertical edges rounded or not and sometimes the bottom edges, shelled to a uniform wall, the
             top open or the top and one side, sometimes holes through the floor (ABC 00004491);
   tubes     a round tube, solid or hollow, swept along straight runs and one to four bends (in one plane or not),
-            the ends flat or chamfered (ABC 00007794, 00000321).
+            the ends flat or chamfered (ABC 00007794, 00000321);
+  multifillet machined parts with features on two or three faces of different normal and blends between them:
+            a rounded block with holes along two axes, an L-bracket with a filleted bend, a block with filleted
+            bosses on several faces, or a round flange with a filleted outline and a side boss (tori, spheres
+            and edge rounds along several axes; ABC 00008373, 00004496, 00002025, 00009867, 00006227);
+  multislant machined blocks and bars with slanted faces seen along two or three axes (chamfers at 45, 30 or
+            60 deg, wedge cuts, V-grooves, tapered bar ends), holes along two axes, often rounded vertical edges,
+            a through slot or a countersink (ABC 00006616, 00004005, 00007645, 00005944, 00008520);
+  roundstep one-direction parts built in levels along z (a base with a rounded block or a round boss on it, or
+            both), the top outline of each level rounded, the foot of each step filleted (convex and concave
+            tori), holes and a bore (ABC 00008479, 00002057, 00001393).
 
 Meshes are tessellated as ABC's are: the angle between neighbouring facets of a round face about 2.9 degrees
 (OCC angular deflection 0.1 rad), measured on 56 ABC Medium and regression meshes (median step 2.8, 90th
 percentile 2.9 degrees), with a linear tolerance that does not bind. Any triangulation the checks left on the
 solid is cleared first (OCC exports the triangulation a shape already has).
 
-A case goes to OUT/12_patterns/patterns_SEED/ (13_turned/, 14_crossaxis/, 15_chamfered/, 16_shelled/, 17_tubes/) with
-NAME_SEED_design.stl and truth.json (template 'abclike': run_to2cad runs these cases only when named with --only or
---all); the true
+A case goes to OUT/12_patterns/patterns_SEED/ (13_turned/, 14_crossaxis/, 15_chamfered/, 16_shelled/, 17_tubes/,
+18_multifillet/, 19_multislant/, 20_roundstep/) with
+NAME_SEED_design.stl and truth.json; the true
 model (NAME_SEED.step and NAME_SEED_cad.py) goes to the case's truth folder. truth.json lists the features:
   features  one entry per pattern or feature group: kind, count, sizes (mm).
 
 Usage (from the repository root):  python -m to2cad.testbed.gen_abclike [OUT] [--jobs N] [--only patterns turned
-                                   crossaxis chamfered shelled tubes]
+                                   crossaxis chamfered shelled tubes multifillet multislant roundstep]
                                    [--count N] [--seeds S ...]
-   (OUT: data/exact-generated)
+   (OUT: data/synthetic-cad)
 """
 import argparse, json, math, os, sys
 import numpy as np
@@ -408,9 +418,381 @@ def g_tubes(rng):
     return box(bb.xlen, bb.ylen, bb.zlen, bb.xmin, bb.ymin, bb.zmin), s, info
 
 
+# ------------------------------------------------------------------------------------------ multi-direction fillets
+def _try(s, f):
+    """f(s) if it gives one valid solid, else s (a fillet OCC cannot make is left out)."""
+    try:
+        t = wp(f(s))
+        if t.isValid() and len(t.Solids()) == 1:
+            return t, True
+    except Exception:
+        pass
+    return s, False
+
+
+def _edges_near(s, pts, kind=None, tol=1e-3):
+    """Edges of s that pass through every point of pts (to tol), of the given geomType if given."""
+    out = []
+    for e in s.Edges():
+        if kind is not None and e.geomType() != kind:
+            continue
+        if all(e.distance(cq.Vertex.makeVertex(*map(float, p))) < tol for p in pts):
+            out.append(e)
+    return out
+
+
+def _fillet(s, r, edges):
+    """s with the edges filleted r, if OCC makes one valid solid of it."""
+    if not edges:
+        return s, False
+    return _try(s, lambda u: u.fillet(r, edges))
+
+
+def _boss(s, rng, o, n, r, h, rf, bore):
+    """A round boss of radius r and height h on the face through o with outward normal n, its root filleted rf
+    (a torus about the boss axis), bored through the boss and the wall when bore > 0."""
+    n = np.asarray(n, float)
+    pl = cq.Plane(origin=tuple(o), xDir=tuple(np.roll(np.abs(n), 1)), normal=tuple(n))
+    b = wp(cq.Workplane(pl).circle(r).extrude(h))
+    t = s.fuse(b).clean()
+    if rf > 0:                                   # the root circle: through two opposite points of the boss foot
+        u = np.roll(np.abs(n), 1)
+        t, _ = _fillet(t, rf, _edges_near(t, [np.asarray(o) + r * u, np.asarray(o) - r * u], 'CIRCLE'))
+    if bore > 0:
+        t = t.cut(wp(cq.Workplane(pl).workplane(offset=h + 1).circle(bore).extrude(-(h + 1) - 400, both=False)))
+    return t
+
+
+def g_multifillet(rng):
+    """Machined parts with features on two or three faces of different normal and blends between them: tori where a
+    round boss meets a face or a round outline is filleted, spheres where three rounded edges meet, edge rounds along
+    two or three axes (ABC 00008373: x bosses with r 5 root fillets on a block; 00004496 and 00002025: round plates
+    with r 5 fillets round their outlines and side features; 00009867: rounded block with holes along two axes;
+    00006227: rounded frame with sphere corners). One of:
+      block    a block, all edges or the edges along one or two axes rounded, holes along two axes, sometimes a
+               boss with a root fillet on a side face;
+      bracket  an L-bracket (two legs at 90 deg), the bend filleted inside and rounded outside, holes through each
+               leg, the leg ends rounded or not;
+      bosses   a block with round bosses on two or three faces of different normal, each with a root fillet,
+               bored or not;
+      flange   a round plate (axis z), its outline filleted, with a side boss along x or y (root fillet, bore) and
+               holes along z."""
+    kind = str(rng.choice(['block', 'bracket', 'bosses', 'flange']))
+    feats = [dict(kind=kind)]
+    if kind == 'block':
+        L, W, H = rng.uniform(25, 90), rng.uniform(20, 70), rng.uniform(12, 50)
+        s = wp(cq.Workplane('XY').box(L, W, H, centered=False))
+        r = rng.uniform(0.04, 0.15) * min(L, W, H)
+        which = str(rng.choice(['all', 'all', '|Z or |X', '|X']))
+        s, ok = _try(s, lambda u: cq.Workplane('XY').add(u).edges(None if which == 'all' else which).fillet(r))
+        if ok:
+            feats.append(dict(kind='edge_rounds', edges=which, radius=r))
+        d = rng.uniform(0.1, 0.25) * min(W, H)
+        s = s.cut(cq.Solid.makeCylinder(d / 2, L + 2, cq.Vector(-1, W / 2, H / 2), cq.Vector(1, 0, 0)))
+        k = int(rng.integers(1, 4))
+        d2 = rng.uniform(0.08, 0.2) * min(L, W)
+        for x in (np.linspace(0.25, 0.75, k) * L if k > 1 else [0.3 * L]):
+            y = 0.2 * W if abs(0.5 * W - 0.2 * W) > 0.5 * (d + d2) else 0.5 * W
+            s = s.cut(cq.Solid.makeCylinder(d2 / 2, H + 2, cq.Vector(x, 0.25 * W, -1)))
+        feats.append(dict(kind='holes', x_diameter=d, z_count=k, z_diameter=d2))
+        if rng.random() < 0.5:
+            rb = rng.uniform(0.12, 0.25) * min(L, H)
+            s = _boss(s, rng, (0.5 * L, W, 0.5 * H), (0, 1, 0), rb, rng.uniform(0.3, 1.0) * rb,
+                      rng.uniform(0.15, 0.4) * rb, rng.uniform(0.3, 0.6) * rb if rng.random() < 0.6 else 0)
+            feats.append(dict(kind='side_boss', radius=rb))
+    elif kind == 'bracket':
+        L1, L2, W = rng.uniform(30, 90), rng.uniform(25, 80), rng.uniform(20, 60)
+        t = rng.uniform(3, 12)
+        pr = (cq.Workplane('XZ').polyline([(0, 0), (L1, 0), (L1, t), (t, t), (t, L2), (0, L2)]).close())
+        s = wp(pr.extrude(-W))                                       # the profile in x-z, along +y
+        ri, ro = rng.uniform(0.3, 1.5) * t, None
+        s, ok = _fillet(s, ri, _edges_near(s, [(t, 0, t), (t, W, t)], 'LINE'))
+        if ok:
+            feats.append(dict(kind='bend_fillet', radius=ri))
+            ro = ri + t
+            s, ok2 = _fillet(s, ro, _edges_near(s, [(0, 0, 0), (0, W, 0)], 'LINE'))
+            if ok2:
+                feats.append(dict(kind='bend_round', radius=ro))
+        d = rng.uniform(0.15, 0.3) * min(W, L1 - t, L2 - t)
+        k = int(rng.integers(1, 3))
+        for y in (np.linspace(0.3, 0.7, k) * W if k > 1 else [0.5 * W]):
+            s = s.cut(cq.Solid.makeCylinder(d / 2, t + 2, cq.Vector(t + 0.6 * (L1 - t), y, -1)))
+            s = s.cut(cq.Solid.makeCylinder(d / 2, t + 2, cq.Vector(-1, y, t + 0.6 * (L2 - t)), cq.Vector(1, 0, 0)))
+        feats.append(dict(kind='leg_holes', count=k, diameter=d))
+        if rng.random() < 0.6:
+            re = rng.uniform(0.15, 0.45) * W
+            s, ok = _fillet(s, re, _edges_near(s, [(L1, 0, 0), (L1, 0, t)], 'LINE')
+                            + _edges_near(s, [(L1, W, 0), (L1, W, t)], 'LINE'))
+            s, ok2 = _fillet(s, re, _edges_near(s, [(0, 0, L2), (t, 0, L2)], 'LINE')
+                             + _edges_near(s, [(0, W, L2), (t, W, L2)], 'LINE'))
+            if ok or ok2:
+                feats.append(dict(kind='end_rounds', radius=re))
+    elif kind == 'bosses':
+        L, W, H = rng.uniform(30, 90), rng.uniform(25, 70), rng.uniform(20, 60)
+        s = wp(cq.Workplane('XY').box(L, W, H, centered=False))
+        if rng.random() < 0.5:
+            r = rng.uniform(0.03, 0.1) * min(L, W, H)
+            s, ok = _try(s, lambda u: cq.Workplane('XY').add(u).edges('|Z').fillet(r))
+            if ok:
+                feats.append(dict(kind='vertical_rounds', radius=r))
+        faces = [((L, 0.5 * W, 0.5 * H), (1, 0, 0), min(W, H)), ((0.5 * L, W, 0.5 * H), (0, 1, 0), min(L, H)),
+                 ((0.5 * L, 0.5 * W, H), (0, 0, 1), min(L, W)), ((0, 0.5 * W, 0.5 * H), (-1, 0, 0), min(W, H))]
+        pick = rng.choice(len(faces), size=int(rng.integers(2, 4)), replace=False)
+        for i in pick:
+            o, n, m = faces[i]
+            rb = rng.uniform(0.15, 0.3) * m
+            s = _boss(s, rng, o, n, rb, rng.uniform(0.2, 0.8) * rb, rng.uniform(0.1, 0.35) * rb,
+                      rng.uniform(0.3, 0.6) * rb if rng.random() < 0.7 else 0)
+            feats.append(dict(kind='boss', normal=list(n), radius=rb))
+    else:                                                            # flange
+        R, T = rng.uniform(20, 60), rng.uniform(6, 20)
+        s = cq.Solid.makeCylinder(R, T, cq.Vector(0, 0, 0))
+        bore = rng.uniform(0.2, 0.45) * R
+        s = s.cut(cq.Solid.makeCylinder(bore, T + 2, cq.Vector(0, 0, -1)))
+        rf = rng.uniform(0.1, 0.35) * T
+        s, ok = _fillet(s, rf, _edges_near(s, [(R, 0, T), (-R, 0, T)], 'CIRCLE'))
+        if ok:
+            feats.append(dict(kind='outline_fillet', radius=rf))
+        k = int(rng.choice([3, 4, 6, 8]))
+        d = min(rng.uniform(0.08, 0.15) * R, 0.4 * (R - bore))
+        Rb = 0.5 * (R + bore)
+        for j in range(k):
+            a = 2 * math.pi * (j + 0.5) / k
+            s = s.cut(cq.Solid.makeCylinder(d / 2, T + 2, cq.Vector(Rb * math.cos(a), Rb * math.sin(a), -1)))
+        feats.append(dict(kind='bolt_circle', count=k, diameter=d))
+        rb = rng.uniform(0.25, 0.45) * T
+        s = _boss(s, rng, (R - 0.02 * R, 0, 0.5 * T), (1, 0, 0), rb, rng.uniform(0.3, 0.8) * R, 0,
+                  rng.uniform(0.3, 0.6) * rb)
+        feats.append(dict(kind='side_boss', radius=rb))
+    bb = s.BoundingBox()
+    info = dict(regions=['multi-direction %s; %s' % (kind, ', '.join(f['kind'] for f in feats[1:]))], features=feats)
+    return box(bb.xlen, bb.ylen, bb.zlen, bb.xmin, bb.ymin, bb.zmin), s, info
+
+
+# ------------------------------------------------------------------------------------------ multi-direction slants
+def _wedge_cut(s, axis, p0, p1, p2, L):
+    """s less the triangular prism through p0, p1, p2 (points in the plane normal to axis, two coordinates in
+    the order of the other axes) extruded across the part along axis (from -1 to L + 1)."""
+    i, j = [m for m in range(3) if m != axis]
+
+    def P(q, t):
+        v = [0.0, 0.0, 0.0]
+        v[i], v[j], v[axis] = float(q[0]), float(q[1]), t
+        return cq.Vector(*v)
+    w = cq.Wire.makePolygon([P(q, -1.0) for q in (p0, p1, p2)], close=True)
+    D = [0.0, 0.0, 0.0]
+    D[axis] = L + 2.0
+    return s.cut(cq.Solid.extrudeLinear(cq.Face.makeFromWires(w), cq.Vector(*D)))
+
+
+def g_multislant(rng):
+    """Machined blocks and bars with slanted faces seen along two or three different axes, sharp edges, and holes
+    along two axes (ABC 00006616: a 162 x 25 x 9.5 bar with ends tapered in plan and in elevation; 00004005 and
+    00005944: blocks with 45 deg chamfers on edges along two axes and wedge cuts; 00007645: a 60/30 deg slant with
+    holes along two axes). One of:
+      chamfers  a block with 45 deg (or 30/60 deg) chamfers on two to five edges along two or three axes;
+      wedges    a block with wedge cuts seen along two axes (a tapered top, a slanted end);
+      bar       a long bar with its ends tapered in plan (seen along z) and one end slanted in elevation (along y),
+                holes along z and a cross hole along y;
+      vblock    a block with a V-groove along x and a slanted side face seen along y, a hole along z.
+    As in most ABC parts of this kind that to2cad fails (51 of 54 have partial cylinders, 20 cones), the vertical
+    edges are often rounded (before the slants), and a through slot along z or a countersink on a z hole is often
+    added."""
+    kind = str(rng.choice(['chamfers', 'wedges', 'bar', 'vblock']))
+    feats = [dict(kind=kind)]
+    if kind == 'bar':
+        L, W, H = rng.uniform(80, 170), rng.uniform(15, 30), rng.uniform(6, 14)
+        s = wp(cq.Workplane('XY').box(L, W, H, centered=False))
+        a = rng.uniform(0.15, 0.35) * W                              # plan taper at both ends (along z)
+        tl = rng.uniform(0.1, 0.25) * L
+        s = _wedge_cut(s, 2, (-1, -1), (tl, -1), (-1, a), H)
+        s = _wedge_cut(s, 2, (L + 1, -1), (L - tl, -1), (L + 1, a), H)
+        feats.append(dict(kind='plan_taper', length=tl, depth=a))
+        b = rng.uniform(0.3, 0.6) * H                                # elevation slant at one end (along y)
+        te = rng.uniform(0.1, 0.2) * L
+        s = _wedge_cut(s, 1, (L + 1, H + 1), (L - te, H + 1), (L + 1, H - b), W)
+        feats.append(dict(kind='end_slant', length=te, drop=b))
+        d = rng.uniform(0.2, 0.35) * W
+        k = int(rng.integers(2, 5))
+        for x in np.linspace(0.3, 0.7, k) * L:
+            s = s.cut(cq.Solid.makeCylinder(d / 2, H + 2, cq.Vector(x, 0.6 * W, -1)))
+        dy = min(rng.uniform(0.3, 0.5) * H, 0.4 * W)
+        s = s.cut(cq.Solid.makeCylinder(dy / 2, W + 2, cq.Vector(0.5 * L, -1, 0.5 * H), cq.Vector(0, 1, 0)))
+        feats.append(dict(kind='holes', z_count=k, z_diameter=d, y_diameter=dy))
+        if rng.random() < 0.6:                                       # a through slot along z, between the holes
+            sw_ = rng.uniform(0.2, 0.3) * W
+            slot = wp(cq.Workplane('XY').workplane(offset=-1).center(0.5 * L, 0.6 * W)
+                      .slot2D(0.15 * L + sw_, sw_).extrude(H + 2))
+            if (0.15 * L + sw_) / 2 < 0.2 * L / max(k - 1, 1) or k == 2:
+                s = s.cut(slot)
+                feats.append(dict(kind='slot', width=sw_))
+    else:
+        L, W, H = rng.uniform(25, 80), rng.uniform(25, 70), rng.uniform(15, 50)
+        s = wp(cq.Workplane('XY').box(L, W, H, centered=False))
+        if rng.random() < 0.6:                                       # rounded vertical edges, before the slants
+            r = rng.uniform(0.05, 0.15) * min(L, W)
+            s, ok = _fillet(s, r, [e for x_, y_ in ((0, 0), (L, 0), (L, W), (0, W))
+                                   for e in _edges_near(s, [(x_, y_, 0), (x_, y_, H)], 'LINE')])
+            if ok:
+                feats.append(dict(kind='vertical_rounds', radius=r))
+        if kind == 'chamfers':
+            ang = float(rng.choice([45.0, 45.0, 30.0, 60.0]))
+            cands = [  # (axis of the edge, the edge's two corner coordinates in the other axes' order, signs)
+                (0, (0, 0)), (0, (W, H)), (0, (W, 0)), (1, (0, H)), (1, (L, H)), (1, (L, 0)), (2, (0, 0)), (2, (L, W))]
+            pick = rng.choice(len(cands), size=int(rng.integers(2, 6)), replace=False)
+            dims = (L, W, H)
+            for m in pick:
+                ax, (u, v) = cands[m]
+                i, j = [q for q in range(3) if q != ax]
+                c1 = rng.uniform(0.1, 0.3) * min(dims[i], dims[j])
+                c2 = c1 * math.tan(math.radians(ang))
+                c2 = min(c2, 0.45 * dims[j])
+                su = 1 if u == 0 else -1
+                sv = 1 if v == 0 else -1
+                s = _wedge_cut(s, ax, (u - su, v - sv), (u + su * c1, v - sv), (u - su, v + sv * c2), dims[ax])
+                feats.append(dict(kind='chamfer', axis='xyz'[ax], sizes=(c1, c2)))
+        elif kind == 'wedges':
+            t = rng.uniform(0.2, 0.5) * H                            # tapered top seen along y
+            s = _wedge_cut(s, 1, (-1, H - t), (-1, H + 1), (rng.uniform(0.4, 0.9) * L, H + 1), W)
+            e = rng.uniform(0.15, 0.4) * W                           # slanted end seen along z
+            s = _wedge_cut(s, 2, (L + 1, -1), (L - rng.uniform(0.15, 0.4) * L, -1), (L + 1, e), H)
+            feats.append(dict(kind='wedges', top=t, end=e))
+        else:                                                        # vblock
+            gw, gd = rng.uniform(0.3, 0.6) * W, None
+            gd = min(0.5 * gw / math.tan(math.radians(45.0)), 0.6 * H)
+            s = _wedge_cut(s, 0, (0.5 * W - 0.5 * gw, H + 1e-3 + 0), (0.5 * W + 0.5 * gw, H), (0.5 * W, H - gd), L)
+            sl = rng.uniform(0.2, 0.4) * L
+            s = _wedge_cut(s, 1, (-1, -1), (sl, -1), (-1, rng.uniform(0.3, 0.7) * H), W)
+            feats.append(dict(kind='v_groove', width=gw, depth=gd))
+            feats.append(dict(kind='slanted_side', length=sl))
+        d = rng.uniform(0.1, 0.2) * min(W, H)                         # holes along two axes
+        s = s.cut(cq.Solid.makeCylinder(d / 2, L + 2, cq.Vector(-1, 0.5 * W, 0.35 * H), cq.Vector(1, 0, 0)))
+        d2 = rng.uniform(0.1, 0.2) * min(L, W)
+        s = s.cut(cq.Solid.makeCylinder(d2 / 2, H + 2, cq.Vector(0.7 * L, 0.3 * W, -1)))
+        feats.append(dict(kind='holes', x_diameter=d, z_diameter=d2))
+        if rng.random() < 0.5:                                       # countersink on the z hole, at the bottom face
+            c = rng.uniform(0.2, 0.5) * d2
+            s = s.cut(cq.Solid.makeCone(d2 / 2 + c, 0.0, d2 / 2 + c, cq.Vector(0.7 * L, 0.3 * W, -1e-3),
+                                        cq.Vector(0, 0, 1)))
+            feats.append(dict(kind='countersink', size=c))
+        if rng.random() < 0.5:                                       # a through slot along z
+            sw_ = rng.uniform(0.06, 0.12) * min(L, W)
+            sl_ = rng.uniform(0.15, 0.3) * L
+            slot = wp(cq.Workplane('XY').workplane(offset=-1).center(0.35 * L, 0.72 * W)
+                      .slot2D(sl_ + sw_, sw_).extrude(H + 2))
+            s = s.cut(slot)
+            feats.append(dict(kind='slot', width=sw_, length=sl_))
+    s = wp(cq.Workplane('XY').add(s))
+    bb = s.BoundingBox()
+    info = dict(regions=['multi-direction %s; %s' % (kind, ', '.join(f['kind'] for f in feats[1:]))], features=feats)
+    return box(bb.xlen, bb.ylen, bb.zlen, bb.xmin, bb.ymin, bb.zmin), s, info
+
+
+# ------------------------------------------------------------------------------------------ rounded stepped prisms
+def _rrect(x0, y0, L, W, z0, h, rv):
+    """A box with its vertical edges rounded rv (none when rv is 0)."""
+    b = wp(cq.Workplane('XY').box(L, W, h, centered=False).translate((x0, y0, z0)))
+    if rv > 0:
+        b, _ = _fillet(b, rv, [e for x_, y_ in ((x0, y0), (x0 + L, y0), (x0 + L, y0 + W), (x0, y0 + W))
+                              for e in _edges_near(b, [(x_, y_, z0), (x_, y_, z0 + h)], 'LINE')])
+    return b
+
+
+def _level_edges(s, z, inside):
+    """Edges of s lying in the plane at height z, whose midpoints inside((x, y)) accepts."""
+    out = []
+    for e in s.Edges():
+        bb = e.BoundingBox()
+        if abs(bb.zmin - z) < 1e-6 and abs(bb.zmax - z) < 1e-6:
+            m = e.positionAt(0.5)
+            if inside((m.x, m.y)):
+                out.append(e)
+    return out
+
+
+def g_roundstep(rng):
+    """A one-direction part built in levels along z, its outlines rounded where the levels meet: a base with
+    rounded vertical corners and one or two steps (a rounded block or a round boss) on top; the top outline of
+    each level rounded (convex fillets meeting the vertical rounds as tori), the foot of each step filleted
+    (concave tori at its corners), through holes and a slot in the base (ABC 00008479, 00002057, 00001393:
+    several cap levels with 1 to 2.5 mm rounds, convex and concave tori, slots with rounded ends). One of:
+      step     a rounded block on the base;
+      boss     a round boss on the base, bored or not;
+      twostep  a rounded block on the base and a round boss on the block."""
+    kind = str(rng.choice(['step', 'boss', 'twostep']))
+    feats = [dict(kind=kind)]
+    L, W = rng.uniform(30, 90), rng.uniform(20, 60)
+    h0 = rng.uniform(4, 12)
+    rv = rng.uniform(0.1, 0.25) * min(L, W)
+    s = _rrect(0, 0, L, W, 0, h0, rv)
+    tops = []                                            # (level z, test 'on this level's outline')
+    if kind in ('step', 'twostep'):
+        l1, w1 = rng.uniform(0.35, 0.6) * L, rng.uniform(0.4, 0.7) * W
+        x1, y1 = rng.uniform(0.1, 0.9 * L - l1), (W - w1) / 2
+        h1 = rng.uniform(4, 15)
+        r1 = rng.uniform(0.1, 0.25) * min(l1, w1)
+        s = s.fuse(_rrect(x1, y1, l1, w1, h0, h1, r1)).clean()
+        on_step = lambda p, x1=x1, y1=y1, l1=l1, w1=w1: (x1 - 1e-6 <= p[0] <= x1 + l1 + 1e-6
+                                                       and y1 - 1e-6 <= p[1] <= y1 + w1 + 1e-6)
+        tops.append((h0, on_step, h0 + h1))
+        feats.append(dict(kind='block_step', size=(l1, w1, h1), corner=r1))
+        top_z, cx, cy, cr = h0 + h1, x1 + l1 / 2, y1 + w1 / 2, 0.4 * min(l1, w1)
+    else:
+        top_z, cx, cy, cr = h0, rng.uniform(0.35, 0.65) * L, W / 2, 0.35 * min(L, W)
+    if kind in ('boss', 'twostep'):
+        rb = rng.uniform(0.4, 0.8) * cr
+        hb = rng.uniform(4, 15)
+        s = s.fuse(cq.Solid.makeCylinder(rb, hb, cq.Vector(cx, cy, top_z))).clean()
+        on_boss = lambda p, cx=cx, cy=cy, rb=rb: math.hypot(p[0] - cx, p[1] - cy) <= rb + 1e-6
+        tops.append((top_z, on_boss, top_z + hb))
+        feats.append(dict(kind='boss', radius=rb, height=hb))
+    # fillets: the foot of each step (concave), then each level's top outline (convex), outermost first
+    r_out = min(rng.uniform(0.5, 2.5), 0.3 * h0)
+    done = []
+    for z, on, ztop in tops:
+        rf = min(rng.uniform(0.5, 2.5), 0.3 * (ztop - z))
+        s, ok = _fillet(s, rf, _level_edges(s, z, on))
+        if ok:
+            done.append(dict(kind='foot_fillet', level=z, radius=rf))
+    s, ok = _fillet(s, r_out, _level_edges(s, h0, lambda p: not any(on(p) for _, on, _ in tops)))
+    if ok:
+        done.append(dict(kind='base_round', radius=r_out))
+    for z, on, ztop in tops:
+        rt = min(rng.uniform(0.5, 2.5), 0.25 * (ztop - z))
+        s, ok = _fillet(s, rt, _level_edges(s, ztop, lambda p: True))
+        if ok:
+            done.append(dict(kind='top_round', level=ztop, radius=rt))
+    if rng.random() < 0.5:                                # the bottom outline rounded too
+        s, ok = _fillet(s, r_out, _level_edges(s, 0.0, lambda p: True))
+        if ok:
+            done.append(dict(kind='bottom_round', radius=r_out))
+    feats += done
+    # holes and a slot in the base, clear of the steps
+    free = [(x, y) for x in np.linspace(0.12, 0.88, 7) * L for y in (0.22 * W, 0.78 * W)
+            if not any(math.hypot(x - cx, y - cy) < cr + 0.15 * min(L, W) or on((x, y)) for _, on, _ in tops)]
+    d = rng.uniform(0.06, 0.12) * min(L, W)
+    pick = [free[i] for i in rng.choice(len(free), size=min(len(free), int(rng.integers(1, 4))), replace=False)] \
+        if free else []
+    for x, y in pick:
+        s = s.cut(cq.Solid.makeCylinder(d / 2, 400, cq.Vector(x, y, -1)))
+    if pick:
+        feats.append(dict(kind='holes', count=len(pick), diameter=d))
+    if kind in ('boss', 'twostep') and rng.random() < 0.6:
+        db = rng.uniform(0.3, 0.6) * rb
+        s = s.cut(cq.Solid.makeCylinder(db, 400, cq.Vector(cx, cy, -1)))
+        feats.append(dict(kind='bore', radius=db))
+    s = wp(cq.Workplane('XY').add(s))
+    bb = s.BoundingBox()
+    info = dict(regions=['rounded %s; %s' % (kind, ', '.join(f['kind'] for f in feats[1:]))], features=feats)
+    return box(bb.xlen, bb.ylen, bb.zlen, bb.xmin, bb.ymin, bb.zmin), s, info
+
+
 GENS = [('patterns', 1, g_patterns, '12_patterns'), ('turned', 5, g_turned, '13_turned'),
         ('crossaxis', 1, g_crossaxis, '14_crossaxis'), ('chamfered', 1, g_chamfered, '15_chamfered'),
-        ('shelled', 9, g_shelled, '16_shelled'), ('tubes', 8, g_tubes, '17_tubes')]
+        ('shelled', 9, g_shelled, '16_shelled'), ('tubes', 8, g_tubes, '17_tubes'),
+        ('multifillet', 1, g_multifillet, '18_multifillet'),
+        ('multislant', 1, g_multislant, '19_multislant'),
+        ('roundstep', 2, g_roundstep, '20_roundstep')]
 
 
 # ------------------------------------------------------------------------------------------ cases
@@ -459,7 +841,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('out', nargs='?', default=gen_random.OUT)
     ap.add_argument('--jobs', type=int, default=max(1, (os.cpu_count() or 2) - 1))
-    ap.add_argument('--only', nargs='*', help='patterns, turned, crossaxis, chamfered, shelled, tubes')
+    ap.add_argument('--only', nargs='*', help='patterns, turned, crossaxis, chamfered, shelled, tubes, multifillet, multislant, roundstep')
     ap.add_argument('--count', type=int, default=COUNT, help='cases per generator (seeds 0 to N-1)')
     ap.add_argument('--seeds', nargs='*', type=int, help='only these seeds')
     a = ap.parse_args()

@@ -1,6 +1,0 @@
-{
- "name": "rack",
- "units": "m",
- "source": "exact/rack.STL",
- "envelope": "bounding box of the design, grown by 1 % of its diagonal"
-}

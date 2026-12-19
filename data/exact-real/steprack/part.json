@@ -1,6 +1,0 @@
-{
- "name": "steprack",
- "units": null,
- "source": "exact/steprack.STL",
- "envelope": "bounding box of the design, grown by 1 % of its diagonal"
-}

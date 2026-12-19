@@ -23,7 +23,7 @@ Sizes: round metric (0.5 to 8 mm), round inch (1/32 to 1/4 in) or not round, at 
 adjoining features; a group OCC cannot blend is tried at half the size, then left out.
 
 Usage (from the repository root):  python -m to2cad.testbed.gen_fillets [OUT] [--jobs N] [--only NAME ...] [--count N]
-   (OUT: data/exact-generated)
+   (OUT: data/synthetic-cad)
 """
 import argparse, json, math, os, sys
 import numpy as np

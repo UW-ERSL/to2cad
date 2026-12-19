@@ -100,9 +100,9 @@ pockets, 0.50 / 4.73 mm, +0.0 %; cantilever 6: 5 pockets, 0.58 / 2.40 mm, +1.6 %
 covered: struts inside pockets (cantilever 5, 6, 8), fillets (a finish).
 
 Every case study in one run (analyze, route, the route's reconstruction, a summary table in
-out/to-casestudies/summary.txt and summary.csv; one NAME_run.log per case):
+out/real-to/summary.txt and summary.csv; one NAME_run.log per case):
 
-    python -m to2cad.to.run_cases [data/to-casestudies] [--tol 1] [--only cantilever1 stool1] [--skip-analyze]
+    python -m to2cad.to.run_cases [data/real-to] [--tol 1] [--only cantilever1 stool1] [--skip-analyze]
 
 Run of 2026-12-12 (18 cases, --tol 1, cloud workspace): 12 reconstructed (plates: cantilever 1 and 3, circular
 plate; height field: cantilever 2, 4, 5, 6, 8; truss: cantilever 7; frame: knuckle 3, stool 1, torsion cylinder), 6
@@ -156,7 +156,7 @@ Modules (run from this folder; they import each other by name and need the to2ca
 
 Usage, from this folder:
 
-    python -m to2cad.to.run_plates data/to-casestudies/cantilever/case3 --name cantilever3_d4 --sw --plot
+    python -m to2cad.to.run_plates data/real-to/cantilever/case3 --name cantilever3_d4 --sw --plot
 
 Options: `--tol` (see above), `--radii N` (most global corner radii; 0 = one per corner; default: the fewest, up
 to 6, that keep each profile within T),
@@ -184,7 +184,7 @@ then built as a 3D frame:
 
 Usage (the envelope's exact model is built once, in out_<envelope>/):
 
-    python -m to2cad.solidworks.swframe data/to-casestudies/knuckle/case3 --name knuckle3 --plot
+    python -m to2cad.solidworks.swframe data/real-to/knuckle/case3 --name knuckle3 --plot
 
 Outputs: NAME_solidworks.py, NAME.step and NAME.stl (CadQuery model), NAME_standin.log, NAME_frame.png.
 `--tol` sets the radius classes, the significant digits and the joint grid; the Douglas-Peucker tolerance
@@ -259,7 +259,7 @@ on both faces, the second face reusing the sketch) and sketch "Base" on the Top 
 dimensioned from the origin, member edges at "w"/2 from construction centerlines, chord edges at "w" from the
 outline, the trusses' bottom edge at "tb"; global variables t, tb, R, w1.., b1...
 
-    python -m to2cad.solidworks.swtruss data/to-casestudies/cantilever/case7 --name cantilever7
+    python -m to2cad.solidworks.swtruss data/real-to/cantilever/case7 --name cantilever7
 
 Cantilever 7 with the former detail levels (before the target tolerance; stand-in: every feature agrees at every
 level, no relation or dimension fails):
@@ -289,14 +289,14 @@ edges carry no relation, so the sketches may be under-defined there.
 
 Reads only the two STL files of a case folder (the envelope `*_envelope.stl`, the design domain, and the design
 `*_design.stl`, the TO result; the old names `*_domain.stl` and `*_finalIsoBinary.stl` are read too) and writes
-`out/to-casestudies/<study>/<case>/analysis.json`, `analysis.txt` and `labels.npz` (voxel segment labels). Steps: frame from the
+`out/real-to/<study>/<case>/analysis.json`, `analysis.txt` and `labels.npz` (voxel segment labels). Steps: frame from the
 domain's face normals; voxels; clean-up (TO outside the domain, voids, islands); symmetry (mirrors, C_n);
 extrude / height-field / two-layer tests along each frame axis; retained regions (TO = domain); local shape
 (rod / plate / blob) at medial points; segments with thickness, plane or line fit, face contact; part class
 (1, 2a, 2b, 3-7, or a hybrid). Needs numpy, scipy, scikit-image only.
 
-    python -m to2cad.to.analyze data/to-casestudies/cantilever/case1
-    python -m to2cad.to.analyze --all data/to-casestudies
+    python -m to2cad.to.analyze data/real-to/cantilever/case1
+    python -m to2cad.to.analyze --all data/real-to
 
 ## Routing (`route.py`) and the validation gate (`validate.py`)
 
@@ -306,10 +306,10 @@ extrude / height-field / two-layer tests along each frame axis; retained regions
 `truss2d.fit` assumes: the domain is axis aligned (frame deviation below 1 deg), it fills at least 95 % of its box,
 the TO has an axis-aligned mirror plane (score at least 0.9), and at least 80 % of the TO's medial material (3D
 skeleton, weighted by the square of the local radius) lies within 1.5 local radii plus one voxel of a box face
-plane. Lengths are relative to analyze's voxel pitch (diagonal / 300). Writes `out/to-casestudies/<study>/<case>/route.json` with the
+plane. Lengths are relative to analyze's voxel pitch (diagonal / 300). Writes `out/real-to/<study>/<case>/route.json` with the
 command to run (the case folder and the common options) and `sw_units_guess`, the unit rule's choice.
 
-    python -m to2cad.to.route --all data/to-casestudies
+    python -m to2cad.to.route --all data/real-to
 
 `validate.py` checks a model (STEP or STL) against its TO on one voxel grid (TO diagonal / 250): one solid (several
 solids in the file must fuse into one); volume within 10 %; voxel overlap at least 70 % of the TO and of the model;
@@ -320,7 +320,7 @@ in diagonal). `swtruss.py` runs it at the end and exits with 1 on FAIL; its Soli
 `validation: PASS` or `FAIL: ...` (sketches fully defined, every link made, features and final volume as built).
 
     python -m to2cad.to.validate MODEL.step TO.stl --standin NAME_standin.log
-    python -m to2cad.to.validate --all data/to-casestudies          # every out/.../<case>/*.step; writes validation.json
+    python -m to2cad.to.validate --all data/real-to          # every out/.../<case>/*.step; writes validation.json
 
 On the case studies: the 18 cases route as plates 3, heightfield 5, truss 1 (cantilever Case 7), frame candidate 3
 (knuckle Case 3, stool Case 1, torsion cylinder), none 6 (GE bracket, cantilever Case 9,
@@ -333,7 +333,7 @@ under 5 % of the TO volume passes; the thresholds are not yet tested on new geom
 
 ## Classification (`classify.py`) and its regression (`testbed/`)
 
-`classify.py CASE` (or `--all DIR`) writes `out/to-casestudies/<study>/<case>/classification.json`: type 1-11 (1 extrude or the domain
+`classify.py CASE` (or `--all DIR`) writes `out/real-to/<study>/<case>/classification.json`: type 1-11 (1 extrude or the domain
 minus a through cut, 2 stepped, 3 height field, 4 sandwich, 5 axisymmetric, 6 plates, 7 rod frame, 8 curved rods,
 9 shells, 10 solid mass, 11 hybrid; lattices are out of scope), every test with its value, and the attributes
 reported for any type: frame, topology (components, cavities, tunnels), circular (C_n) and linear (pitch, copies)
@@ -344,8 +344,9 @@ found along is reported in input coordinates, and frame axes take precedence whe
 segments: rod, plate, shell, mass, with thick members (an elongated mass segment) a plate when their section has
 w / t >= 1.5. The method and every threshold are in the module docstring.
 
-`testbed/exact_models.py` writes exact CadQuery models with `truth.json` (type, and patterns where present) to
-data/exact-generated (the fixed models of exact_models); `to2cad/testbed/run_classify.py` classifies each in 8 variants (as given, 3 rotations, units m and in,
+`testbed/exact_models.py` writes 21 fixed exact CadQuery models with `truth.json` (type, and patterns where present) to
+data/parked/exact_models. They are parked: the seeded generators cover the same types, so they are no longer a to2cad
+test set, but they remain the fixed set of the classifier regression and the noise studies. `to2cad/testbed/run_classify.py` classifies each in 8 variants (as given, 3 rotations, units m and in,
 resolution 150 and 300); a model with a "direction" in truth.json must be found along it within 2 deg. Includes
 extrusions tilted 10-45 deg in a box, a rotated row of ribs, and a mixed part (2 plates, 2 planar rod trusses,
 a cylindrical roof shell). Current: 21 models x 8 variants pass. Case studies (labels from the user): cantilever 1-9,
@@ -353,22 +354,24 @@ circular plate, knuckle 1 and stools 1, 2 as labelled; knuckle 2 (domain minus a
 cut IoU 0.74) reads as hybrid.
 
     python testbed/exact_models.py && python testbed/run_classify.py
-    python -m to2cad.to.classify --all data/to-casestudies
+    python -m to2cad.to.classify --all data/real-to
 
 ### Data layout and generated CAD models
 
 All parts and test sets are under `data/` at the repository root:
 
-    data/exact-real/<name>/            <name>_design.stl (the real part), <name>_envelope.stl (its bounding box, grown by
+    data/real-cad/<name>/            <name>_design.stl (the real part), <name>_envelope.stl (its bounding box, grown by
                                  1 % of the diagonal), part.json (name, units), results/ (to2cad outputs, logs)
-    data/to-casestudies/<study>/[<case>/]
+    data/real-to/<study>/[<case>/]
                                  <study>_envelope.stl (TO design domain), <study>_design.stl (TO result), <study>.prj
                                  (its GEOMETRY line names the envelope), Pareto.log, results/
-    data/exact-generated/              not in git; rebuilt by the seeded generators (defaults of their OUT argument)
+    data/synthetic-cad/              not in git; rebuilt by the seeded generators (defaults of their OUT argument)
         basic/NN_TYPE/NAME_SEED/          gen_random.py, 1000 models
         hybrid/TEMPLATE/TEMPLATE_SEED/    gen_hybrid.py, 500 hybrids
-        regression/NN_NAME/               exact_models.py, 21 regression models
         noisy/                            run_noise.py cache
+    data/parked/                     cases set aside from the test sets
+        exact_models/NN_TYPE/NAME/        exact_models.py, 21 fixed models: the classifier regression and noise studies
+        11_hybrid/                        the dome hybrid templates (gen_hybrid PARKED)
 
 A generated case holds `<id>_envelope.stl`, `<id>_design.stl`, `<id>.step` (the design as an exact B-rep),
 `<id>_cad.py` and `truth.json`. `<id>_cad.py` is a standalone CadQuery script that rebuilds the design (`part`) and
@@ -409,8 +412,8 @@ resumes after an interruption, and `--report` writes `random_report.txt`; parts 
 The rotation is seeded by the case's flat-layout name (`rot_key`: 01_extrude_000, 11_plate_rods_000), so results
 in the nested layout compare with earlier runs.
 
-    python testbed/gen_random.py && python testbed/gen_hybrid.py && python testbed/exact_models.py
-    python -m to2cad.testbed.run_random data/exact-generated
+    python testbed/gen_random.py && python testbed/gen_hybrid.py
+    python -m to2cad.testbed.run_random data/synthetic-cad
 
 Results (classify.py at this commit, RES 200, one random rotation each):
 
@@ -469,7 +472,7 @@ The height-field test (`analyze.constraint_tests`) requires a flat base (or mid-
 column ends within 2 voxels of their median. Along a TO direction the domain's faces are oblique, and a corner of
 wall plates on them was anchored to the domain without having a base.
 
-Real parts (`data/exact-real/`, 47; `out/reports/realparts_vs_stl2cad.txt`, beside to2cad's routes in `out/exact-real/<part>/`, which
+Real parts (`data/real-cad/`, 47; `out/reports/realparts_vs_stl2cad.txt`, beside to2cad's routes in `out/real-cad/<part>/`, which
 `testbed/exact_routes.py` reads): rook revolve + 6 slots (7 features), Gear extrude + 2 cuts, Knuckle extrude +
 1 boss + 2 holes, flange 5 steps, StepBlock extrude + 1 pocket. No valid route: slottedBlock, snapring (revolved
 grooves too small to fit to 0.97), topcover (thin revolved cone boss); these keep the TO decision.
@@ -509,8 +512,8 @@ read from the B-rep: cylinder axes, sphere nodes, joints where axes meet) -> TO-
 `iso='volume'`: the iso level that keeps the part's volume inside the domain, as a TO meets its volume constraint;
 the density noise made mirror symmetric where the element densities are) -> classification -> `frame3d.fit` from
 the two STL files only -> SolidWorks script and stand-in check -> comparison with the truth. Lengths are also given in
-elements e, the resolution of the TO. Inputs of the reconstruction go to `data/to-generated/<NN_type>/<case>/`
-(envelope, design, truth.json); outputs to `out/to-generated/...`: truth.stl, truth_frame.json, classification.json,
+elements e, the resolution of the TO. Inputs of the reconstruction go to `data/synthetic-to/<NN_type>/<case>/`
+(envelope, design, truth.json); outputs to `out/synthetic-to/...`: truth.stl, truth_frame.json, classification.json,
 frame.json, `<case>.step/.stl`, `<case>_solidworks.py`, `<case>_standin.log`, compare.json, `<case>_report.txt`,
 `<case>_stages.png` (one panel per stage).
 

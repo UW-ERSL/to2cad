@@ -1,6 +1,0 @@
-{
- "name": "bikehook",
- "units": null,
- "source": "exact/bikehook.stl",
- "envelope": "bounding box of the design, grown by 1 % of its diagonal"
-}

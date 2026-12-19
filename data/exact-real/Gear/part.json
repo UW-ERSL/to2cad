@@ -1,6 +1,0 @@
-{
- "name": "Gear",
- "units": "mm",
- "source": "exact/Gear.STL",
- "envelope": "bounding box of the design, grown by 1 % of its diagonal"
-}

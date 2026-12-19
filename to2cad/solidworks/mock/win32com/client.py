@@ -836,8 +836,8 @@ class Extension:
             cc = b.Center()
             v, c = b.Volume(), (cc.x, cc.y, cc.z)
         else:
-            from to2cad.core import mass_props      # accurate, as SolidWorks
-            v, c = mass_props(b)
+            from to2cad.core import mass_props, gap_checked      # accurate, as SolidWorks
+            v, c = gap_checked(b, *mass_props(b))
         return MassProperty(v / K ** 3, tuple(x / K for x in c))   # m^3, m
 
     def DeleteSelection2(self, opt):
@@ -1050,13 +1050,23 @@ def _turn(shape, axis, ang):
     return cq.Shape.cast(BRepBuilderAPI_Transform(shape.wrapped, t, True).Shape())
 
 
+FALLBACKS = ((None, False, False), (None, True, True), (1e-5, True, False), (1e-5, False, False),
+             (1e-4, True, False), (1e-3, True, False))   # _boolean's (fuzzy tolerance, clean, glue) retries
+
+
 def _boolean(a, b, cut):
     """a - b or a + b. OCC booleans with near-coincident faces can return an invalid solid that
     later booleans get wrong (seen: a boss whose circle is a flange's end arc, then a cut beside
     the body removing material); a result that is invalid or breaks the volume identity
     vol(a) +- vol(b) -+ vol(a & b) is recomputed with a fuzzy tolerance."""
-    def run(tol, clean=True, glue=False):
-        r = a.cut(b, tol=tol) if cut else a.fuse(b, tol=tol, glue=glue)
+    # fuzzy booleans enlarge the tolerances of their arguments in place, which later booleans on them can get
+    # wrong (synthetic roundstep_014: after the identity's fuzzy common part every cut of a revolved fillet profile
+    # came out invalid, while on untouched copies the fuzzy cut was right); the fallbacks below run again on copies
+    a0, b0 = a.copy(), b.copy()
+
+    def run(tol, clean=True, glue=False, fresh=False):
+        x, y = (a0.copy(), b0.copy()) if fresh else (a, b)
+        r = x.cut(y, tol=tol) if cut else x.fuse(y, tol=tol, glue=glue)
         return r.clean() if clean else r
     _debug("boolean body", a, "(cut)" if cut else "(fuse)")
     _debug("boolean tool", b)
@@ -1068,6 +1078,16 @@ def _boolean(a, b, cut):
     for t_ in (None, 1e-5, 1e-4):                  # the identity's common part, fuzzy if need be
         try:
             common = V(a.intersect(b, tol=t_))
+            if t_ is None:
+                # the plain intersection can miss an overlap the plain union misses too (a revolved foot fillet
+                # whose profile overlaps the boss and the base along near-coincident faces: synthetic roundstep_014
+                # found no common part and took the union of both whole as right); the fuzzy one, when larger, holds
+                try:
+                    c2 = V(a.intersect(b, tol=1e-5))
+                    if c2 > common + 1e-6 * max(1.0, V(b)):
+                        common = c2
+                except Exception:
+                    pass
             want = V(a) - common if cut else V(a) + V(b) - common
             break
         except Exception:
@@ -1085,10 +1105,9 @@ def _boolean(a, b, cut):
     _debug("boolean result", r, f"(wanted {want})")
     if r is not None and good(r):
         return r
-    for tol, cl, gl in ((None, False, False), (None, True, True), (1e-5, True, False), (1e-5, False, False),
-                        (1e-4, True, False), (1e-3, True, False)):
+    for tol, cl, gl, fr in [(*t, False) for t in FALLBACKS] + [(*t, True) for t in FALLBACKS if t[0] is not None]:
         try:
-            r2 = run(tol, cl, gl and not cut)  # near-coincident faces (a boss on a flange's end arc)
+            r2 = run(tol, cl, gl and not cut, fr)  # near-coincident faces (a boss on a flange's end arc)
         except Exception:
             continue
         if good(r2):

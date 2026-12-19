@@ -1,8 +1,8 @@
 """Run the TO workflow on every case below a folder: analyze -> route -> the route's reconstruction, each case in
-its own output folder (out/to-casestudies/..., see to2cad.paths), then one summary table.
+its own output folder (out/real-to/..., see to2cad.paths), then one summary table.
 
 python -m to2cad.to.run_cases [ROOT] [--tol 1] [--only NAME ...] [--timeout 3600] [--skip-analyze]
-ROOT defaults to data/to-casestudies. A case is a folder with a design STL (analyze.find_cases); its output name is
+ROOT defaults to data/real-to. A case is a folder with a design STL (analyze.find_cases); its output name is
 the folder's path below ROOT without separators (cantilever/case1 -> cantilever1, stool/case2 -> stool2). The route
 command gets --tol, and run_plates also --sw; plates and frame routes also --plot. Each step's output goes to
 NAME_run.log in the case's output folder. Summary: ROOT's output folder/summary.txt and summary.csv (route, target T,
@@ -44,7 +44,7 @@ def parse_report(path):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('root', nargs='?', default=os.path.join(DATA, 'to-casestudies'))
+    ap.add_argument('root', nargs='?', default=os.path.join(DATA, 'real-to'))
     ap.add_argument('--tol', type=float, default=1.0)
     ap.add_argument('--only', nargs='*', help='output names to run (default: all)')
     ap.add_argument('--timeout', type=int, default=3600, help='seconds per step')

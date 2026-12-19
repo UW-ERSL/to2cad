@@ -2056,9 +2056,20 @@ def build():
                 if r is None:
                     raise RuntimeError(f"{st['name']}: no turn brings the cut axis to z")
                 print(f"turned the cut axis to z " + r)
+        shift = st.get("shift")                  # a revolved feature: its axis moved onto the y axis
+        if shift is not None:
+            r = sw.translate(shift, st["moved"], "Move revolve axis to y")
+            if r is None:
+                raise RuntimeError(f"{st['name']}: no move brings the revolve axis to the y axis")
+            print(r)
         sw.direct, sw.helper_ab = True, st["helper"]
         build_step(sw, st)
         sw.direct, sw.helper_ab = False, None
+        if shift is not None:
+            r = sw.translate([-v for v in shift], st["moved_back"], "Move back")
+            if r is None:
+                raise RuntimeError(f"{st['name']}: no move brings the body back")
+            print(r)
         if tout:
             for t in reversed(turns):
                 r = sw.turn_about(t["axis"], -t["angle"], t["back"], "Turn back")
@@ -2248,7 +2259,7 @@ def _edge_sides(solid, points):
 def _blends_code(p25, steps, nd):
     """Fillets and chamfers, last (STL frame): the edges picked at their midpoints, with the
     volume and centre of mass expected after each."""
-    from to2cad.core import mass_props
+    from to2cad.core import mass_props, gap_checked
     from to2cad.exact.crosscut import cut_solid
     from to2cad.exact.blends import apply_blends
     from to2cad.exact.prism25 import cylinder_solid
@@ -2270,7 +2281,7 @@ def _blends_code(p25, steps, nd):
     for n, b in enumerate(bl, 1):
         sides = _edge_sides(solid, b["points"])            # on the part before this blend
         solid = apply_blends(solid, [b]).clean()
-        vol, com = mass_props(solid)
+        vol, com = gap_checked(solid, *mass_props(solid))
         L.append(f'    dict(name="{b["kind"].capitalize()} {n} {b["size"]:g} mm", kind="{b["kind"]}", '
                  f'size={_f(b["size"], 9)}, volume={vol:.4f}, centroid={t3(com)},')
         L.append("         points=[" + ", ".join(t3(p) for p in b["points"]) + "],")
@@ -2581,7 +2592,9 @@ def verify_with_standin(script, ref_shape, tol, cut_reversed=True, boss_reversed
     # the stand-in's exact copy of its body (BREP); its STEP can read back without a node sphere whose seam
     # meets a rod (rod frames)
     s = cq.Shape.importBrep(out + ".brep") if os.path.exists(out + ".brep") else cq.importers.importStep(out).val()
-    dv = abs(mass_props(s)[0] - mass_props(ref_shape)[0]) / mass_props(ref_shape)[0]
+    from to2cad.core import gap_checked
+    vref = gap_checked(ref_shape, *mass_props(ref_shape))[0]
+    dv = abs(gap_checked(s, *mass_props(s))[0] - vref) / vref
     if not dims:
         dist = max(_max_distance(ref_shape, s, tol), _max_distance(s, ref_shape, tol))
         return dv < 1e-4 and dist < 0.5 * tol, f"API stand-in: volume {100 * dv:.4f} %, max distance {dist:.4f} mm"

@@ -1,6 +1,0 @@
-{
- "name": "lid",
- "units": "m",
- "source": "exact/lid.STL",
- "envelope": "bounding box of the design, grown by 1 % of its diagonal"
-}

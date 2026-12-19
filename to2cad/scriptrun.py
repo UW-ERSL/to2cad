@@ -30,6 +30,12 @@ def set_limit(start, seconds):
     _LIMIT[:] = [start, start + seconds] if seconds else [None, None]
 
 
+def grant(seconds):
+    """Move the time limit to at least seconds from now (the approximate model's scripts, written after the search)."""
+    if _LIMIT[1] is not None:
+        _LIMIT[1] = max(_LIMIT[1], time.time() + seconds)
+
+
 def time_left():
     """Seconds left before the time limit, or None without a limit."""
     return None if _LIMIT[1] is None else _LIMIT[1] - time.time()

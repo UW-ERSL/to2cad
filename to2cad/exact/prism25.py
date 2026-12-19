@@ -414,7 +414,7 @@ def _robust_blends(mesh, sharp, bl, tol, log, sizes=None):
         b["robust"] = True
     try:
         from to2cad.exact.brep_helpers import safe_clean   # OCC's unification ran past 3 GB here (ABC 00006517)
-        return safe_clean(blends_.apply_blends(sharp, blist), log=log), blist
+        return safe_clean(blends_.apply_blends_isolated(sharp, blist), log=log), blist
     except Exception as e:
         log(f"  blends: OCC could not make the re-measured blends ({type(e).__name__}: {str(e)[:60]})")
         return None, None
@@ -455,7 +455,7 @@ def _uniform_blends(mesh, sharp, bl, tol, log, sizes):
         blist = [dict(kind="fillet", size=R, points=pts, assumed=True, robust=True)]   # robust: not measured again
         try:
             from to2cad.exact.brep_helpers import safe_clean
-            solid = safe_clean(blends_.apply_blends(sharp, blist), log=log)
+            solid = safe_clean(blends_.apply_blends_isolated(sharp, blist), log=log)
         except Exception as e:                   # noqa: BLE001
             log(f"  blends: one radius {R:g} mm on {len(pts)} edge(s): OCC could not make it ({type(e).__name__})")
             continue
@@ -507,7 +507,7 @@ def _partial_blends(mesh, sharp, bl, tol, log):
     solid, kept = sharp, []
     for b in sorted(groups, key=lambda b: -b["size"]):         # the larger first, as a CAD user would
         try:
-            s = blends_.apply_blends(solid, [b])
+            s = blends_.apply_blends_isolated(solid, [b])
             if s.isValid():
                 solid, kept = s, kept + [b]
                 continue
@@ -779,15 +779,16 @@ def _circle_fit(Q):
     return c, r, float(np.abs(np.linalg.norm(Q - c, axis=1) - r).max())
 
 
-def _sweep(Q, c, max_step=40.0):
-    """Signed angle swept along the ordered points about c (radians)."""
+def _sweep(Q, c, max_step=40.0, uneven=False):
+    """Signed angle swept along the ordered points about c (radians). uneven: steps of any size (the points
+    lie on the circle: two tessellations of one arc interleaved)."""
     ang = np.unwrap(np.arctan2(Q[:, 1] - c[1], Q[:, 0] - c[0]))
     d = np.diff(ang)
     if len(d) and not (np.all(d > -1e-9) or np.all(d < 1e-9)):
         return None                                   # not monotonic: not one arc
     if len(d) and np.abs(d).max() > np.radians(max_step):
         return None                                   # a tessellated arc has small facet steps
-    if len(d) >= 2 and np.abs(d).max() > 3.0 * np.abs(d).min() + 1e-9:
+    if not uneven and len(d) >= 2 and np.abs(d).max() > 3.0 * np.abs(d).min() + 1e-9:
         return None                                   # ... of similar size: a far point is not on it
 
     return float(ang[-1] - ang[0])
@@ -892,7 +893,7 @@ def _merge_neighbours(Q, pieces, tol, corner=None):
                 continue
             if p[0] == "arc":
                 cc, rr, ee = _circle_fit(Qm)
-                sw = _sweep(Qm, cc)
+                sw = _sweep(Qm, cc, uneven=(extended() or _SHARP[0]) and ee < 1e-3 * tol)
                 if ee < tol and sw is not None and abs(sw) < 1.9 * np.pi:
                     q[2], q[3] = p[2], dict(c=cc, r=rr)
                     continue
@@ -930,7 +931,11 @@ def fit_chain(Q, tol):
                     break
                 j += 1
                 continue
-            sw = _sweep(Q[i:j + 1], cc)
+            # in the extended and the sharp-corner attempts, points on the circle to 1e-3 tol are an arc whatever
+            # their spacing
+            # (synthetic extrude_fillet_040: a corner round's section vertices from its facets' two ends, 0.002
+            # to 0.15 mm apart, read as a polygon of chords 0.07 mm off and the loop as 18 edges for 12)
+            sw = _sweep(Q[i:j + 1], cc, uneven=(extended() or _SHARP[0]) and ee < 1e-3 * tol)
             if sw is None or abs(sw) > 1.9 * np.pi:
                 break
             if _RULES['arc3'] and _max_sag(Q[i:j + 1], cc, rr) > (_SAG_TOL[0] or tol) and not any(
@@ -1958,6 +1963,33 @@ _FIRST_AXIS = [None]    # the axis of the first attempt, once it got as far as a
 
 
 def _reconstruct_body(mesh, tol, log=print):
+    _SHARPENABLE.clear()
+    r = _reconstruct_axes(mesh, tol, log)
+    if r is not None or not _SHARPENABLE:
+        return r
+    # every axis failed, some with blends over rounded corners: the profile's tangent corner arcs made sharp and
+    # filleted with the top or bottom edges in one blend, as a designer (and the generator) builds them; an edge
+    # fillet runs on through tangent corner arcs round the whole outline, and one of the arcs' own radius leaves
+    # a torus with no hole (synthetic extrude_fillet_040: 4 of 6 top edges rounded, 1.3 mm off as arcs). Only
+    # here, after every ordinary attempt, so that no model built today changes.
+    for k in sorted(_SHARPENABLE):
+        if _over_budget(log, "the rounded or chamfered corners as edge blends"):
+            break
+        saved = dict(_RULES)
+        _RULES.update(dict(refine=True, shallow=True, arc3=True))
+        _SHARP[0] = True
+        try:
+            r = _try_axis_fit(mesh, tol, log, k, unsnapped=False)
+        finally:
+            _SHARP[0] = False
+            _RULES.update(saved)
+        if r is not None and _tessellates(r.shape):
+            log(f"  2.5D: passes along {AX[k]} with the rounded or chamfered corners as edge blends")
+            return r
+    return None
+
+
+def _reconstruct_axes(mesh, tol, log=print):
     _FIRST_AXIS[0] = None
     r = _try_axis(mesh, tol, log, None)
     if r is not None and not r.extras["prism25"].get("blends"):
@@ -1999,6 +2031,7 @@ def _try_axis(mesh, tol, log, axis):
     squares point, shallow arcs, three-point arcs only with a small facet sag); if it fails its checks
     or does not tessellate, the greedy fit of earlier versions."""
     saved = dict(_RULES)
+    _HAD_XCUTS[0] = False
     try:
         for rules in (dict(refine=True, shallow=True, arc3=True), dict(refine=False, shallow=False, arc3=False)):
             if not rules["refine"] and _over_budget(log, "the greedy profile fit"):
@@ -2009,6 +2042,19 @@ def _try_axis(mesh, tol, log, axis):
             if r is not None and _tessellates(r.shape):
                 if not rules["refine"]:
                     log("  2.5D: passes with the greedy profile fit")
+                return r
+        if _HAD_XCUTS[0] and not extended() and not _over_budget(log, "the cuts run on past the walls"):
+            # the cuts along second axes made again running on into the air past the prism's walls, so their
+            # corners need not land on its edges (synthetic multislant_011: a slanted side and a V-groove left
+            # zero-width faces 7 mm off); only for an axis that failed with such cuts
+            _RULES.update(dict(refine=True, shallow=True, arc3=True))
+            _BAND[0] = True
+            try:
+                r = _try_axis_fit(mesh, tol, log, axis, unsnapped=False)
+            finally:
+                _BAND[0] = False
+            if r is not None and _tessellates(r.shape):
+                log("  2.5D: passes with the cuts run on past the walls")
                 return r
         return None
     finally:
@@ -2211,6 +2257,7 @@ def _reconstruct_body_(mesh, tol, log=print, snap=True, axis=None):
         for h in rholes:
             rmember[h["faces"]] = True
     _RH[0] = rholes
+    _BF[0] = False
     if frac < 0.999:                             # surfaces of revolution about axes along k
         groups, member = revfeat.find_groups(mv, k, tol, log=log)
         if rholes and groups:                    # a rounded hole is not a revolved feature
@@ -2224,7 +2271,8 @@ def _reconstruct_body_(mesh, tol, log=print, snap=True, axis=None):
     if rholes:
         member = rmember if member is None else (member | rmember)
     planes, pmember = plane_patches(mv, k, tol, ignore=member)   # chamfers, slanted cuts
-    if extended() and any(p_["j"] is None for p_ in planes):
+    if (extended() or _SHARP[0]) and any(p_["j"] is None for p_ in planes):
+        # (also in the sharp-corner attempt: top chamfers meeting chamfered corners, synthetic extrude_fillet_018)
         # a slanted face at a compound angle has no cut across the part; along an edge of the outline across k
         # it is a chamfer (ABC 00004447: six 45 deg planes around a hexagonal socket's mouth): left to the blends
         # with the planes they join along an edge: one chamfer around the socket, two of its six planes across x
@@ -2449,6 +2497,9 @@ def _reconstruct_body_(mesh, tol, log=print, snap=True, axis=None):
         loops = [resymmetrize(L, t["P"], tol) for L, t in zip(loops, tracks)]
     loops = [linear_pattern(exact_arcs(L), tol) for L in loops]
     loops = revfeat.exact_circles(loops, tracks, groups)
+    corners = []
+    if _SHARP[0]:
+        loops, corners = _sharpen(loops, tracks, k, tol, log)
     n_max = max((len(L.edges) for L in loops), default=0)
     if n_max > MAX_LOOP_EDGES:
         log(f"  2.5D along {AX[k]}: a section loop with {n_max} edges (more than {MAX_LOOP_EDGES}) is not a profile")
@@ -2493,6 +2544,7 @@ def _reconstruct_body_(mesh, tol, log=print, snap=True, axis=None):
                 solid = solid.cut(f["solid"])
             else:
                 solid = solid.fuse(f["solid"])
+    base = solid                                 # before the off-axis cylinders (blends made first, below)
     for cy in cyls:                              # off-axis bosses first, then the holes
         if cy["op"] == "add":
             solid = solid.fuse(cylinder_solid(cy))
@@ -2512,31 +2564,56 @@ def _reconstruct_body_(mesh, tol, log=print, snap=True, axis=None):
         solid = safe_clean(solid)
     xcuts = []
     if planes:
-        r_ = crosscut.cross_cuts(mesh, solid, planes, tol, log=log, k=k)
+        _HAD_XCUTS[0] = True
+        r_ = crosscut.cross_cuts(mesh, solid, planes, tol, log=log, k=k, band=_BAND[0])
         if r_ is None:
+            if any(p_["j"] is None for p_ in planes) and any(_corner_arcs(L, tol) for L in loops):
+                _SHARPENABLE.add(k)              # chamfers at a compound angle over the corners
             return None
+        if not extended() and not _BAND[0] and _slivers(r_[0], tol):
+            # a cut whose corner lands on the prism's edge left a needle of the part standing there (synthetic
+            # multislant_010: 8.2 mm off, no volume): the cuts made again running on into the air past the walls
+            r2 = crosscut.cross_cuts(mesh, solid, planes, tol, log=log, k=k, band=True)
+            if r2 is not None and len(_slivers(r2[0], tol)) < len(_slivers(r_[0], tol)):
+                log("  2.5D: the cuts left sliver faces; made again running on past the walls")
+                r_ = r2
         solid, xcuts = r_
     blist = []
     sharp = solid
     sizes = []                                   # every edge measurement, for the one-radius attempt
     if bl and rholes:                            # a blend's facets where a rounded hole meets it are shaped by the
         bl = roundholes.away(mesh, bl, rholes, k, tol)   # hole too: they are left out of the measurement
-    if bl:
-        blist = blends_.find_blends(mesh, solid, bl, tol, log=log, collect=sizes)
+    if bl or corners:
+        if corners:
+            blist = _corner_blends_staged(mesh, solid, bl, corners, tol, log, sizes)
+        else:
+            blist = blends_.find_blends(mesh, solid, bl, tol, log=log, collect=sizes)
         try:
             # in the clean server (one child process for the run, not one per call: that cost seconds per blend
             # attempt on Windows, 00001107): OCC's unification crashed here (ABC 00003403) and ran past 2 GB (00006517)
             from to2cad.exact.brep_helpers import safe_clean
-            solid = None if blist is None else safe_clean(blends_.apply_blends(sharp, blist), log=log)
+            solid = None if blist is None else safe_clean(blends_.apply_blends_isolated(sharp, blist), log=log)
         except Exception as e:
             log(f"  blends: OCC could not make them ({type(e).__name__}: {str(e)[:60]})")
             solid = None
+        if solid is None and corners:
+            _offer(_with_rh(sharp, k, tol), f"2.5D along {AX[k]} without its blends", mesh, tol, log,
+                   extras=dict(prism25=_p25_extras(k, feats, cyls, revs, xcuts, [])))
+            return None                          # the sharp-corner attempt is not measured again
+        if solid is None and cyls and not planes and not rholes:
+            # the blends made on the prism before its off-axis cylinders, which are then added: a boss across a
+            # filleted outline edge splits that edge, and OCC cannot fillet the pieces (synthetic multifillet
+            # flanges: r 2.15 round a disc with a side boss)
+            solid, blist = _blends_before_cyls(mesh, base, cyls, bl, tol, log)
+            _BF[0] = solid is not None
         if solid is None and not _over_budget(log, "measuring the blends again"):
             # each edge measured again from its cross-section
             solid, blist = _robust_blends(mesh, sharp, bl, tol, log, sizes)
             if solid is None:                    # one radius on every blended edge
                 solid, blist = _uniform_blends(mesh, sharp, bl, tol, log, sizes)
         if solid is None:
+            if any(_corner_arcs(L, tol) for L in loops):
+                _SHARPENABLE.add(k)
             if solid is None:                    # the blends that can be made, patch by patch
                 solid, blist = _partial_blends(mesh, sharp, bl, tol, log)
             if solid is None:
@@ -2554,7 +2631,8 @@ def _reconstruct_body_(mesh, tol, log=print, snap=True, axis=None):
     valid = solid.isValid() and len(solid.Solids()) == 1
     vol_err = abs(mass_props(solid)[0] / mesh.volume - 1) if valid else np.inf   # (a broken solid's volume: minutes)
     dmax, dback = _distance_check(solid, mesh) if valid else (np.inf, np.inf)
-    if bl and not blist_robust(blist) and not (valid and vol_err < 0.03 and dmax < 1.5 * tol and dback < 4 * tol) \
+    if bl and not corners and not blist_robust(blist) and not (
+            valid and vol_err < 0.03 and dmax < 1.5 * tol and dback < 4 * tol) \
             and not _over_budget(log, "measuring the blends again"):
         # the blends as first measured fail the checks (a coarse fillet read at 4.83 for 5.08, ABC 00009412):
         # measured again from their cross-sections, kept when the checks then pass
@@ -2567,7 +2645,7 @@ def _reconstruct_body_(mesh, tol, log=print, snap=True, axis=None):
             d2 = _distance_check(s2, mesh) if ok2 else (np.inf, np.inf)
             if ok2 and v2 < 0.03 and d2[0] < 1.5 * tol and d2[1] < 4 * tol:
                 solid, blist, vol_err, valid, (dmax, dback) = s2, b2, v2, ok2, d2
-    if bl and not any(b.get("assumed") for b in blist or []) and not (
+    if bl and not corners and not any(b.get("assumed") for b in blist or []) and not (
             valid and vol_err < 0.03 and dmax < 1.5 * tol and dback < 4 * tol) \
             and not _over_budget(log, "one radius for every blend"):
         # still failing: one radius on every blended edge, kept when the checks then pass
@@ -2593,6 +2671,8 @@ def _reconstruct_body_(mesh, tol, log=print, snap=True, axis=None):
     # model within 4 tol of the mesh (chord sag of the facets plus fitting error). The volume
     # differs by the sag of the facets (1.2 % on a thin gear ring), so it is only a gross check.
     if not (valid and vol_err < 0.03 and dmax < 1.5 * tol and dback < 4 * tol):
+        if bl and not corners and any(_corner_arcs(L, tol) for L in loops):
+            _SHARPENABLE.add(k)
         log("  2.5D: checks failed; using the surface arrangement")
         if valid:
             from to2cad.exact import candidates
@@ -2618,6 +2698,23 @@ _RH = [[]]    # the rounded holes of the attempt in progress (roundholes.py), cu
 EXTENDED = [False]
 
 
+_BAND = [False]       # cuts along second axes run on into the air past the prism's walls (crosscut.cross_cuts band)
+_HAD_XCUTS = [False]  # the axis attempt in progress has cuts along second axes
+
+
+def _slivers(solid, tol):
+    """Faces of the solid narrower than tol / 10 (twice the area over the perimeter)."""
+    out = []
+    for f in solid.Faces():
+        try:
+            a, per = f.Area(), sum(e.Length() for e in f.Edges())
+        except Exception:
+            continue
+        if per > 0 and 2 * a / per < tol / 10:
+            out.append(f)
+    return out
+
+
 def extended():
     return EXTENDED[0]
 
@@ -2633,6 +2730,143 @@ def _with_rh(solid, k, tol):
 
 
 
+_SHARP = [False]        # the attempt in progress builds the profile's tangent corner arcs as sharp corners with
+                        # vertical edge fillets (_sharpen, _corner_blends)
+_SHARPENABLE = set()    # the axes whose attempt failed with blends and whose profiles have tangent corner arcs
+
+
+def _corner_arcs(L, tol=None):
+    """The loop's rounded and chamfered corners between two lines, {m: (kind, size)}: an arc (edge m) tangent to
+    both lines (within 1 degree) where it meets them, a fillet of its radius; with tol, also a line (edge m) whose
+    ends lie equally far (within tol) from the point where the two lines meet, nearer than half of either line, a
+    chamfer of that setback. A patterned loop has none (it is written as its pattern)."""
+    if L.pattern is not None or L.linear is not None or len(L.edges) < 4:
+        return {}
+    E, n, out = L.edges, len(L.edges), {}
+    for m in range(n):
+        e, p, q = E[m], E[m - 1], E[(m + 1) % n]
+        if p[0] != "line" or q[0] != "line" or e[0] not in ("arc", "line"):
+            continue
+        a0, a1 = np.asarray(p[1], float), np.asarray(p[2], float)
+        b0, b1 = np.asarray(q[1], float), np.asarray(q[2], float)
+        d1, d2 = a1 - a0, b1 - b0
+        n1, n2 = np.linalg.norm(d1), np.linalg.norm(d2)
+        if n1 < 1e-9 or n2 < 1e-9 or abs(d1[0] * d2[1] - d1[1] * d2[0]) < 1e-6 * n1 * n2:
+            continue                             # parallel lines: a half-round end or a step, no corner
+        if e[0] == "arc":
+            a, mid, b = (np.asarray(x, float) for x in e[1:4])
+            cc = _circumcircle(a, mid, b)
+            if cc is None:
+                continue
+            c, r = cc
+            if abs(d1 @ (a - c)) / (n1 * r) > np.sin(np.radians(1.0)) or \
+                    abs(d2 @ (b - c)) / (n2 * r) > np.sin(np.radians(1.0)):
+                continue
+            out[m] = ("fillet", float(r))
+        elif tol is not None:
+            s_, _ = np.linalg.solve(np.array([d1, -d2]).T, b0 - a0)
+            X = a0 + s_ * d1
+            ea, eb = np.asarray(e[1], float), np.asarray(e[2], float)
+            s1, s2 = np.linalg.norm(X - ea), np.linalg.norm(X - eb)
+            if np.linalg.norm(eb - ea) > tol and abs(s1 - s2) <= tol and max(s1, s2) < 0.5 * min(n1, n2):
+                out[m] = ("chamfer", float(0.5 * (s1 + s2)))
+    return out
+
+
+def _sharpen(loops, tracks, k, tol, log):
+    """The loops with their rounded and chamfered corners (_corner_arcs) made sharp (the two lines run on to
+    meet), and the corners [(point, kind, size)]: a point on each new vertical edge (mid-height of its track, model
+    frame) and the fillet or chamfer that makes the corner."""
+    i, j = [m for m in range(3) if m != k]
+    out, corners = [], []
+    for L, t in zip(loops, tracks):
+        ms = _corner_arcs(L, tol)
+        if not ms:
+            out.append(L)
+            continue
+        E = [list(e) for e in L.edges]
+        n = len(E)
+        keep = []
+        for m in range(n):
+            if m in ms:
+                p, q = E[m - 1], E[(m + 1) % n]
+                a0, a1 = np.asarray(p[1], float), np.asarray(p[2], float)
+                b0, b1 = np.asarray(q[1], float), np.asarray(q[2], float)
+                d1, d2 = a1 - a0, b1 - b0
+                A = np.array([d1, -d2]).T
+                s_, _ = np.linalg.solve(A, b0 - a0)
+                corner = a0 + s_ * d1
+                E[m - 1][2] = corner
+                E[(m + 1) % n][1] = corner
+                P = np.zeros(3)
+                P[i], P[j], P[k] = corner[0], corner[1], 0.5 * (t["z0"] + t["z1"])
+                corners.append((P,) + ms[m])
+            else:
+                keep.append(m)
+        out.append(Loop([tuple(E[m]) for m in keep], L.area))
+    if corners:
+        log(f"  2.5D: {len(corners)} rounded or chamfered corner(s) built as sharp corners with vertical edge blends")
+    return out, corners
+
+
+def _corner_blends(blist, corners, tol, log):
+    """The measured blends with the vertical corner blends added. The corners are grouped by kind and size (within
+    tol); a group and every measured blend of its kind whose size matches it (within tol or 5 %) become one blend
+    at the group's size, so that they are made in one operation (a sphere, or a three-face corner, where a blended
+    edge meets it), as the part is designed; a group with no match is a blend of its own, made first."""
+    groups = []
+    for P, kind, r in sorted(corners, key=lambda c: (c[1], c[2])):
+        if groups and groups[-1]["kind"] == kind and abs(r - groups[-1]["r"][0]) <= tol:
+            groups[-1]["r"].append(r)
+            groups[-1]["P"].append(P)
+        else:
+            groups.append(dict(kind=kind, r=[r], P=[P]))
+    rest = [dict(b) for b in blist]
+    first, joined = [], []
+    for g in groups:
+        R = float(np.median(g["r"]))
+        hit = [b for b in rest if b.get("kind") == g["kind"] and abs(b["size"] - R) <= max(tol, 0.05 * R)]
+        pts = [p for b in hit for p in b["points"]] + list(g["P"])
+        rest = [b for b in rest if not any(b is h for h in hit)]
+        (joined if hit else first).append(dict(kind=g["kind"], size=R, points=pts,
+                                               _joined=[b["_patch"] for b in hit if "_patch" in b]))
+    alone = sum(len(b["points"]) for b in first)
+    log(f"  blends: {len(corners)} vertical corner blend(s); {len(corners) - alone} made with the top or bottom "
+        f"edges in {len(joined)} blend(s)")
+    return first + joined + rest
+
+
+def _corner_blends_staged(mesh, sharp, bl, corners, tol, log, sizes):
+    """The blends of the sharp-corner attempt: each patch measured on the sharp prism; the corner blends with the
+    patches' blends that join them (_corner_blends) first; the other patches measured again on the prism with
+    those made (a bottom fillet running round chamfered corners meets their faces' lower edges, which the sharp
+    prism does not have: measured on it, 6.15 mm for 4.0, synthetic extrude_fillet_018). None when a patch has
+    no consistent blend."""
+    from to2cad.exact import blends as blends_
+    per = [blends_.find_blends(mesh, sharp, [c], tol, log=log, collect=sizes) for c in bl]
+    if any(p_ is None for p_ in per):
+        return None
+    tagged = [dict(b, _patch=m) for m, p_ in enumerate(per) for b in p_]
+    out = _corner_blends(tagged, corners, tol, log)
+    used = {m for b in out if b.get("_joined") for m in b["_joined"]}
+    first = [b for b in out if "_patch" not in b]
+    first += [{k_: v for k_, v in b.items() if k_ != "_patch"} for b in out if b.get("_patch") in used]
+    rest = [m for m in range(len(bl)) if m not in used]
+    for b in first:
+        b.pop("_joined", None)
+    if not rest:
+        return first
+    try:
+        s1 = blends_.apply_blends_isolated(sharp, [dict(b) for b in first])
+    except Exception:                            # noqa: BLE001: the rest as measured on the sharp prism
+        s1 = None
+    later = []
+    for m in rest:
+        again = blends_.find_blends(mesh, s1, [bl[m]], tol, log=lambda *a: None) if s1 is not None else None
+        later += again if again else [{k_: v for k_, v in b.items() if k_ != "_patch"} for b in per[m]]
+    return first + later
+
+
 def _circumcircle(a, b, c):
     """Centre and radius of the circle through three 2D points; None when they are collinear."""
     d = 2.0 * (a[0] * (b[1] - c[1]) + b[0] * (c[1] - a[1]) + c[0] * (a[1] - b[1]))
@@ -2646,12 +2880,54 @@ def _circumcircle(a, b, c):
 _CS0 = [0]    # brep_helpers.CLEAN_STOPPED when the attempt in progress began
 
 
+def _blends_before_cyls(mesh, base, cyls, bl, tol, log=print):
+    """(solid, blends) with the blends made on the prism before its off-axis cylinders, the bosses then added and
+    the holes cut; (None, None) when the blends cannot be found or made there."""
+    from to2cad.exact import blends as blends_
+    from to2cad.exact.brep_helpers import safe_clean
+    try:
+        b0 = safe_clean(base, log=log)
+        bl0 = blends_.find_blends(mesh, b0, bl, tol, log=log)
+        if bl0 is None:
+            return None, None
+        s = safe_clean(blends_.apply_blends_isolated(b0, bl0), log=log)
+        if s is None:
+            return None, None
+        for cy in cyls:
+            if cy["op"] == "add":
+                s = s.fuse(cylinder_solid(cy))
+        for cy in cyls:
+            if cy["op"] == "cut":
+                s = s.cut(cylinder_solid(cy))
+        if any(cy["op"] == "add" for cy in cyls):
+            s = _trim_to_flat_extremes(s, mesh, tol, log)
+        s = safe_clean(s, log=log)
+    except Exception as e:
+        log(f"  blends before the off-axis cylinders: OCC could not make them ({type(e).__name__}: {str(e)[:60]})")
+        return None, None
+    if s is None or not s.isValid() or len(s.Solids()) != 1:
+        return None, None
+    from to2cad.core import mass_props
+    v = abs(mass_props(s)[0] / mesh.volume - 1)
+    d = _distance_check(s, mesh)
+    if not (v < 0.03 and d[0] < 1.5 * tol and d[1] < 4 * tol):      # kept only when it passes: else the usual
+        log(f"  blends before the off-axis cylinders: checks failed ({d[0]:.4f} / {d[1]:.4f} mm)")   # attempts
+        return None, None
+    log(f"  blends: made before the {len(cyls)} off-axis cylinder(s)")
+    return s, bl0
+
+
+_BF = [False]     # the attempt in progress made its blends before the off-axis cylinders
+
+
 def _p25_extras(k, feats, cyls, revs, xcuts, blist):
     from to2cad.exact.brep_helpers import CLEAN_STOPPED
     out = dict(axis=k, features=feats, cylinders=_order_cyls(cyls),
                revolved=[{q: v for q, v in f.items() if q != "solid"} for f in revs], crosscuts=xcuts, blends=blist)
     if CLEAN_STOPPED[0] > _CS0[0]:              # a unification was stopped: the model keeps those faces, and its
         out["noclean"] = True                    # script leaves out the final clean (OCC crashed there, 00004447)
+    if _BF[0] and blist:
+        out["blends_first"] = True
     if _RH[0]:
         out["round_holes"] = [{q: v for q, v in h.items() if q != "faces"} for h in _RH[0]]
     return out

@@ -506,6 +506,18 @@ def profile(mesh, k, tol, g, slabs, secs, prism=None):
     G = [geo(c) for c in cands]
     score = [sum(G[a].symmetric_difference(G[b]).area for b in range(len(G)) if b != a) for a in range(len(G))]
     e1, adds, cuts, _ = cands[int(np.argmin(score))]
+    from to2cad.exact import prism25 as P25
+    if P25._BAND[0] and cuts and len(cands) >= 3:
+        # (the retry of an axis that failed with cuts along second axes) a cut along a second axis crossing the
+        # group (a V-groove whose flank meets a countersunk hole, synthetic multislant_011) shows in the half
+        # planes along it as a flat step the revolve would carry round the axis: only what every half plane
+        # holds is revolved
+        C = shapely.union_all(cuts)
+        for c in cands:
+            C = C.intersection(shapely.union_all(c[2]) if c[2] else shapely.Polygon())
+        kept = _clean(C, tol)
+        if sum(q.area for q in kept) < sum(q.area for q in cuts) - 4 * tol * tol:
+            cuts = kept
     if cuts and all(c[3] is not None for c in cands):
         # a cut whose inner side runs along a hole of the prism (a countersink): the hole need not be
         # centred on the group's axis to machine precision, and the cut's inner edge, on the hole wall in

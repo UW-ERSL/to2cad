@@ -1,6 +1,0 @@
-{
- "name": "BicycleCrank",
- "units": "m",
- "source": "exact/BicycleCrank.STL",
- "envelope": "bounding box of the design, grown by 1 % of its diagonal"
-}

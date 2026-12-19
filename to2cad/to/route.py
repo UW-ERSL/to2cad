@@ -1,6 +1,6 @@
 """Route a case to the reconstruction method that applies to it, or flag it as having none.
 
-Reads the case's output folder (out/to-casestudies/..., see to2cad.paths)/analysis.json (analyze.py: frame, grid, symmetry, route, part class) and the case's two STLs.
+Reads the case's output folder (out/real-to/..., see to2cad.paths)/analysis.json (analyze.py: frame, grid, symmetry, route, part class) and the case's two STLs.
 
   extrude (class 1)        plates        run_plates.py
   height field (2a, 2b)    heightfield   run_plates.py --mode heightfield
@@ -19,11 +19,11 @@ Planar-truss test (what truss2d.fit assumes):
              within FACE_R x r + one voxel of a box face plane
 
 The voxel grid is analyze's (pitch = diagonal / 300), so every length above is relative to the part.
-Writes the case's output folder (out/to-casestudies/..., see to2cad.paths)/route.json. Every route's command takes
+Writes the case's output folder (out/real-to/..., see to2cad.paths)/route.json. Every route's command takes
 the case folder (its STL files only) and the same options (to2cad.to.inputs); sw_units_guess is the unit the
 SolidWorks script will use (core.unit_rule; --sw-units overrides it).
 
-Usage (from the repository root):  python -m to2cad.to.route CASE [CASE ...]      python -m to2cad.to.route --all data/to-casestudies
+Usage (from the repository root):  python -m to2cad.to.route CASE [CASE ...]      python -m to2cad.to.route --all data/real-to
 """
 from to2cad.paths import out_for
 import argparse, glob, json, os, sys

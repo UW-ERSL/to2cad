@@ -17,7 +17,7 @@ Clear cases only, as a person would label them at a glance:
     the members standing on it.
 truth.json lists the members by kind with their volume shares, for a later structure layer.
 
-Usage (from the repository root):  python -m to2cad.testbed.gen_hybrid [OUT] [--n N] [--jobs N] [--only NAME ...]   (OUT: data/exact-generated;
+Usage (from the repository root):  python -m to2cad.testbed.gen_hybrid [OUT] [--n N] [--jobs N] [--only NAME ...]   (OUT: data/synthetic-cad;
                            cases OUT/TEMPLATE/TEMPLATE_SEED/ with _design.stl (_envelope.stl with --envelope) and truth.json; .step and _cad.py in the truth folder under out/)
 """
 import argparse, json, math, os, sys
@@ -412,10 +412,13 @@ COUNT = {'mix3': 100, 'mix4': 100,           # composed parts; each template: 50
 # 2026-12-07): mix3_200, mix4_170 failed, mix4_187 rejected; mix3_143, mix3_156, mix4_145, mix4_151, mix4_168 built
 # without a feature script. Seeds 0-99 hold the other failures and rejections (mix3_017, mix3_099, mix4_098).
 EXTRA = {'mix3': [143, 156, 200], 'mix4': [145, 151, 168, 170, 187]}
-# rods on a dome are not reconstructed yet: run_to2cad.DEFERRED passes those templates over unless named with --only
+# rods or arches on a dome, and arches on a truss, are not reconstructed yet (every case stopped at the time limit,
+# synthetic-cad-p138): these templates are made only when named with --only (run_to2cad.DEFERRED likewise), so a
+# default run writes 8 templates, 468 hybrids
+PARKED = ['dome_struts', 'dome_arches', 'plate_struts_dome', 'plate_arches_dome', 'truss_arches']
 
 
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'data', 'exact-generated')
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'data', 'synthetic-cad')
 
 
 def build(name, fn, kinds, seed, attempts=range(30)):
@@ -505,12 +508,12 @@ def main():
     ap.add_argument('--n', type=int, help='cases per template, seeds 0 to N-1 (default: 50; mix3 and mix4 100 and '
                     'their EXTRA seeds, plate_dome 10)')
     ap.add_argument('--jobs', type=int, default=max(1, (os.cpu_count() or 2) - 1))
-    ap.add_argument('--only', nargs='*')
+    ap.add_argument('--only', nargs='*', help='templates to make (the PARKED ones are made only when named here)')
     ap.add_argument('--envelope', action='store_true', help='also write <case>_envelope.stl (TO classifier tests)')
     a = ap.parse_args()
     if a.envelope:
         os.environ['TO2CAD_ENVELOPE'] = '1'
-    jobs = [(n, s, a.out) for n, f, k in TEMPLATES if not a.only or n in a.only
+    jobs = [(n, s, a.out) for n, f, k in TEMPLATES if (n in a.only if a.only else n not in PARKED)
             for s in (range(a.n) if a.n is not None else
                       sorted(set(range(COUNT.get(n, 50))) | set(EXTRA.get(n, []))))]
     from multiprocessing import Pool

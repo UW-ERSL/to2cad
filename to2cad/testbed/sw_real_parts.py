@@ -2,11 +2,11 @@
 
 Usage (Windows, from the repository root, in the to2cad environment with pywin32):
     python -m to2cad.testbed.sw_real_parts                     # run sw_scripts/*_solidworks.py
-    python -m to2cad.testbed.sw_real_parts --generate          # first regenerate the scripts from data/exact-real/
+    python -m to2cad.testbed.sw_real_parts --generate          # first regenerate the scripts from data/real-cad/
     python -m to2cad.testbed.sw_real_parts --only rack lid     # some parts only
     python -m to2cad.testbed.sw_real_parts --save parts        # also save each part as parts/<name>.SLDPRT
 
---generate runs to2cad on every part in data/exact-real/ whose part.json gives its units
+--generate runs to2cad on every part in data/real-cad/ whose part.json gives its units
 and copies each <part>_solidworks.py it writes into the scripts folder. Each script runs in its own
 Python process with a time limit; after it, all SolidWorks documents are closed (unless
 --keep-open). The log of every run goes to <logs>/<name>.log; the summary is printed and written to
@@ -26,10 +26,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 
 # ----------------------------------------------------------------------------- parts list
 def parts_list():
-    """(name, units) of the real parts: every data/exact-real/<name>/part.json with units."""
+    """(name, units) of the real parts: every data/real-cad/<name>/part.json with units."""
     import json
     out = []
-    for f in sorted(glob.glob(os.path.join(ROOT, "data", "exact-real", "*", "part.json"))):
+    for f in sorted(glob.glob(os.path.join(ROOT, "data", "real-cad", "*", "part.json"))):
         p = json.load(open(f))
         if p.get("units"):
             out.append((p["name"], p["units"]))
@@ -46,7 +46,7 @@ def generate(scripts, work, only, timeout):
         t0 = time.time()
         try:
             r = subprocess.run([sys.executable, "-m", "to2cad.cli",
-                                os.path.join("data", "exact-real", stem, stem + "_design.stl"), "--name", stem,
+                                os.path.join("data", "real-cad", stem, stem + "_design.stl"), "--name", stem,
                                 "--units", units, "-o", out], cwd=ROOT, capture_output=True, text=True,
                                timeout=timeout)
             rc = r.returncode
@@ -113,7 +113,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--scripts", default=os.path.join(ROOT, "out", "sw", "scripts"), help="folder of *_solidworks.py")
     ap.add_argument("--logs", default=os.path.join(ROOT, "out", "sw", "runs"), help="folder for logs and the summary")
-    ap.add_argument("--generate", action="store_true", help="regenerate the scripts from data/exact-real/ first")
+    ap.add_argument("--generate", action="store_true", help="regenerate the scripts from data/real-cad/ first")
     ap.add_argument("--only", nargs="*", default=[], help="part names (case-insensitive)")
     ap.add_argument("--save", default="", help="folder to save each part as .SLDPRT")
     ap.add_argument("--timeout", type=int, default=900, help="seconds per part")

@@ -1,6 +1,0 @@
-{
- "name": "angle_block",
- "units": "in",
- "source": "exact/angle_block.stl",
- "envelope": "bounding box of the design, grown by 1 % of its diagonal"
-}

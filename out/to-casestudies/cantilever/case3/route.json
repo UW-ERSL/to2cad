@@ -1,9 +1,0 @@
-{
- "case": "data\\to-casestudies\\cantilever\\case3",
- "analyze_route": "extrude",
- "part_class": "1",
- "sw_units_guess": "m",
- "truss_test": null,
- "route": "plates",
- "command": "python -m to2cad.to.run_plates data\\to-casestudies\\cantilever\\case3 --name NAME"
-}

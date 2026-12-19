@@ -30,9 +30,9 @@ A case folder holds the envelope STL (the design domain, *_envelope.stl) and the
      shares of the segment kinds: rod frame (4), curved rods (5), plates (3), shells (6), solid mass (7), or a
      hybrid of those with share >= HYBRID_SHARE.
 
-Outputs in the case's output folder (out/to-casestudies/..., see to2cad.paths)/: analysis.json, analysis.txt, labels.npz (voxel segment labels, frame, grid).
+Outputs in the case's output folder (out/real-to/..., see to2cad.paths)/: analysis.json, analysis.txt, labels.npz (voxel segment labels, frame, grid).
 Usage (from the repository root):  python -m to2cad.to.analyze CASE_DIR [CASE_DIR ...] [--res 300]
-                   python -m to2cad.to.analyze --all data/to-casestudies
+                   python -m to2cad.to.analyze --all data/real-to
 """
 from to2cad.paths import out_for
 import argparse, glob, json, math, os, sys, time

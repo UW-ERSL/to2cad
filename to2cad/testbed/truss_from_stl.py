@@ -1,6 +1,6 @@
 """STL of a truss (truss-connector) to the CadQuery script, STEP and SolidWorks script, with the time of each
 step: tile repair (if the STL is tiled), strut recognition (to2cad.struts.detect), script generation.
-    python -m to2cad.testbed.truss_from_stl data/exact-real/truss-connector/truss-connector_design.stl truss-connector"""
+    python -m to2cad.testbed.truss_from_stl data/real-cad/truss-connector/truss-connector_design.stl truss-connector"""
 import os
 import sys
 import time

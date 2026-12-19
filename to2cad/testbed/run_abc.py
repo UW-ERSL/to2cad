@@ -59,11 +59,12 @@ def abc_check(m):
 
 def status(r):
     """verdict of run_to2cad, or `mismatch` when the ABC STL and STEP are not the same part; `approximate` for a
-    failed model that left a best rejected solid (NAME_approx.step: stopped by the time or memory limit)."""
+    refused or failed model that left a best solid (NAME_approx.step: refused at to2cad's final check, or stopped by
+    the time or memory limit)."""
     if r.get('abc_mismatch', 0) > MISMATCH:
         return 'mismatch'
     v = verdict(r)
-    return 'approximate' if v == 'failed' and r.get('approx') else v
+    return 'approximate' if v in ('failed', 'rejected') and r.get('approx') else v
 
 
 def face_bin(faces):
@@ -285,10 +286,12 @@ def report(rows, path):
     for r in rows:
         if r['result'] != 'built':
             why = r.get('rejected') or r.get('compare_error') or r.get('reason') or 'rc %s' % r.get('rc')
+            if r['result'] == 'approximate':     # refused at to2cad's final check, or stopped by a limit
+                why = ('refused: ' if r.get('rejected') else 'stopped: ') + why
             why = re.sub(r'; no model or script is written.*', '', why)
             fails[re.sub(r'\d+(\.\d+)?', '#', why)[:90]].append(r['id'])
     if fails:
-        L.append('\nreasons (rejected, failed), numbers replaced by #:')
+        L.append('\nreasons (approximate: refused or stopped; rejected; failed), numbers replaced by #:')
         for why, ids in sorted(fails.items(), key=lambda kv: -len(kv[1])):
             L.append('%4d  %s\n      %s' % (len(ids), why, ' '.join(sorted(ids))))
     near = sorted((r for r in rows if r['result'] != 'built' and isinstance(r.get('iou'), (int, float))
@@ -298,8 +301,8 @@ def report(rows, path):
         L.append('  ' + ', '.join('%s %.4f %s' % (r['id'], r['iou'], '%.1f' % dist_tol(r) if dist_tol(r) else '-')
                                  for r in near))
     L.append('\nerror: largest difference from the ABC STEP in volume and area (relative), bounding box and centre of '
-             'mass\n(relative to the diagonal), over the built models; apx: stopped, with an approximate solid '
-             '(NAME_approx.step); <1e-4: built models with an error below 1e-4; IoU md: median volume IoU with the ABC STEP of '
+             'mass\n(relative to the diagonal), over the built models; apx: not accepted, with an approximate solid '
+             '(NAME_approx.step: refused or stopped); rej: refused, no solid left; <1e-4: built models with an error below 1e-4; IoU md: median volume IoU with the ABC STEP of '
              'the model written (accepted, else approximate, else rejected; none: 0), over all models of the group; '
              'IoU99: models with IoU >= 0.99; '
              'script:\nmodels with a CadQuery script; SW: models with a SolidWorks script; mean s: seconds per model, '

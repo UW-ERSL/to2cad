@@ -12,15 +12,16 @@ For each case folder below DIR (a truth.json with a step file), in its own proce
 
 The error of a case is the largest of the four differences (volume and area relative, box and centre relative
 to the diagonal); the report gives its median and maximum by generator, and the case with the maximum. A case is
-`rejected` when to2cad's own acceptance check (distance and volume against the STL) refused the result and wrote
-no STEP, `approximate` when it stopped with a best rejected solid (NAME_approx.step), `failed` when no STEP was
-written otherwise (error or time limit), `built` otherwise. As run_abc does, each case is also scored by the volume
+`approximate` when it was not accepted but left a best solid (NAME_approx.step): to2cad's own acceptance check
+(distance and volume against the STL) refused the result, or the time or memory limit stopped it; `rejected` when
+the result was refused and no solid was left, `failed` when no STEP was written otherwise (error or time limit),
+`built` otherwise. As run_abc does, each case is also scored by the volume
 IoU of the model written (accepted, else approximate, else rejected) with the case CAD (--no-iou: not), and printed
 with STEP, CQ and SW Yes/No, the error, the IoU, the distance in tolerances and the volume error. Results go to
 OUT/to2cad_results.jsonl (an interrupted run resumes; --redo starts over, for the generators given by --only if any); --report prints the summary by generator from the results file.
 
 Usage (from the repository root):  python -m to2cad.testbed.run_to2cad DIR [--jobs N] [--timeout S] [--redo] [--report] [--only GEN ...] [--all] [--first N] [--cases NAME ...] [--retry failed ...] [--skip-failed] [--mem-gb G] [--no-sw] [--no-scripts] [--no-iou] [--times] [--out OUT]
-   DIR: data/exact-generated (or a part of it)
+   DIR: data/synthetic-cad (or a part of it)
 """
 import argparse, glob, json, os, re, subprocess, sys, time
 from collections import Counter, defaultdict
@@ -279,10 +280,10 @@ def verdict(r):
 
 
 def status(r):
-    """verdict, or `approximate` for a failed case that left a best rejected solid (NAME_approx.step: stopped by the
-    time or memory limit), as run_abc counts it."""
+    """verdict, or `approximate` for a refused or failed case that left a best solid (NAME_approx.step: refused at
+    to2cad's final check, or stopped by the time or memory limit), as run_abc counts it."""
     v = verdict(r)
-    return 'approximate' if v == 'failed' and r.get('approx') else v
+    return 'approximate' if v in ('failed', 'rejected') and r.get('approx') else v
 
 
 IOU_FLOOR = 0.5   # an approximate model below this IoU is written but counted as no model (STEP and CQ: No)
@@ -352,10 +353,11 @@ def report(rows, path=None):
     by = defaultdict(list)
     for r in rows:
         by[r['generator']].append(r)
-    head = '%-20s %4s %5s %4s %4s %4s %8s %8s  %-22s %6s %6s %6s %4s'
-    row = '%-20s %4d %5d %4d %4d %4d %8s %8s  %-22s %6s %6s %6d %4d'
-    L = [head % ('generator', 'n', 'built', 'rej', 'apx', 'fail', 'median', 'max', 'max case', 'IoU md', 'IoU99',
-                 'script', 'SW')]
+    head = '%-20s %4s %5s %4s %4s %4s %8s %8s  %-22s %6s %6s %7s %5s'
+    row = '%-20s %4d %5d %4d %4d %4d %8s %8s  %-22s %6s %6s %7s %5s'
+    L = [head % ('generator', 'n', 'exact', 'rej', 'apx', 'fail', 'median', 'max', 'max case', 'IoU md', 'IoU99%',
+                 'CQ%', 'SW%')]
+    pct = lambda k, rs: '%.1f' % (100.0 * k / len(rs)) if rs else '-'    # the last three columns: % of the n cases
     sw = lambda rs: sum(1 for r in rs if r.get('solidworks') or r.get('solidworks_cq_failed')
                         or r.get('solidworks_no_check'))
     script = lambda rs: sum(1 for r in rs if r.get('script', 'none') != 'none')
@@ -369,28 +371,33 @@ def report(rows, path=None):
 
     def ious(rs):
         q = [r['iou'] for r in rs if isinstance(r.get('iou'), (int, float))]
-        return ('%.4f' % float(np.median(q)), '%d' % sum(x >= 0.99 for x in q)) if q else ('-', '-')
+        return ('%.4f' % float(np.median(q)), pct(sum(x >= 0.99 for x in q), rs)) if q else ('-', '-')
 
     def line(name, rs):
         c = Counter(r['result'] for r in rs)
         return row % ((name, len(rs), c['built'], c['rejected'], c['approximate'], c['failed']) + errs(rs)
-                      + ious(rs) + (script(rs), sw(rs)))
+                      + ious(rs) + (pct(script(rs), rs), pct(sw(rs), rs)))
     for g in sorted(by, key=lambda g: (min(r.get('type') or 0 for r in by[g]), g)):
         L.append(line(g, by[g]))
     L.append(line('all', rows))
-    L.append('rej: built but rejected; apx: stopped, with an approximate solid (NAME_approx.step); median, max: error\n'
+    table = len(L)                                             # printed; the legend and the reasons go to the file
+    L.append('apx: not accepted, with an approximate solid (NAME_approx.step: refused or stopped); rej: refused, no\n'
+             'solid left; median, max: error\n'
              '(largest difference from the case CAD in volume, relative area, bounding box and centre of mass relative to\n'
              'the diagonal) over the built cases; IoU md: median volume IoU with the case CAD of the model written\n'
-             '(accepted, else approximate, else rejected; none: 0), IoU99: cases with IoU >= 0.99 (cases run before the\n'
-             'IoU was scored have none); script: cases with a verified CadQuery script; SW: cases with a SolidWorks script')
+             '(accepted, else approximate, else rejected; none: 0); in % of the n cases: IoU99%: cases with IoU >= 0.99\n'
+             '(cases run before the IoU was scored have none), CQ%: cases with a verified CadQuery script, SW%: cases\n'
+             'with a SolidWorks script; exact: built and accepted')
     fails = defaultdict(list)                                  # reasons with their numbers replaced by #
     for r in rows:
         if r['result'] != 'built':
             why = r.get('rejected') or r.get('compare_error') or r.get('reason') or 'rc %s' % r.get('rc')
+            if r['result'] == 'approximate':     # refused at to2cad's final check, or stopped by a limit
+                why = ('refused: ' if r.get('rejected') else 'stopped: ') + why
             why = re.sub(r'; no model or script is written.*', '', why)
             fails[re.sub(r'(?<![A-Za-z_])\d+(\.\d+)?', '#', why)[:90]].append(os.path.basename(r['case']))
     if fails:
-        L.append('\nreasons (rejected, approximate, failed), numbers replaced by #:')
+        L.append('\nreasons (approximate: refused or stopped; rejected; failed), numbers replaced by #:')
         for why, ids in sorted(fails.items(), key=lambda kv: -len(kv[1])):
             L.append('%4d  %s\n      %s' % (len(ids), why, ' '.join(sorted(ids))))
     near = sorted((r for r in rows if r['result'] != 'built' and isinstance(r.get('iou'), (int, float))
@@ -405,15 +412,27 @@ def report(rows, path=None):
     text = '\n'.join(L) + '\n'
     if path:
         open(path, 'w').write(text)
-    print(text)
+    print('\n'.join(L[:table]) + ('\n(legend and reasons: %s)' % path if path else ''))
 
 
 COMPARE_TIMEOUT = 300
-# hybrid templates the reconstruction does not handle yet (rods landing on a dome): run only when named with --only,
-# or with --all
-DEFERRED = ['dome_struts', 'dome_arches', 'plate_struts_dome', 'plate_arches_dome', 'truss_arches',
-            'fillet',                         # gen_fillets: edge blends on extrude, stepped and axisymmetric parts
-            'abclike']                        # gen_abclike: small repeated features, turned parts with grooves and slots
+# hybrid templates with domes or curved arches that no route handles yet (rods or arches landing on a dome; every case
+# stopped at the time limit in synthetic-cad-p138): run only when named with --only or with --all
+DEFERRED = ['dome_struts', 'dome_arches', 'plate_struts_dome', 'plate_arches_dome', 'truss_arches']
+
+
+def shown(rows, a):
+    """The rows the summary covers: without --all, not the DEFERRED templates' (rows of an earlier run that had
+    them stay in the results file), unless named with --only."""
+    if a.all:
+        return rows
+    drop = lambda r: (r.get('generator', '').startswith('hyb_') and r['generator'][4:] in DEFERRED
+                      and not (a.only and r['generator'] in a.only))
+    n = sum(1 for r in rows if drop(r))
+    if n:
+        print('%d case(s) of the deferred templates (%s) left out of the summary; --all shows them'
+              % (n, ', '.join(DEFERRED)))
+    return [r for r in rows if not drop(r)]
 
 
 def times(rows):
@@ -458,7 +477,7 @@ def main():
     ap.add_argument('--mem-gb', type=float, help='memory limit per case (default: 70 %% of the RAM / jobs)')
     ap.add_argument('--redo', action='store_true'); ap.add_argument('--report', action='store_true')
     ap.add_argument('--only', nargs='*', help='generators to run')
-    ap.add_argument('--all', action='store_true', help="also the hybrid templates not handled yet (DEFERRED)")
+    ap.add_argument('--all', action='store_true', help="also the hybrid templates with domes or curved arches, not handled yet (DEFERRED)")
     ap.add_argument('--first', type=int, help='only the first N cases of each generator (seeds 0 to N-1; a small study)')
     ap.add_argument('--cases', nargs='*', help='run again these cases (names such as shell_024 or 09_shell/shell_024); '
                     'the other rows are kept')
@@ -487,7 +506,7 @@ def main():
             f.writelines(json.dumps(r) + '\n' for r in rows)
     if a.report or a.times:
         if a.report:
-            report(rows, os.path.join(od, 'to2cad_report.txt'))
+            report(shown(rows, a), os.path.join(od, 'to2cad_report.txt'))
         if a.times:
             times(rows)
         return
@@ -562,7 +581,7 @@ def main():
         sum(done_now.values()), len(cases), done_now['built'], done_now['rejected'], done_now['approximate'],
         done_now['failed']))
     print(NOTE + '\n')
-    report(rows, os.path.join(od, 'to2cad_report.txt'))
+    report(shown(rows, a), os.path.join(od, 'to2cad_report.txt'))
 
 
 if __name__ == '__main__':

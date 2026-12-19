@@ -13,7 +13,7 @@ import argparse, glob, json, os, sys
 from concurrent.futures import ProcessPoolExecutor
 
 
-EXACT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'data', 'exact-generated')
+EXACT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'data', 'parked', 'exact_models')   # exact_models' fixed parts
 BASE = dict(per_t=3, sigma=0.8, iso=0.5, taubin=10, noise=0.1, n_debris=0)
 SWEEP = [('per_t', [6, 4, 3, 2.5, 2, 1.5]), ('sigma', [0.5, 1.0, 1.5, 2.0, 2.5]),
          ('iso', [0.3, 0.4, 0.5, 0.6, 0.7]), ('noise', [0.0, 0.1, 0.2, 0.3])]

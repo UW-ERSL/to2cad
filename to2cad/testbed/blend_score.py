@@ -16,7 +16,7 @@ size errors show what snapping does.
 
 Usage (from the repository root):
     python -m to2cad.testbed.blend_score DATA_DIR OUT_DIR [--cases NAME ...] [--jobs N]
-    DATA_DIR: data/exact-generated; OUT_DIR: the run_to2cad output folder (e.g. out/fillets-p22)
+    DATA_DIR: data/synthetic-cad; OUT_DIR: the run_to2cad output folder (e.g. out/fillets-p22)
 Writes OUT_DIR/blend_scores.jsonl and OUT_DIR/blend_report.txt.
 """
 import argparse, glob, json, os, sys

@@ -1,6 +1,0 @@
-{
- "name": "flange",
- "units": "m",
- "source": "exact/flange.STL",
- "envelope": "bounding box of the design, grown by 1 % of its diagonal"
-}

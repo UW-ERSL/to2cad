@@ -1,6 +1,0 @@
-{
- "name": "idler_riser",
- "units": "in",
- "source": "exact/idler_riser.stl",
- "envelope": "bounding box of the design, grown by 1 % of its diagonal"
-}

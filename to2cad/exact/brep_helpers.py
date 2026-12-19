@@ -560,9 +560,42 @@ def fuse_cells(cells):
     if not ok(solid) or len(solid.Solids()) != 1 or len(solid.Faces()) > 5000:
         return solid                       # face unification can exhaust memory on broken results
     cleaned = safe_clean(solid)
-    solid = cleaned if ok(cleaned) else solid
+    if ok(cleaned) and cleaned is not solid:
+        # the unified solid's internal faces stripped and its validity fixed in the clean server: OCC's validity
+        # check of a unified solid crashed the process (synthetic extrude_fillet_045, an access violation in
+        # BRepCheck), which there costs only the child; after a crash the cells as fused, not unified
+        fixed, crashed = _safe_fix(cleaned)
+        if fixed is not None and ok(fixed):
+            return fixed
+        if not crashed:
+            solid = cleaned
     solid = strip_internal(solid)
     return fix_shape(solid)
+
+
+def _safe_fix(shape, timeout=120, mem_gb=2.5):
+    """(fix_shape(strip_internal(shape)), False) made in the clean server; (None, True) when the child crashed or
+    passed its limits; in process ((result, False)) when no server starts."""
+    import os
+    import tempfile
+    srv = _clean_server()
+    if srv is None:
+        return fix_shape(strip_internal(shape)), False
+    d = tempfile.mkdtemp()
+    src, dst = os.path.join(d, "in.brep"), os.path.join(d, "out.brep")
+    try:
+        shape.exportBrep(src)
+        alive = srv.alive()
+        if not srv.request("fix", src, dst, timeout, int(mem_gb * 1e9)) or not os.path.exists(dst):
+            return None, alive and not srv.alive()
+        return Shape.importBrep(dst), False
+    except Exception:                            # noqa: BLE001
+        return None, False
+    finally:
+        for f in (src, dst):
+            if os.path.exists(f):
+                os.remove(f)
+        os.rmdir(d)
 
 
 def fix_shape(shape):

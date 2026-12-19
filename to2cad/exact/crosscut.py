@@ -112,7 +112,7 @@ def _ordered_edges(wire, n_arc=64):
     return out
 
 
-def cross_cuts(mesh, solid, planes, tol, log=print, k=None):
+def cross_cuts(mesh, solid, planes, tol, log=print, k=None, band=False):
     """Cuts along second axes for the slanted planes; returns (solid, cuts) or None when a plane
     has no cut region or lies at a compound angle. A cut is dict(j, lo, hi, loops) with loops in
     the (w, h) coordinates of plane_frame(j); with the prism axis k given, a cut whose material is a
@@ -138,15 +138,36 @@ def cross_cuts(mesh, solid, planes, tol, log=print, k=None):
         w, h = plane_frame(j)
         E = np.eye(3)[j]
         V = mesh.vertices[np.unique(mesh.faces[pl["faces"]])]
-        org = V.mean(axis=0)
-        # off the middle: a symmetric part's tessellation has seams in its plane of symmetry
-        org[j] = V[:, j].min() + 0.382 * np.ptp(V[:, j])
-        S = _plane_section(mesh, org, E, w, h)
-        P = brep_section(solid, org, E, w, h, tol)
-        region = _clean(P.difference(S).buffer(-2 * tol, join_style="mitre").buffer(2 * tol, join_style="mitre"), tol)
         import shapely
-        seg = shapely.MultiPoint(np.c_[(V - org) @ w, (V - org) @ h])
-        region = [r for r in region if r.distance(seg) < 2 * tol and 2 * r.area > 4 * tol * r.length]
+        import shapely.affinity
+
+        def at(frac):
+            org = V.mean(axis=0)
+            # off the middle: a symmetric part's tessellation has seams in its plane of symmetry
+            org[j] = V[:, j].min() + frac * np.ptp(V[:, j])
+            S = _plane_section(mesh, org, E, w, h)
+            P = brep_section(solid, org, E, w, h, tol)
+            region = _clean(P.difference(S).buffer(-2 * tol, join_style="mitre").buffer(2 * tol, join_style="mitre"),
+                            tol)
+            seg = shapely.MultiPoint(np.c_[(V - org) @ w, (V - org) @ h])
+            region = [r for r in region if r.distance(seg) < 2 * tol and 2 * r.area > 4 * tol * r.length]
+            return org, S, P, seg, region
+        org, S, P, seg, region = at(0.382)
+        if band and region:
+            # the section may cross another feature (a slot through the cut, synthetic multislant_011), which
+            # takes part of the cut's region away there: the regions at four positions along the face, each
+            # missing what another feature takes at its position, are joined (moved to the first one's origin)
+            parts = list(region)
+            for frac in (0.25, 0.618, 0.75):
+                o2, _, _, _, r2 = at(frac)
+                d_ = np.array([(o2 - org) @ w, (o2 - org) @ h])
+                parts += [shapely.affinity.translate(r, d_[0], d_[1]) for r in r2]
+            U = shapely.union_all(parts).buffer(tol / 4, join_style="mitre").buffer(-tol / 4, join_style="mitre")
+            joined = [g for g in getattr(U, "geoms", [U]) if g.geom_type == "Polygon" and not g.is_empty]
+            if joined and sum(g.area for g in joined) > sum(r.area for r in region) + 4 * tol * tol:
+                log(f"  2.5D: the cut region joined from four sections along {'xyz'[j]} "
+                    f"({sum(r.area for r in region):.4g} -> {sum(g.area for g in joined):.4g} mm^2)")
+                region = joined
         tip = bool(region) and not shapely.union_all(region).buffer(2 * tol).contains(seg)
         if tip:
             # a vertex of the slanted face lies outside the region the face bounds: the cleaning (2 tol in and out)
@@ -159,7 +180,8 @@ def cross_cuts(mesh, solid, planes, tol, log=print, k=None):
                       .simplify(tol / 20) for r in region]
             log("  2.5D: the cut region missed a vertex of its slanted face; the region before cleaning is used")
         from to2cad.exact.prism25 import extended
-        if region and (extended() or tip):       # (with a tip: its edge on the prism's cap left a sheet, 00008911)
+        if region and (extended() or tip or band):   # (with a tip: its edge on the prism's cap left a sheet, 00008911;
+            # band: asked for, the cuts without it having left sliver faces)
             # past the prism's walls the cut runs on into the air (a band of 10 tol): its corners need not land on
             # the walls (ABC 00000162: a corner at -10.1484 against the wall at -10.149 left a sliver)
             box = shapely.box(*P.bounds).buffer(1.0 + 20 * tol, join_style="mitre")
@@ -206,6 +228,8 @@ def cross_cuts(mesh, solid, planes, tol, log=print, k=None):
         z0 = a - (reach if open_lo else 0.0)
         z1 = b + (reach if open_hi else 0.0)
         cut = dict(j=j, lo=z0, hi=z1, a=a, b=b, open_lo=bool(open_lo), open_hi=bool(open_hi), loops=loops)
+        if band:
+            cut = _run_on(mesh, solid, cut, lo_all[j] - reach, hi_all[j] + reach, tol, log)
         pocket = None if k is None or k == j else _pocket_cut(mesh, solid, pl, V, cut, k, tol)
         out = solid.cut(cut_solid(cut)).clean()
         if pocket is not None:                   # the one whose faces the mesh lies on, where the two cuts differ
@@ -224,6 +248,35 @@ def cross_cuts(mesh, solid, planes, tol, log=print, k=None):
                "outline edges)" if pocket is not None else
                f"{' (through)' if open_lo and open_hi else ''}, {sum(len(L.edges) for L in loops)} edges"))
     return solid, cuts
+
+
+def _run_on(mesh, solid, cut, lo_end, hi_end, tol, log=print):
+    """The cut run on past an end of its slanted face to the part's bound where all the solid it would take away
+    there lies outside the mesh: a chamfer across a rounded corner has its face end where the round begins, and
+    stopping the cut there left a needle of the corner standing (synthetic multislant_010: 8.2 mm off)."""
+    import trimesh
+    from to2cad.core import shape_to_mesh
+    out = dict(cut)
+    for side in ("lo", "hi"):
+        if cut["open_" + side]:
+            continue
+        ext = dict(cut, lo=lo_end, hi=cut["lo"]) if side == "lo" else dict(cut, lo=cut["hi"], hi=hi_end)
+        if ext["hi"] - ext["lo"] < tol:
+            continue
+        try:
+            extra = solid.intersect(cut_solid(ext))
+            v = extra.Volume()
+            if v < 1e-9:
+                out[side], out["open_" + side] = ext[side], True    # nothing there: run on (the part is the same)
+                continue
+            P = trimesh.sample.volume_mesh(shape_to_mesh(extra, tolerance=tol / 4), 2000)
+        except Exception:
+            continue
+        if len(P) >= 20 and float(np.mean(mesh.contains(P))) < 0.02:    # none of it in the mesh: run on through it
+            out[side], out["open_" + side] = ext[side], True
+            log(f"  2.5D: cut along {'xyz'[cut['j']]} run on past its face's {side} end "
+                f"({v:.3g} mm^3 of the part there, none of it in the mesh)")
+    return out
 
 
 def _wire(L, j, z):

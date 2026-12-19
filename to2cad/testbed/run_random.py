@@ -1,7 +1,7 @@
 """Classify the randomized test models (gen_random.py) once each, in a random rotation (seeded by the case's flat-layout name, rot_key),
 and compare with truth.json. Results are appended to OUT/random_results.jsonl (OUT: the mirror of DIR under out/), so an interrupted run resumes.
 
-Usage (from the repository root):  python -m to2cad.testbed.run_random DIR [--jobs N]     (DIR: data/exact-generated; nested or flat)
+Usage (from the repository root):  python -m to2cad.testbed.run_random DIR [--jobs N]     (DIR: data/synthetic-cad; nested or flat)
        python -m to2cad.testbed.run_random DIR --report        (summary by generator, list of failures)
 """
 import argparse, glob, json, math, os, sys, zlib

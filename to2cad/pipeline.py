@@ -694,6 +694,10 @@ def _file_solid(shape):
     return sol[0]
 
 
+APPROX_GRACE = 20.0  # s past the time limit for the approximate model's scripts (run_to2cad and run_abc stop a case
+                     # 30 s after its limit)
+
+
 def _write_approx(res, stem, log):
     """NAME_approx.step: the rejected result, or the best solid a detector rejected when that scores lower."""
     import json
@@ -726,7 +730,7 @@ def _write_approx_script(res, approx, stem, log):
     r = Result(shape=shape, mode="exact")
     r.extras = dict(extras or {})
     from to2cad.scriptrun import time_left
-    if time_left() is not None and time_left() < 30:
+    if time_left() is not None and time_left() < 5:
         line = "approximate script: not written (time limit reached)"
         log(line)
         res.report += "\n" + line
@@ -754,6 +758,95 @@ def _write_approx_script(res, approx, stem, log):
         line = f"approximate script: {kind} script, {msg} ({time.time() - t0:.1f}s)"
     log(line)
     res.report += "\n" + line
+
+
+def _write_sw(shape, extras, swname, out_dir, sw_unit, sw_mm, files, res, log, head="",
+              label="SolidWorks script"):
+    """SWNAME.py for the model (shape, extras), checked on the API stand-in; its line goes to the log and to
+    res.report. head: lines written first (an approximate model's note)."""
+    if not any(extras.get(k_) is not None for k_ in ("prism25", "revolve", "plates", "oblique", "rods", "tubes",
+                                                     "heightfield", "quadshell", "hybrid", "split", "compose")):
+        return
+    from to2cad.solidworks.swgen import solidworks_script, solidworks_revolve_script, verify_with_standin, with_units
+    from to2cad.scriptrun import time_left
+    t0 = time.time()
+    tol_ = res.extras.get("tolerance", 0.1)
+    try:
+        if time_left() is not None and time_left() <= 0:
+            raise ValueError("time limit reached")
+        if extras.get("split") is not None:
+            from to2cad.solidworks.swhybrid import split_script
+            code = split_script(extras["split"], swname)
+        elif extras.get("hybrid") is not None:
+            from to2cad.solidworks.swhybrid import hybrid_script
+            code = hybrid_script(extras["hybrid"], swname)
+        elif extras.get("quadshell") is not None:
+            from to2cad.solidworks.swellipsoid import solidworks_ellipsoids_script
+            code = solidworks_ellipsoids_script(extras["quadshell"], swname)
+        elif extras.get("heightfield") is not None:
+            from to2cad.solidworks.swheight import solidworks_heightfield_script
+            code = solidworks_heightfield_script(extras["heightfield"], swname)
+        elif extras.get("tubes") is not None:
+            from to2cad.exact.tubes import solidworks_code as tube_sw
+            code = tube_sw(extras["tubes"], swname)
+        elif extras.get("rods") is not None:
+            from to2cad.exact.struts import solidworks_code as rods_sw
+            code = rods_sw(extras["rods"], swname)
+        elif extras.get("revolve") is not None:
+            code = solidworks_revolve_script(extras["revolve"], shape, swname)
+        elif extras.get("plates") is not None or extras.get("oblique") is not None:
+            from to2cad.solidworks.swplate import solidworks_plates_script
+            code = solidworks_plates_script(extras.get("plates") or extras["oblique"], swname)
+        elif extras.get("compose") is not None:
+            from to2cad.solidworks.swcompose import solidworks_compose_script
+            code = solidworks_compose_script(extras["compose"], swname)
+        else:
+            code = solidworks_script(extras["prism25"], swname)
+    except ValueError as e:                  # a feature the generator cannot express
+        code, ok1, ok2, m1 = None, False, False, str(e)
+    no_check = code is not None and extras.get("heightfield") is not None
+    if no_check:                             # height fields: lofts through splines, checked in SolidWorks only
+        ok1 = ok2 = True
+        m1 = m2 = ""
+    elif code is not None and time_left() is not None and time_left() <= 0:
+        ok1 = ok2 = False
+        m1 = m2 = "time limit reached"
+    elif code is not None:
+        # both default-direction conventions for cuts and bosses must give the same part
+        # rod frames and height fields: 3D lines, sweeps and spline sections, no sketch dimensions
+        dims = extras.get("rods") is None and extras.get("tubes") is None and \
+            extras.get("heightfield") is None
+        with stage("SW script"):
+            ok1, m1 = verify_with_standin(code, shape, tol_, cut_reversed=True, boss_reversed=False,
+                                          dims=dims)
+            ok2, m2 = (ok1, m1) if not dims else verify_with_standin(code, shape, tol_, cut_reversed=False,
+                                                                     boss_reversed=True)
+    # plates turned by angles that are not quarter turns: the stand-in's booleans (OCC) can be wrong
+    # where plates meet on coincident faces, so a wrong shape there does not reject the script; it is
+    # written and marked "CadQuery check failed" (SolidWorks' own volume checks still run in it)
+    failed = m1 if not ok1 else m2
+    # also scaled ellipsoids: on Windows the stand-in's OCC loses the cavity of a scaled shell in a cut (both
+    # booleans and every fallback; Linux and SolidWorks 2025 cut it right), so its WrongShape does not reject
+    cq_failed = (code is not None and not (ok1 and ok2) and "WrongShape" in failed
+                 and (extras.get("plates") is not None or extras.get("oblique") is not None
+                      or "InsertScale(" in code))
+    if ok1 and ok2 or cq_failed:
+        f = os.path.join(out_dir, swname + ".py")
+        with open(f, "w") as fh:
+            fh.write(head)
+            if cq_failed:
+                fh.write("# CadQuery check failed: the CadQuery API stand-in's booleans failed for this part:\n"
+                         f"# {failed}\n# The script checks volume and centre of mass after every feature in "
+                         "SolidWorks.\n")
+            fh.write(with_units(code, sw_unit, sw_mm))   # checked as written in mm; the units only scale it
+        files.append(f)
+        msg = (f"written, CadQuery check failed ({failed})" if cq_failed else
+               "written, no stand-in check (the script checks each loft's volume in SolidWorks)" if no_check
+               else f"checked on the CadQuery API stand-in ({m1})") + f" ({time.time() - t0:.1f}s)"
+    else:
+        msg = "not written: " + failed
+    log(label + ": " + msg)
+    res.report += "\n" + label + ": " + msg
 
 
 def sw_units(path, o):
@@ -801,12 +894,20 @@ def save(res, path, o, log=print, out_dir=None):
                 os.remove(os.path.join(out_dir, g))
         files = []
         if o.approximate and res.mode == "exact" and res.shape is not None:
+            from to2cad.scriptrun import grant
+            grant(APPROX_GRACE)                  # the approximate model's scripts get this much past the time limit
             a = _write_approx(res, os.path.join(out_dir, stem), log)
-            g = os.path.join(out_dir, stem + "_approx_cadquery.py")
-            if os.path.exists(g):
-                os.remove(g)
+            for g in (stem + "_approx_cadquery.py", base + "_approx_solidworks.py"):
+                if os.path.exists(os.path.join(out_dir, g)):
+                    os.remove(os.path.join(out_dir, g))
             if a is not None and o.export_script:
                 _write_approx_script(res, a, os.path.join(out_dir, stem), log)
+            if a is not None and o.export_solidworks:
+                shape_, extras_, src_, s_ = a
+                _write_sw(shape_, extras_ or {}, base + "_approx_solidworks", out_dir, sw_unit, sw_mm, files, res,
+                          log, head=(f"# APPROXIMATE MODEL: not accepted by to2cad's checks ({src_}, {s_:.2f} x the "
+                                     f"acceptance limits).\n# This script builds {base}_approx.step, not the part "
+                                     "within tolerance.\n"), label="approximate SolidWorks script")
         if o.rejected_step and res.shape is not None:   # for scoring a rejected solid (CADFit's convention)
             try:
                 g = os.path.join(out_dir, stem + "_rejected.step")
@@ -885,93 +986,8 @@ def save(res, path, o, log=print, out_dir=None):
         else:
             log(f"script: not written ({msg})")
         res.report += f"\nscript: {kind + ' script, ' + msg if code else 'not written (' + msg + ')'}"
-    if o.export_solidworks and res.mode == "exact" and (res.extras.get("prism25") is not None
-                                                         or res.extras.get("revolve") is not None
-                                                         or res.extras.get("plates") is not None
-                                                         or res.extras.get("oblique") is not None
-                                                         or res.extras.get("rods") is not None
-                                                         or res.extras.get("tubes") is not None
-                                                         or res.extras.get("heightfield") is not None
-                                                         or res.extras.get("quadshell") is not None
-                                                         or res.extras.get("hybrid") is not None
-                                                         or res.extras.get("split") is not None):
-        from to2cad.solidworks.swgen import solidworks_script, solidworks_revolve_script, verify_with_standin
-        from to2cad.scriptrun import time_left
-        t0 = time.time()
-        swname = base + "_solidworks"
-        tol_ = res.extras.get("tolerance", 0.1)
-        try:
-            if time_left() is not None and time_left() <= 0:
-                raise ValueError("time limit reached")
-            if res.extras.get("split") is not None:
-                from to2cad.solidworks.swhybrid import split_script
-                code = split_script(res.extras["split"], swname)
-            elif res.extras.get("hybrid") is not None:
-                from to2cad.solidworks.swhybrid import hybrid_script
-                code = hybrid_script(res.extras["hybrid"], swname)
-            elif res.extras.get("quadshell") is not None:
-                from to2cad.solidworks.swellipsoid import solidworks_ellipsoids_script
-                code = solidworks_ellipsoids_script(res.extras["quadshell"], swname)
-            elif res.extras.get("heightfield") is not None:
-                from to2cad.solidworks.swheight import solidworks_heightfield_script
-                code = solidworks_heightfield_script(res.extras["heightfield"], swname)
-            elif res.extras.get("tubes") is not None:
-                from to2cad.exact.tubes import solidworks_code as tube_sw
-                code = tube_sw(res.extras["tubes"], swname)
-            elif res.extras.get("rods") is not None:
-                from to2cad.exact.struts import solidworks_code as rods_sw
-                code = rods_sw(res.extras["rods"], swname)
-            elif res.extras.get("revolve") is not None:
-                code = solidworks_revolve_script(res.extras["revolve"], res.shape, swname)
-            elif res.extras.get("plates") is not None or res.extras.get("oblique") is not None:
-                from to2cad.solidworks.swplate import solidworks_plates_script
-                code = solidworks_plates_script(res.extras.get("plates") or res.extras["oblique"], swname)
-            else:
-                code = solidworks_script(res.extras["prism25"], swname)
-        except ValueError as e:                  # a feature the generator cannot express
-            code, ok1, ok2, m1 = None, False, False, str(e)
-        no_check = code is not None and res.extras.get("heightfield") is not None
-        if no_check:                             # height fields: lofts through splines, checked in SolidWorks only
-            ok1 = ok2 = True
-            m1 = m2 = ""
-        elif code is not None and time_left() is not None and time_left() <= 0:
-            ok1 = ok2 = False
-            m1 = m2 = "time limit reached"
-        elif code is not None:
-            # both default-direction conventions for cuts and bosses must give the same part
-            # rod frames and height fields: 3D lines, sweeps and spline sections, no sketch dimensions
-            dims = res.extras.get("rods") is None and res.extras.get("tubes") is None and \
-                res.extras.get("heightfield") is None
-            with stage("SW script"):
-                ok1, m1 = verify_with_standin(code, res.shape, tol_, cut_reversed=True, boss_reversed=False,
-                                              dims=dims)
-                ok2, m2 = (ok1, m1) if not dims else verify_with_standin(code, res.shape, tol_, cut_reversed=False,
-                                                                         boss_reversed=True)
-        # plates turned by angles that are not quarter turns: the stand-in's booleans (OCC) can be wrong
-        # where plates meet on coincident faces, so a wrong shape there does not reject the script; it is
-        # written and marked "CadQuery check failed" (SolidWorks' own volume checks still run in it)
-        failed = m1 if not ok1 else m2
-        # also scaled ellipsoids: on Windows the stand-in's OCC loses the cavity of a scaled shell in a cut (both
-        # booleans and every fallback; Linux and SolidWorks 2025 cut it right), so its WrongShape does not reject
-        cq_failed = (code is not None and not (ok1 and ok2) and "WrongShape" in failed
-                     and (res.extras.get("plates") is not None or res.extras.get("oblique") is not None
-                          or "InsertScale(" in code))
-        if ok1 and ok2 or cq_failed:
-            f = os.path.join(out_dir, swname + ".py")
-            with open(f, "w") as fh:
-                if cq_failed:
-                    fh.write("# CadQuery check failed: the CadQuery API stand-in's booleans failed for this part:\n"
-                             f"# {failed}\n# The script checks volume and centre of mass after every feature in "
-                             "SolidWorks.\n")
-                fh.write(with_units(code, sw_unit, sw_mm))   # checked as written in mm; the units only scale it
-            files.append(f)
-            msg = (f"written, CadQuery check failed ({failed})" if cq_failed else
-                   "written, no stand-in check (the script checks each loft's volume in SolidWorks)" if no_check
-                   else f"checked on the CadQuery API stand-in ({m1})") + f" ({time.time() - t0:.1f}s)"
-        else:
-            msg = "not written: " + failed
-        log("SolidWorks script: " + msg)
-        res.report += "\nSolidWorks script: " + msg
+    if o.export_solidworks and res.mode == "exact":
+        _write_sw(res.shape, res.extras, base + "_solidworks", out_dir, sw_unit, sw_mm, files, res, log)
     if any(g.endswith("_solidworks.py") for g in files):
         from to2cad.core import unit_warning
         note = "SolidWorks " + sw_note

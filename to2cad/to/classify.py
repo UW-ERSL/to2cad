@@ -55,7 +55,7 @@ Every test is computed and reported with its threshold; the type follows from al
   share >= HYBRID_SHARE, or >= HYBRID_MIN in two or more proper rods (length >= ROD_LT x thickness): 11.
 
 Usage (from the repository root):  python -m to2cad.to.classify CASE [CASE ...]      python -m to2cad.to.classify --all DIR
-Writes the case's output folder (out/to-casestudies/..., see to2cad.paths)/classification.json.
+Writes the case's output folder (out/real-to/..., see to2cad.paths)/classification.json.
 """
 from to2cad.paths import out_for
 import argparse, glob, json, math, os, sys, time

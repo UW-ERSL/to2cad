@@ -16,7 +16,7 @@ each of members of different radii, tapered members (cones) and square or rectan
 rods, 15 % each of bent rods of different radii and bent bars of rectangular section, and about 5 %
 helical rods between two rings (HELICAL).
 
-Usage (from the repository root):  python -m to2cad.testbed.gen_random [OUT] [--jobs N] [--only NAME ...]   (OUT: data/exact-generated)
+Usage (from the repository root):  python -m to2cad.testbed.gen_random [OUT] [--jobs N] [--only NAME ...]   (OUT: data/synthetic-cad)
 """
 import argparse, json, math, os, sys, traceback
 import numpy as np
@@ -27,7 +27,7 @@ from to2cad.testbed import exact_models
 from to2cad.testbed.exact_models import TYPES, sphere, torus, circle, box, rod
 
 
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'data', 'exact-generated')
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'data', 'synthetic-cad')
 
 
 def wp(s):

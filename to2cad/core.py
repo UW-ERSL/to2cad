@@ -501,6 +501,28 @@ def mass_props(shape, eps=1e-9):
     return hit[1]
 
 
+GAP_TOL = 0.01    # mm: a vertex tolerance above this bridges a gap between its edges
+
+
+def gap_checked(b, v, c):
+    """Volume and centre of mass (v, c) of body b (mass_props), checked against a fine tessellation when an
+    OCC fillet left a gap between edges that only a vertex tolerance closes (synthetic roundstep_016: a base corner arc not
+    quite tangent to its side; the fillet of the base's bottom loop ended its arc 0.05 mm past the side's
+    end, the vertex took a 0.054 mm tolerance, and OCC's integration, which follows the open boundary, read
+    the volume 4.4 mm^3 high while the tessellation agreed with to2cad's model). The tessellation's values
+    are used when the two disagree, on both sides of the SolidWorks checks: the fillets' expected volumes, the
+    stand-in's mass properties and its final comparison (synthetic roundstep_003: to2cad's own fillet left such a gap
+    and its expected volume was 14.8 mm^3 high, as SolidWorks would not report). mass_props itself is unchanged."""
+    from OCP.BRep import BRep_Tool
+    if max((BRep_Tool.Tolerance_s(x.wrapped) for x in b.Vertices()), default=0.0) <= GAP_TOL:
+        return v, c
+    tm = shape_to_mesh(b.copy(), tolerance=3e-5 * max(b.BoundingBox().DiagonalLength, 1.0), angular=0.05)
+    mv = float(tm.volume)
+    if abs(mv - v) <= 5e-5 * max(abs(v), 1.0):    # the tessellation is within 3e-5
+        return v, c
+    return mv, tuple(float(x) for x in tm.center_mass)
+
+
 MASS_FAST_FACES = 1000    # shapes with more faces: fixed-order Gauss volume checked against a tessellation
 MASS_FAST_AGREE = 0.005   # relative agreement that accepts it (the ring that made Gauss-Kronrod necessary was 1.4 % off)
 

@@ -1,9 +1,0 @@
-{
- "case": "data\\to-casestudies\\cantilever\\case2",
- "analyze_route": "height field",
- "part_class": "2b",
- "sw_units_guess": "m",
- "truss_test": null,
- "route": "heightfield",
- "command": "python -m to2cad.to.run_plates data\\to-casestudies\\cantilever\\case2 --name NAME --mode heightfield"
-}

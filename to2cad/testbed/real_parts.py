@@ -1,9 +1,9 @@
-"""Run over the real parts in data/exact-real/ (every part.json with units), on any platform.
+"""Run over the real parts in data/real-cad/ (every part.json with units), on any platform.
 
 Usage (from the repository root):
     python -m to2cad.testbed.real_parts [OUTDIR] [--jobs N] [--compare OLDDIR] [--report] [--only PART ...]
 
-OUTDIR defaults to out/exact-real. Each part's files and its log (<part>.log) go to OUTDIR/<part>/. The summary lists each part's
+OUTDIR defaults to out/real-cad. Each part's files and its log (<part>.log) go to OUTDIR/<part>/. The summary lists each part's
 script kind, SolidWorks script, rejection and deviations; with --compare, only the parts whose result
 differs from the run in OLDDIR.
 """
@@ -16,7 +16,7 @@ ENV = dict(os.environ, OPENBLAS_NUM_THREADS='1', OMP_NUM_THREADS='1', MKL_NUM_TH
 
 def parts():
     out = []
-    for f in sorted(glob.glob(os.path.join(ROOT, 'data', 'exact-real', '*', 'part.json'))):
+    for f in sorted(glob.glob(os.path.join(ROOT, 'data', 'real-cad', '*', 'part.json'))):
         p = json.load(open(f))
         if p.get('units'):
             out.append((p['name'], p['units']))
@@ -25,7 +25,7 @@ def parts():
 
 def run_one(stem, units, out, timeout=900):
     t0 = time.time()
-    stl = os.path.join(ROOT, 'data', 'exact-real', stem, stem + '_design.stl')
+    stl = os.path.join(ROOT, 'data', 'real-cad', stem, stem + '_design.stl')
     cmd = [sys.executable, '-m', 'to2cad.cli', stl, '--name', stem, '--units', units,
            '-o', os.path.join(out, stem)]
     os.makedirs(os.path.join(out, stem), exist_ok=True)
@@ -61,7 +61,7 @@ def info(d, stem):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('out', nargs='?', default=os.path.join(ROOT, 'out', 'exact-real'))
+    ap.add_argument('out', nargs='?', default=os.path.join(ROOT, 'out', 'real-cad'))
     ap.add_argument('--jobs', type=int, default=4)
     ap.add_argument('--compare', help='an earlier OUTDIR: list only the parts whose result differs')
     ap.add_argument('--report', action='store_true', help='summary only, no runs')

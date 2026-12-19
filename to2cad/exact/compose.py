@@ -1307,7 +1307,7 @@ def add_blends(mesh, sharp, tol, log=print, mask=None):
     try:
         blist = blends_.find_blends(mesh, sharp.copy(), bl, tol, log=log, collect=sizes)
         if blist:
-            tries.append((blends_.apply_blends(sharp.copy(), blist).clean(), blist))
+            tries.append((blends_.apply_blends_isolated(sharp.copy(), blist).clean(), blist))
     except Exception as e:                        # noqa: BLE001
         log(f"  compose: OCC could not make the measured blends ({type(e).__name__})")
     for f in (lambda: P._robust_blends(mesh, sharp.copy(), bl, tol, log, sizes),

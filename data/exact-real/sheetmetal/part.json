@@ -1,6 +1,0 @@
-{
- "name": "sheetmetal",
- "units": null,
- "source": "exact/sheetmetal.STL",
- "envelope": "bounding box of the design, grown by 1 % of its diagonal"
-}

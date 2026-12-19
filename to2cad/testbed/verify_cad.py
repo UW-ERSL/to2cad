@@ -18,11 +18,11 @@ NumPy and trimesh (never the generators), with fresh globals for each script:
 A case passes when all three hold. Results are appended to OUT/verify_results.jsonl (OUT: the mirror of ROOT under out/) (an interrupted run resumes;
 --redo starts over), and a summary with the failures is printed and written to OUT/verify_report.txt.
 
-Usage (from the repository root):  python -m to2cad.testbed.verify_cad [ROOT] [--jobs N] [--redo]     (ROOT: data/exact-generated)
+Usage (from the repository root):  python -m to2cad.testbed.verify_cad [ROOT] [--jobs N] [--redo]     (ROOT: data/synthetic-cad)
 """
 import argparse, glob, json, os, sys, time, traceback
 
-ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'data', 'exact-generated')
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'data', 'synthetic-cad')
 # one BLAS thread per process (inherited by the workers): with --jobs N each would start one per core
 for _v in ('OPENBLAS_NUM_THREADS', 'OMP_NUM_THREADS', 'MKL_NUM_THREADS'):
     os.environ.setdefault(_v, '1')
