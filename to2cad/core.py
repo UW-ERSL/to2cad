@@ -224,6 +224,12 @@ def heal_via_step(shape):
     import os
     import tempfile
     import cadquery as cq
+    from to2cad.exact.brep_helpers import clean_mesh
+    # without the triangulations the distance checks left (their stale edge polygons make BRepCheck report a valid
+    # shape as invalid): a healed shape that is invalid is then not taken in place of a valid one that read as
+    # invalid (synthetic extrude_fillet_039: the 2.5D model along x was valid, its STEP read-back was not, and the
+    # run rejected the model as invalid)
+    clean_mesh(shape)
     fd, path = tempfile.mkstemp(suffix=".step")
     os.close(fd)
     try:

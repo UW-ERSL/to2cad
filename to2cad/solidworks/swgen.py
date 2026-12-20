@@ -59,12 +59,32 @@ def _is_hole(ft):
     return ft["op"] == "cut" and len(ft["loop"].edges) == 1 and ft["loop"].edges[0][0] == "circle"
 
 
+STUDS_MIN = 10          # consecutive round bosses over one range from which they become one step
+
+
+def _is_stud(ft):
+    return ft["op"] == "add" and len(ft["loop"].edges) == 1 and ft["loop"].edges[0][0] == "circle"
+
+
 def _steps(p25):
-    """Features in order; consecutive round holes with the same range become one step."""
+    """Features in order; consecutive round holes with the same range become one step, and so do STUDS_MIN or more
+    consecutive round bosses with the same range (a stud grid: synthetic patterns_022, 253 studs, one feature each
+    took the SolidWorks stand-in past its time limit)."""
     feats = p25["features"]
     out, m = [], 0
     while m < len(feats):
         ft = feats[m]
+        if _is_stud(ft):
+            grp = [ft]
+            while (m + len(grp) < len(feats) and _is_stud(feats[m + len(grp)])
+                   and abs(feats[m + len(grp)]["z0"] - ft["z0"]) < 1e-9
+                   and abs(feats[m + len(grp)]["z1"] - ft["z1"]) < 1e-9):
+                grp.append(feats[m + len(grp)])
+            if len(grp) >= STUDS_MIN:
+                out.append(dict(op="add", z0=ft["z0"], z1=ft["z1"], loops=[g["loop"] for g in grp], holes=False,
+                                studs=True))
+                m += len(grp)
+                continue
         if _is_hole(ft):
             grp = [ft]
             while (m + len(grp) < len(feats) and _is_hole(feats[m + len(grp)])
@@ -103,16 +123,16 @@ def expected_volumes(p25, steps):
     return vols
 
 
-def cylinder_steps(p25, steps):
+def cylinder_steps(p25, steps, rest=None):
     """Off-axis bosses and holes, applied after the prisms (in the STL frame): for each, the
     point to pick its start face, the circle centre on that face, diameter, length, and the
     volume and centre of mass expected after it. None if a feature cannot be sketched on a face
-    perpendicular to its axis (no face point was found)."""
+    perpendicular to its axis (no face point was found); with rest (a list), that feature and the
+    ones after it go to rest instead, when each lies along a model axis and has no drill point
+    (_xcuts_code builds them with the body turned, as the cuts along a second axis)."""
     import cadquery as cq
     from to2cad.exact.prism25 import cylinder_solid
-    solid = _prism_solid(p25, steps)
-    for ft in p25.get("revolved") or []:
-        solid = _apply_revolved(solid, ft)
+    solid = _blends_first(p25, _prism_solid(p25, steps))
     out = []
     for n, cy in enumerate(p25.get("cylinders") or [], 1):
         cen, d = np.asarray(cy["c"]), np.asarray(cy["d"])
@@ -133,6 +153,15 @@ def cylinder_steps(p25, steps):
         # pick point and circle centre on the model's planar face (the mesh lies within the fit
         # tolerance of it, the API picks on the model)
         best = None if cy.get("face_pt") is None else face_at(np.asarray(cy["face_pt"], float))
+        later = (p25.get("cylinders") or [])[n - 1:]
+        if (best is not None and rest is not None and cy["op"] == "cut" and abs(best[2] @ d) < 1 - 1e-8
+                and _model_axis(d) is not None and not cy.get("tip")
+                and all(c_["op"] == "cut" for c_ in later)):
+            # its start face is tilted (up to 1 deg): a hole sketched there runs along the face's normal and starts
+            # at its plane, short of where the hole meets the slanted face (synthetic crossaxis_014: y holes through
+            # a side 0.5 deg off, 0.14 mm); along a model axis among holes only, it is made with the body turned
+            rest.append(p25["cylinders"][n - 1])
+            continue
         if best is not None:
             pick = np.asarray(cy["face_pt"], float)
         else:
@@ -141,6 +170,16 @@ def cylinder_steps(p25, steps):
             # perpendicular to the axis and start the feature at an offset from it
             alt = _sketch_face(solid, cen, d, cy["t0"])
             if alt is None:
+                plain = lambda c_: _model_axis(c_["d"]) is not None and not c_.get("tip")
+                if rest is not None and cy["op"] == "cut" and plain(cy) and all(c_["op"] == "cut" for c_ in later):
+                    # a plain hole among holes only: cuts commute, so it is made after the others (with the cuts
+                    # along a second axis) and the holes after it keep their own start faces (synthetic
+                    # crossaxis_014: holes along y through slanted sides, countersunk holes along z)
+                    rest.append(p25["cylinders"][n - 1])
+                    continue
+                if rest is not None and all(plain(c_) for c_ in later):
+                    rest += later
+                    return out
                 return None
             pick, s_ = alt
             offset = cy["t0"] - s_
@@ -154,7 +193,7 @@ def cylinder_steps(p25, steps):
         pick = pick - ((pick - o) @ nrm) * nrm
         ctr = ctr - ((ctr - o) @ nrm) * nrm
         tip = cy.get("tip")
-        body = cylinder_solid(dict(cy, tip=None))
+        body = cylinder_solid(dict(cy, tip=None, csink=None))
         solid = solid.fuse(body).clean() if cy["op"] == "add" else solid.cut(body).clean()
         vol_, c = mass_props(solid)
         depth = cy["t1"] - cy["tf"] - offset
@@ -178,7 +217,39 @@ def cylinder_steps(p25, steps):
                             depth=tip["h"] * (1 - 1e-6), depth2=0.0, volume=vol_, centroid=tuple(c),
                             through=False, draft=tip["angle"] / 2, dims=False,
                             name=f"Drill point {tip['angle']:g} deg of hole {n}"))
+        cs = cy.get("csink")
+        if cs:
+            # countersink: a cut of the hole's circle from the cone's base, tapered outward at the half angle (the
+            # stand-in and SolidWorks try both senses and keep the one with the expected volume)
+            import cadquery as cq
+            solid = solid.cut(cq.Solid.makeCone(cs["r0"], cs["r1"], cs["h"], cq.Vector(*cs["base"]),
+                                                cq.Vector(*cs["u"]))).clean()
+            vol_, c = mass_props(solid)
+            tb = float((np.asarray(cs["base"], float) - cen) @ d)
+            out.append(dict(op="cut", pick=tuple(map(float, pick)), normal=tuple(map(float, nrm)),
+                            centre=tuple(map(float, ctr)), dia=2 * cs["r0"], offset=tb - cy["tf"],
+                            depth=cs["h"], depth2=0.0, volume=vol_, centroid=tuple(c),
+                            through=False, draft=cs["angle"] / 2, dims=False,
+                            name=f"Countersink {cs['angle']:g} deg of hole {n}"))
     return out
+
+
+def _blends_first(p25, solid):
+    """solid (the prisms) with the revolved features, and with the blends when the model made them before the
+    off-axis features (p25 blends_first, as codegen.exact: not with cuts along a second axis)."""
+    for ft in p25.get("revolved") or []:
+        solid = _apply_revolved(solid, ft)
+    if p25.get("blends_first") and not p25.get("crosscuts") and p25.get("blends"):
+        from to2cad.exact.blends import apply_blends
+        solid = apply_blends(solid.clean(), [dict(b) for b in p25["blends"]]).clean()
+    return solid
+
+
+def _model_axis(d):
+    """The model axis (0, 1, 2) along the direction d (either sense), or None."""
+    d = np.asarray(d, float)
+    j = int(np.argmax(np.abs(d)))
+    return j if abs(d[j]) > 1 - 1e-9 else None
 
 
 def _sketch_face(solid, c, d, t0):
@@ -328,6 +399,8 @@ import time
 import pythoncom
 import win32com.client
 from win32com.client import VARIANT
+
+ORIGIN_EPS = 1e-8      # sketch coordinates (m) closer than this to the origin's lines are on them (a relation)
 
 # lengths: the numbers in this script are model units; MM is metres per model unit (the SolidWorks API works in
 # metres) and DOC_UNITS the unit SolidWorks shows; both set at the top of the script (to2cad's unit rule or the
@@ -688,7 +761,7 @@ class SW:
                     self.rels_failed.append(tag + " concentric (selection)")
                 self.centre_to_origin(tag, cx, cy, pick_centre)
                 for kind, tx, ty in (("H", cx / 2, cy - 3 * r), ("V", cx - 3 * r, cy / 2)):
-                    if abs(cx if kind == "H" else cy) < 1e-9:
+                    if abs(cx if kind == "H" else cy) < ORIGIN_EPS:
                         continue                 # centre on the origin's line: a relation above
                     self.model.ClearSelection2(True)
                     ok1 = pick_centre()
@@ -705,7 +778,9 @@ class SW:
     def centre_to_origin(self, tag, cx, cy, pick_centre):
         """A circle centre on the origin, or on its vertical or horizontal line, needs a relation in
         place of the distance that is zero: Coincident, Vertical or Horizontal with the origin."""
-        zx, zy = abs(cx) < 1e-9, abs(cy) < 1e-9
+        # (sketch metres: within 1e-8, 1e-5 mm, a fitting residue; a distance of 1.7e-9 m from the origin's line
+        # could not be dimensioned, synthetic multifillet_018's flange outline)
+        zx, zy = abs(cx) < ORIGIN_EPS, abs(cy) < ORIGIN_EPS
         if not (zx or zy):
             return
         rel, what = (("sgCOINCIDENT", "on the origin") if zx and zy else
@@ -1706,7 +1781,7 @@ class SW:
             f.Name = name + " direction"
         return seg
 
-    def feature(self, sk, op, z0, z1, expected, centroid, name, direction=None):
+    def feature(self, sk, op, z0, z1, expected, centroid, name, direction=None, draft=0.0):
         """Extruded boss or cut of sketch sk from level z0 to z1. Each combination of direction
         and start-offset side is tried until the part volume and centre of mass equal the
         expected ones. With a direction (a vector with a positive z component), the extrusion goes
@@ -1724,8 +1799,10 @@ class SW:
             seg = self.direction_line(direction, name)
             depths = [h * math.sqrt(sum(c * c for c in direction)) / direction[2], h]
         tries = [(rev, flip, dd) for dd in depths for rev, flip in tries]
+        dang = math.radians(draft)               # a countersink: tapered, outward or inward
+        tries = [(rev, flip, dd, out) for out in ((True, False) if dang else (False,)) for rev, flip, dd in tries]
         nothing = 0
-        for rev, flip, h in tries:
+        for rev, flip, h, outward in tries:
             self.model.ClearSelection2(True)
             sk.Select2(False, 0)
             if seg is not None:
@@ -1736,6 +1813,10 @@ class SW:
                 f = fm.FeatureExtrusion3(True, False, rev, 0, 0, h, 0.0, False, False, False, False,
                                          0.0, 0.0, False, False, False, False, True, True, True,
                                          t0, off, flip)
+            elif dang:
+                f = fm.FeatureCut4(True, False, rev, 0, 0, h, 0.0, True, False, outward, False,
+                                   dang, 0.0, False, False, False, False, False, True, True,
+                                   False, False, False, t0, off, flip, False)
             else:
                 f = fm.FeatureCut4(True, False, rev, 0, 0, h, 0.0, False, False, False, False,
                                    0.0, 0.0, False, False, False, False, False, True, True,
@@ -1847,7 +1928,7 @@ def build_step(sw, st):
                 v = sw.revolve(sk, st["volume"], st["centroid"], st["name"], cut=st["op"] == "cut")
             else:
                 v = sw.feature(sk, st["op"], st["lo"], st["hi"], st["volume"], st["centroid"], st["name"],
-                               st.get("direction"))
+                               st.get("direction"), st.get("draft", 0.0))
             break
         except (NoFeature, WrongShape) as ex:
             # a planned relation or dimension can pick the wrong entity (picks by coordinates
@@ -1986,6 +2067,14 @@ def to_build_frame(sw):
     print("turned the part to the build frame " + r)
 
 
+def make_blends(sw):
+    for b in BLENDS:
+        if not sw.turned_back:
+            raise RuntimeError("the fillets and chamfers need the part in the STL's orientation")
+        v = sw.blend(b)
+        print(f"{b['name']}: volume {v:.3f} mm^3 (expected {b['volume']:.3f})")
+
+
 def build():
     sw = SW()
     print(f"connected to SolidWorks; new part created; building {len(FEATURES)} feature(s)")
@@ -2035,6 +2124,8 @@ def build():
             if r is None:
                 raise RuntimeError("no quarter turn brings the part back to the STL's orientation")
             print("turned back to the STL's orientation " + r)
+    if globals().get("BLENDS_FIRST"):            # the model made its fillets before the off-axis features
+        make_blends(sw)
     for cy in CYLINDERS:
         v = sw.face_feature(cy)
         print(f"{cy['name']}: volume {v:.3f} mm^3 (expected {cy['volume']:.3f})")
@@ -2076,11 +2167,8 @@ def build():
                 if r is None:
                     raise RuntimeError(f"{st['name']}: no turn brings the body back")
                 print("turned back " + r)
-    for b in BLENDS:                             # fillets and chamfers, last
-        if not sw.turned_back:
-            raise RuntimeError("the fillets and chamfers need the part in the STL's orientation")
-        v = sw.blend(b)
-        print(f"{b['name']}: volume {v:.3f} mm^3 (expected {b['volume']:.3f})")
+    if not globals().get("BLENDS_FIRST"):        # fillets and chamfers, last
+        make_blends(sw)
     v0 = sw.mass()[0]
     print(sw.link_dimensions())
     v1 = sw.mass()[0]
@@ -2128,7 +2216,8 @@ def solidworks_script(p25, name, nd=6):
     i, j = [m for m in range(3) if m != k]
     steps = _steps(p25)
     vols = expected_volumes(p25, steps)
-    cyls = cylinder_steps(p25, steps)
+    lead = []                                    # off-axis features with no face to start on (_xcuts_code)
+    cyls = cylinder_steps(p25, steps, lead)
     if cyls is None:
         raise ValueError("an off-axis feature does not start on a face perpendicular to its axis")
     rev_turn, rev_groups = revolve_steps(p25, steps, nd)
@@ -2178,7 +2267,7 @@ def solidworks_script(p25, name, nd=6):
             label = f"Holes {cnt['hole']} (dia {', '.join(f'{d:g}' for d in ds)})"
         elif st["op"] == "add":
             cnt["add"] += 1
-            label = f"Boss {cnt['add']}"
+            label = f"Boss {cnt['add']}" + (f" ({len(st['loops'])} studs)" if st.get("studs") else "")
         else:
             cnt["cut"] += 1
             label = f"Cut {cnt['cut']}"
@@ -2227,7 +2316,7 @@ def solidworks_script(p25, name, nd=6):
     L.append("]")
     L += _revolves_code(p25, rev_turn, rev_groups, nd)
     L.append("CUTS = []")
-    L += _xcuts_code(p25, steps, nd)
+    L += _xcuts_code(p25, steps, nd, lead)
     L += _blends_code(p25, steps, nd)
     return "\n".join(L) + "\n" + _RUNTIME
 
@@ -2267,15 +2356,20 @@ def _blends_code(p25, steps, nd):
     L = ["", "# ---- fillets and chamfers: edges picked at their midpoints (STL frame, mm) ----", "BLENDS = ["]
     if not bl:
         return L[:1] + ["BLENDS = []"]
+    first = p25.get("blends_first") and not p25.get("crosscuts")
     solid = _prism_solid(p25, steps)
     for ft in p25.get("revolved") or []:
         solid = _apply_revolved(solid, ft)
-    for cy in p25.get("cylinders") or []:
+    for cy in [] if first else p25.get("cylinders") or []:
         solid = solid.fuse(cylinder_solid(cy)) if cy["op"] == "add" else solid.cut(cylinder_solid(cy))
     for cu in p25.get("crosscuts") or []:
         solid = solid.cut(cut_solid(cu))
     solid = solid.clean()
     t3 = lambda v: "(" + ", ".join(f"{float(x):.6f}" for x in v) + ")"
+    if first:
+        L[1] = ("# ---- fillets and chamfers, made before the off-axis bosses and holes as in the model: edges "
+                "picked at their midpoints (STL frame, mm) ----")
+        L.insert(1, "BLENDS_FIRST = True")
     if any(b["kind"] == "cove" for b in bl):
         raise ValueError("a cove (a round cut along an edge) is not drawn in SolidWorks yet")
     for n, b in enumerate(bl, 1):
@@ -2308,10 +2402,13 @@ def _rot(m, ang):
     return np.array([[c, -s_, 0], [s_, c, 0], [0, 0, 1]])
 
 
-def _xcuts_code(p25, steps, nd):
+def _xcuts_code(p25, steps, nd, lead=()):
     """Cuts along a second model axis, after the off-axis cylinders (STL frame): the body is
     turned so the cut axis is +z, the outline sketched on the Front Plane and cut from lo to hi
-    along z, and the body turned back; expected volumes and centres of mass from CadQuery."""
+    along z, and the body turned back; expected volumes and centres of mass from CadQuery.
+    lead: off-axis bosses and holes (p25 cylinders along a model axis) with no planar face to start
+    on (a side boss on a round flange: cylinder_steps), built first in the same way, a circle
+    extruded or cut from lo to hi."""
     from to2cad.core import mass_props
     from to2cad.exact.crosscut import plane_frame, cut_solid
     from to2cad.exact.prism25 import Loop, cylinder_solid
@@ -2323,15 +2420,67 @@ def _xcuts_code(p25, steps, nd):
         raise ValueError("a pocket with a slanted floor (a cut along a second axis clipped to an outline along the "
                          "prism axis) is not expressed in the SolidWorks script")
     L = ["", "# ---- cuts along a second axis: the body is turned so the cut axis is z ----", "XCUTS = ["]
-    if not xc:
+    if not xc and not lead:
         return L[:1] + ["XCUTS = []"]
-    solid = _prism_solid(p25, steps)
-    for ft in p25.get("revolved") or []:
-        solid = _apply_revolved(solid, ft)
+    solid = _blends_first(p25, _prism_solid(p25, steps))
     for cy in p25.get("cylinders") or []:
+        if any(cy is c_ for c_ in lead):
+            continue
         solid = solid.fuse(cylinder_solid(cy)) if cy["op"] == "add" else solid.cut(cylinder_solid(cy))
     solid = solid.clean()
     t3 = lambda v: "(" + ", ".join(f"{float(x):.5f}" for x in v) + ")"
+    for n, cy in enumerate(lead, 1):
+        j = _model_axis(cy["d"])
+        m, ang = XCUT_TURN[j]
+        R = _rot(m, ang)
+        w, h = plane_frame(j)
+        c, d = np.asarray(cy["c"], float), np.asarray(cy["d"], float)
+        a, b = float((c + cy["t0"] * d)[j]), float((c + cy["t1"] * d)[j])
+        com0 = np.array(mass_props(solid)[1])
+        body = cylinder_solid(dict(cy, csink=None))
+        solid = (solid.fuse(body) if cy["op"] == "add" else solid.cut(body)).clean()
+        vol, com = mass_props(solid)
+        com = np.array(com)
+        ctr = (R @ (float(c @ w) * w + float(c @ h) * h))[:2] + 0.0
+        loop = Loop([("circle", np.array(ctr, float), float(cy["r"]))], float(np.pi * cy["r"] ** 2))
+        kind = "Boss" if cy["op"] == "add" else "Hole"
+        L.append("    dict(")
+        L.append(f'        name="{kind} {n} dia {2 * cy["r"]:g} along {AX[j]} {min(a, b):.4g} to {max(a, b):.4g}", '
+                 f'op="{cy["op"]}", axis={m}, angle={ang:.12f}, lo={_f(min(a, b), nd)}, hi={_f(max(a, b), nd)}, '
+                 f"volume={vol:.4f},")
+        L.append(f"        turned={t3(R @ com0)}, centroid={t3(R @ com)}, back={t3(com)}, holes=False,")
+        L.append(f"        helper=({_f(ctr[0] - cy['r'] - 10.0, 3)}, {_f(ctr[1] - cy['r'] - 10.0, 3)}),")
+        L.append('        expect="fully defined",')
+        L.append("        plans=[[]],")
+        L.append("        loops=[")
+        L.append("        " + _loop_code(loop, max(nd, 9)) + ",")
+        L.append("        ],")
+        L.append("    ),")
+        cs = cy.get("csink")
+        if cs:
+            # its countersink: the hole's circle (the cone's wide circle when the cone opens towards -axis)
+            # extruded from the cone's base over its height, tapered at the half angle
+            import cadquery as cq
+            com0 = com
+            solid = solid.cut(cq.Solid.makeCone(cs["r0"], cs["r1"], cs["h"], cq.Vector(*cs["base"]),
+                                                cq.Vector(*cs["u"]))).clean()
+            vol, com = mass_props(solid)
+            com = np.array(com)
+            zb, up = float(cs["base"][j]), float(cs["u"][j]) > 0
+            lo_, hi_ = (zb, zb + cs["h"]) if up else (zb - cs["h"], zb)
+            rr = cs["r0"] if up else cs["r1"]
+            loop = Loop([("circle", np.array(ctr, float), float(rr))], float(np.pi * rr ** 2))
+            L.append("    dict(")
+            L.append(f'        name="Countersink {cs["angle"]:g} deg of hole {n}", op="cut", axis={m}, angle={ang:.12f}, '
+                     f"lo={_f(lo_, nd)}, hi={_f(hi_, nd)}, draft={_f(cs['angle'] / 2, nd)}, volume={vol:.4f},")
+            L.append(f"        turned={t3(R @ com0)}, centroid={t3(R @ com)}, back={t3(com)}, holes=False,")
+            L.append(f"        helper=({_f(ctr[0] - rr - 10.0, 3)}, {_f(ctr[1] - rr - 10.0, 3)}),")
+            L.append('        expect="fully defined",')
+            L.append("        plans=[[]],")
+            L.append("        loops=[")
+            L.append("        " + _loop_code(loop, max(nd, 9)) + ",")
+            L.append("        ],")
+            L.append("    ),")
     for n, cu in enumerate(xc, 1):
         m, ang = XCUT_TURN[cu["j"]]
         R = _rot(m, ang)

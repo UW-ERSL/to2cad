@@ -982,6 +982,13 @@ def stacked_script(p25, name, nd=4):
         L.append("    part = part + c if op == \"add\" else part - c")
         L.append("")
         for cy in cyls:
+            if cy.get("csink"):
+                cs = cy["csink"]
+                b, u = cs["base"], cs["u"]
+                L.append(f"# countersink {f(cs['angle'])} deg at the mouth of the hole d={f(2 * cy['r'])}")
+                L.append(f"part = part - Solid.makeCone({f(cs['r0'])}, {f(cs['r1'])}, {f(cs['h'])}, "
+                         f"Vector({f(b[0])}, {f(b[1])}, {f(b[2])}), Vector({_f(u[0], 10)}, {_f(u[1], 10)}, {_f(u[2], 10)}))")
+                L.append("")
             if cy.get("tip"):
                 c, u = np.asarray(cy["c"]), np.asarray(cy["d"])
                 p1 = c + cy["t1"] * u

@@ -304,6 +304,51 @@ def _release_blend_groups(mesh, k, groups, member, tol=None):
     return keep, mem
 
 
+def _planes_on_cylinders(mesh, k, tol, planes, pmember, member, log):
+    """The slanted planar patches without those lying on a cylinder along a second axis (every vertex within tol of
+    its surface): on a coarse STL a hole's facets that face nearly along k (1 to 6 deg off) read as slanted planes,
+    and the hole and its counterbore lost them (synthetic crossaxis_023: counterbored holes along z on a part along
+    x). The cylinders are found once here, ignoring only the revolved faces; the retry of _try_axis only. Also
+    returns the mask of the off-axis facets on those cylinders (kept out of the blends), or None."""
+    cyls = secondary_cylinders(mesh, k, tol, log=lambda *a, **kw: None, ignore=member, max_fraction=0.3)
+    if cyls and member is not None and member.any():
+        # with the revolved (or round-hole) facets left out, a hole's rest can fit small bogus cylinders (023: two of
+        # 9 and 10 facets, d 20 and 21): the cylinders found on the whole mesh are used when they number fewer
+        c2 = secondary_cylinders(mesh, k, tol, log=lambda *a, **kw: None, max_fraction=0.3)
+        if c2 and len(c2) < len(cyls):
+            cyls = c2
+    oncyl = np.zeros(len(mesh.faces), bool)
+    if not cyls:
+        return planes, pmember, None, None
+    T = mesh.triangles
+    for cy in cyls:                              # the facets on these cylinders are not blends either
+        c, d = np.asarray(cy["c"], float), np.asarray(cy["d"], float)
+        q = T - c
+        rho = np.linalg.norm(q - (q @ d)[..., None] * d, axis=2)
+        oncyl |= (np.abs(rho - cy["r"]) <= tol).all(axis=1)
+    oncyl &= ~_wall_or_cap(mesh, k)
+    keep, dropped = [], 0
+    for p_ in planes:
+        F = np.asarray(p_["faces"])
+        V = mesh.vertices[np.unique(mesh.faces[F])]
+        on = False
+        for cy in cyls:
+            c, d = np.asarray(cy["c"], float), np.asarray(cy["d"], float)
+            q = V - c
+            rho = np.linalg.norm(q - np.outer(q @ d, d), axis=1)
+            if (np.abs(rho - cy["r"]) <= tol).all():
+                on = True
+                break
+        if on:
+            pmember[F] = False
+            dropped += 1
+        else:
+            keep.append(p_)
+    if dropped:
+        log(f"  2.5D: {dropped} slanted planar patch(es) lie on holes along a second axis; left to the holes")
+    return keep, pmember, oncyl, (cyls if dropped else None)
+
+
 def _regroup(mesh, g, faces, k, tol=None):
     """A revolved group (find_groups' dict) on a subset of its faces."""
     from to2cad.exact import revfeat
@@ -403,15 +448,18 @@ def blist_robust(blist):
     return any(b.get("robust") for b in blist or [])
 
 
-def _robust_blends(mesh, sharp, bl, tol, log, sizes=None):
+def _robust_blends(mesh, sharp, bl, tol, log, sizes=None, measured=None):
     """Blends measured edge by edge from their cross-sections and made on the sharp solid: (solid, blends), or
-    (None, None) when they cannot be measured or made."""
+    (None, None) when they cannot be measured or made. measured: a list that receives the blends measured (for
+    _concave_first), also when OCC cannot make them."""
     from to2cad.exact import blends as blends_
     blist = blends_.find_blends(mesh, sharp, bl, tol, log=log, robust=True, collect=sizes)
     if blist is None:
         return None, None
     for b in blist:
         b["robust"] = True
+    if measured is not None:
+        measured.append([dict(b) for b in blist])
     try:
         from to2cad.exact.brep_helpers import safe_clean   # OCC's unification ran past 3 GB here (ABC 00006517)
         return safe_clean(blends_.apply_blends_isolated(sharp, blist), log=log), blist
@@ -471,6 +519,28 @@ def _uniform_blends(mesh, sharp, bl, tol, log, sizes):
         if ok and (best is None or sc < best[0]):
             best = (sc, solid, blist)
     return (best[1], best[2]) if best is not None else (None, None)
+
+
+def _concave_first(mesh, sharp, blist):
+    """blist with its concave blends (the blend surface outside the sharp solid: material added, a fillet at the
+    foot of a step) first, then the convex ones, each in its own order; None when that is the order it has. OCC
+    makes the blends one after another, and where a concave and a convex blend meet the result depends on the
+    order: a CAD user, like the roundstep generator, fillets the foot of a step before the top outline of the level
+    it stands on."""
+    from trimesh.proximity import closest_point
+    import cadquery as cq
+    conc = []
+    for b in blist:
+        if b.get("kind") != "fillet":
+            conc.append(False)
+            continue
+        cp, _, _ = closest_point(mesh, np.asarray(b["points"], float))
+        inside = sum(bool(sharp.isInside(cq.Vector(*map(float, q)), 1e-6)) for q in cp)
+        conc.append(inside < len(cp) / 2)
+    order = [i for i, c in enumerate(conc) if c] + [i for i, c in enumerate(conc) if not c]
+    if order == list(range(len(blist))):
+        return None
+    return [dict(blist[i]) for i in order]
 
 
 PARTIAL_MAX = 0        # blend patches above which the patch-by-patch attempt is not made (each measures all edges).
@@ -602,6 +672,10 @@ def cylinder_solid(cy):
     c, d = np.asarray(cy["c"]), np.asarray(cy["d"])
     base = c + cy["t0"] * d
     body = cq.Solid.makeCylinder(cy["r"], cy["t1"] - cy["t0"], cq.Vector(*base), cq.Vector(*d))
+    if cy.get("csink"):                          # countersink at the open end
+        cs = cy["csink"]
+        body = body.fuse(cq.Solid.makeCone(cs["r0"], cs["r1"], cs["h"], cq.Vector(*cs["base"]),
+                                           cq.Vector(*cs["u"]))).clean()
     if cy.get("tip"):                            # drill point at the closed end
         end = c + cy["t1"] * d
         body = body.fuse(cq.Solid.makeCone(cy["r"], 0.0, cy["tip"]["h"], cq.Vector(*end), cq.Vector(*d))).clean()
@@ -2031,7 +2105,7 @@ def _try_axis(mesh, tol, log, axis):
     squares point, shallow arcs, three-point arcs only with a small facet sag); if it fails its checks
     or does not tessellate, the greedy fit of earlier versions."""
     saved = dict(_RULES)
-    _HAD_XCUTS[0] = False
+    _HAD_XCUTS[0] = _HAD_REVCUTS[0] = _HAD_HOLEBLENDS[0] = False
     try:
         for rules in (dict(refine=True, shallow=True, arc3=True), dict(refine=False, shallow=False, arc3=False)):
             if not rules["refine"] and _over_budget(log, "the greedy profile fit"):
@@ -2055,6 +2129,39 @@ def _try_axis(mesh, tol, log, axis):
                 _BAND[0] = False
             if r is not None and _tessellates(r.shape):
                 log("  2.5D: passes with the cuts run on past the walls")
+                return r
+        if _HAD_REVCUTS[0] and not extended() and not _over_budget(log, "the revolved cuts every half plane holds"):
+            # the revolved cuts made again from what every half plane through their axis holds: a hole along a
+            # second axis crossing a revolved feature's axis lies in one of the half planes, and its section there
+            # was revolved round the axis as a cut (synthetic multifillet_009 and _022: a boss with its root fillet
+            # on a block's side, a hole along x or z through its axis; 1.2 and 2.6 mm off); only for an axis
+            # that failed with such cuts
+            _RULES.update(dict(refine=True, shallow=True, arc3=True))
+            _COMMON[0] = True
+            try:
+                r = _try_axis_fit(mesh, tol, log, axis, unsnapped=False)
+            finally:
+                _COMMON[0] = False
+            if r is not None and _tessellates(r.shape):
+                log("  2.5D: passes with the revolved cuts every half plane holds")
+                return r
+        if _HAD_HOLEBLENDS[0] and not extended() and not _over_budget(log, "the countersinks of holes"):
+            # cones round holes along second axes made as countersinks (a cone cut coaxial with the hole), not as
+            # chamfers of one edge, and cones fitted with facet normals up to 3 deg apart (a coarse STL): a
+            # countersink at a hole's mouth on a slanted face of the profile (synthetic crossaxis_004, 012, 014,
+            # 022) is no chamfer of one edge; only for an axis that failed with blends and such holes
+            from to2cad.exact import blends as blends_
+            _RULES.update(dict(refine=True, shallow=True, arc3=True))
+            _CSINK[0] = True
+            spread = blends_.CONE_SPREAD[0]
+            blends_.CONE_SPREAD[0] = np.sin(np.radians(3.0))
+            try:
+                r = _try_axis_fit(mesh, tol, log, axis, unsnapped=False)
+            finally:
+                _CSINK[0] = False
+                blends_.CONE_SPREAD[0] = spread
+            if r is not None and _tessellates(r.shape):
+                log("  2.5D: passes with countersinks on the holes along second axes")
                 return r
         return None
     finally:
@@ -2271,6 +2378,9 @@ def _reconstruct_body_(mesh, tol, log=print, snap=True, axis=None):
     if rholes:
         member = rmember if member is None else (member | rmember)
     planes, pmember = plane_patches(mv, k, tol, ignore=member)   # chamfers, slanted cuts
+    oncyl = probe = None
+    if _CSINK[0]:
+        planes, pmember, oncyl, probe = _planes_on_cylinders(mv, k, tol, planes, pmember, member, log)
     if (extended() or _SHARP[0]) and any(p_["j"] is None for p_ in planes):
         # (also in the sharp-corner attempt: top chamfers meeting chamfered corners, synthetic extrude_fillet_018)
         # a slanted face at a compound angle has no cut across the part; along an edge of the outline across k
@@ -2298,11 +2408,12 @@ def _reconstruct_body_(mesh, tol, log=print, snap=True, axis=None):
         planes = [p_ for q_, p_ in enumerate(planes) if not out_[q_]]
     ign = pmember if member is None else (member | pmember)
     from to2cad.exact import blends as blends_
-    bl, bmember, cones = blends_.blend_patches(mv, k, tol, ~_wall_or_cap(mv, k) & ~ign, log=log)
+    bl, bmember, cones = blends_.blend_patches(mv, k, tol, ~_wall_or_cap(mv, k) & ~ign
+                                               & (True if oncyl is None else ~oncyl), log=log)
     ign = ign | bmember                          # fillets and chamfers along edges
     bfeat = [dict(wall=_blend_wall_end(mv, c, k), faces=c, ext=(float(mv.vertices[np.unique(mv.faces[c])][:, k].min()),
                        float(mv.vertices[np.unique(mv.faces[c])][:, k].max()))) for c in bl]
-    cyls = [] if frac >= 0.999 else secondary_cylinders(mv, k, tol, log=log, ignore=ign,
+    cyls = [] if frac >= 0.999 else probe if probe else secondary_cylinders(mv, k, tol, log=log, ignore=ign,
                                                          max_fraction=0.1 if axis is None else 0.3)
     if cyls is None and groups:
         log(f"  2.5D along {AX[k]}: {len(groups)} revolved group(s), but the other off-axis faces "
@@ -2328,7 +2439,12 @@ def _reconstruct_body_(mesh, tol, log=print, snap=True, axis=None):
         log(f"  2.5D along {AX[k]}: {len(cyls)} off-axis cylinders; not tried (a model along another axis passes)")
         return None
     if cones:                                    # drill points of blind holes; others are blends
-        bl = bl + [c_["faces"] for c_ in blends_.attach_tips(cones, cyls, tol, log=log)]
+        left_ = blends_.attach_tips(cones, cyls, tol, log=log)
+        if _CSINK[0]:                            # countersinks of holes along second axes (the retry, _try_axis)
+            left_ = blends_.attach_csinks(left_, cyls, tol, log=log)
+        bl = bl + [c_["faces"] for c_ in left_]
+    if bl and any(c_["op"] == "cut" for c_ in cyls):
+        _HAD_HOLEBLENDS[0] = True
     if cyls:
         log(f"  2.5D along {AX[k]} ({100 * frac:.1f} % of the area) with {len(cyls)} off-axis "
             f"cylinder(s): " + ", ".join(f"{'boss' if c['op'] == 'add' else 'hole'} d={2 * c['r']:.3f}"
@@ -2539,6 +2655,8 @@ def _reconstruct_body_(mesh, tol, log=print, snap=True, axis=None):
                                 ref=(circ, lvls))
         if revs is None:
             return None
+        if cyls and any(f["op"] == "cut" for f in revs):
+            _HAD_REVCUTS[0] = True
         for f in revs:                           # a disk boss only touches the prism on its cylinder
             if f["op"] == "cut":
                 solid = solid.cut(f["solid"])
@@ -2581,6 +2699,7 @@ def _reconstruct_body_(mesh, tol, log=print, snap=True, axis=None):
     blist = []
     sharp = solid
     sizes = []                                   # every edge measurement, for the one-radius attempt
+    measured = []                                # the blends as measured (first and edge by edge), for _concave_first
     if bl and rholes:                            # a blend's facets where a rounded hole meets it are shaped by the
         bl = roundholes.away(mesh, bl, rholes, k, tol)   # hole too: they are left out of the measurement
     if bl or corners:
@@ -2588,6 +2707,8 @@ def _reconstruct_body_(mesh, tol, log=print, snap=True, axis=None):
             blist = _corner_blends_staged(mesh, solid, bl, corners, tol, log, sizes)
         else:
             blist = blends_.find_blends(mesh, solid, bl, tol, log=log, collect=sizes)
+            if blist:
+                measured.append([dict(b) for b in blist])
         try:
             # in the clean server (one child process for the run, not one per call: that cost seconds per blend
             # attempt on Windows, 00001107): OCC's unification crashed here (ABC 00003403) and ran past 2 GB (00006517)
@@ -2608,12 +2729,24 @@ def _reconstruct_body_(mesh, tol, log=print, snap=True, axis=None):
             _BF[0] = solid is not None
         if solid is None and not _over_budget(log, "measuring the blends again"):
             # each edge measured again from its cross-section
-            solid, blist = _robust_blends(mesh, sharp, bl, tol, log, sizes)
+            solid, blist = _robust_blends(mesh, sharp, bl, tol, log, sizes, measured)
             if solid is None:                    # one radius on every blended edge
                 solid, blist = _uniform_blends(mesh, sharp, bl, tol, log, sizes)
         if solid is None:
             if any(_corner_arcs(L, tol) for L in loops):
                 _SHARPENABLE.add(k)
+            for b4 in filter(None, (_concave_first(mesh, sharp, m_) for m_ in measured)):
+                # the measured blends, the concave ones first (_concave_first; synthetic roundstep_008, 012: OCC
+                # could make them in no other order); checked below as any other
+                try:
+                    from to2cad.exact.brep_helpers import safe_clean
+                    s4 = safe_clean(blends_.apply_blends_isolated(sharp, b4), log=log)
+                except Exception:                # noqa: BLE001
+                    continue
+                if s4.isValid() and len(s4.Solids()) == 1:
+                    log(f"  blends: the {len(b4)} blend group(s) made with the concave ones first")
+                    solid, blist = s4, b4
+                    break
             if solid is None:                    # the blends that can be made, patch by patch
                 solid, blist = _partial_blends(mesh, sharp, bl, tol, log)
             if solid is None:
@@ -2636,7 +2769,7 @@ def _reconstruct_body_(mesh, tol, log=print, snap=True, axis=None):
             and not _over_budget(log, "measuring the blends again"):
         # the blends as first measured fail the checks (a coarse fillet read at 4.83 for 5.08, ABC 00009412):
         # measured again from their cross-sections, kept when the checks then pass
-        s2, b2 = _robust_blends(mesh, sharp, bl, tol, log, sizes)
+        s2, b2 = _robust_blends(mesh, sharp, bl, tol, log, sizes, measured)
         if s2 is not None and rholes:
             s2 = roundholes.cut(s2, rholes, k, tol)
         if s2 is not None:
@@ -2662,6 +2795,29 @@ def _reconstruct_body_(mesh, tol, log=print, snap=True, axis=None):
                 from to2cad.exact import candidates
                 candidates.offer(s3, f"2.5D along {AX[k]} with one blend radius", tol, v3, d3[0], d3[1], log,
                                  extras=dict(prism25=_p25_extras(k, feats, cyls, revs, xcuts, b3)))
+    if bl and not corners and measured and not (valid and vol_err < 0.03 and dmax < 1.5 * tol and dback < 4 * tol) \
+            and not _over_budget(log, "the concave blends first"):
+        # still failing: the measured blends made again, the concave ones first (_concave_first), kept when the
+        # checks then pass. Synthetic roundstep (a step's foot filleted, then the top outline of the level under
+        # it): in the order measured OCC could not make them (010) or made them 0.48 mm off where the two meet
+        # (000; its edge-by-edge measurement, which splits the step's foot from the level's outline)
+        from to2cad.exact import blends as blends_
+        from to2cad.exact.brep_helpers import safe_clean
+        for b4 in filter(None, (_concave_first(mesh, sharp, m_) for m_ in measured)):
+            try:
+                s4 = safe_clean(blends_.apply_blends_isolated(sharp, b4), log=log)
+                if rholes:
+                    s4 = roundholes.cut(s4, rholes, k, tol)
+            except Exception:                    # noqa: BLE001
+                continue
+            ok4 = s4.isValid() and len(s4.Solids()) == 1
+            v4 = abs(mass_props(s4)[0] / mesh.volume - 1) if ok4 else np.inf
+            d4 = _distance_check(s4, mesh) if ok4 else (np.inf, np.inf)
+            log(f"  blends: the {len(b4)} blend group(s) again, the concave ones first: mesh->model "
+                f"{d4[0]:.4f} mm, model->mesh {d4[1]:.4f} mm")
+            if ok4 and v4 < 0.03 and d4[0] < 1.5 * tol and d4[1] < 4 * tol:
+                solid, blist, vol_err, valid, (dmax, dback) = s4, b4, v4, ok4, d4
+                break
     n_add = sum(f["op"] == "add" for f in feats)
     log(f"  2.5D along {AX[k]}: {len(lv)} levels, {n_add} extrusion(s) and {len(feats) - n_add} cut(s), "
         f"{len(revs)} revolved feature(s), "
@@ -2700,6 +2856,10 @@ EXTENDED = [False]
 
 _BAND = [False]       # cuts along second axes run on into the air past the prism's walls (crosscut.cross_cuts band)
 _HAD_XCUTS = [False]  # the axis attempt in progress has cuts along second axes
+_HAD_REVCUTS = [False]  # ... revolved cuts, and off-axis cylinders that may cross their axes
+_HAD_HOLEBLENDS = [False]  # ... blends, and holes along second axes (countersinks: _CSINK)
+_CSINK = [False]      # cones coaxial with holes along second axes are countersinks (blends.attach_csinks)
+_COMMON = [False]     # revolved cuts from what every half plane through the axis holds (revfeat.profile)
 
 
 def _slivers(solid, tol):
@@ -2935,5 +3095,6 @@ def _p25_extras(k, feats, cyls, revs, xcuts, blist):
 
 def _order_cyls(cyls):
     return [dict(op=c["op"], c=c["c"], d=c["d"], r=c["r"], t0=c["t0"], t1=c["t1"], tf=c["tf"],
-                 face_pt=c["face_pt"], through=c["through"], spans=c.get("spans", False), tip=c.get("tip"))
+                 face_pt=c["face_pt"], through=c["through"], spans=c.get("spans", False), tip=c.get("tip"),
+                 csink=c.get("csink"))
             for c in sorted(cyls, key=lambda c: c["op"] == "cut")]

@@ -507,11 +507,12 @@ def profile(mesh, k, tol, g, slabs, secs, prism=None):
     score = [sum(G[a].symmetric_difference(G[b]).area for b in range(len(G)) if b != a) for a in range(len(G))]
     e1, adds, cuts, _ = cands[int(np.argmin(score))]
     from to2cad.exact import prism25 as P25
-    if P25._BAND[0] and cuts and len(cands) >= 3:
+    if (P25._BAND[0] or P25._COMMON[0]) and cuts and len(cands) >= 3:
         # (the retry of an axis that failed with cuts along second axes) a cut along a second axis crossing the
         # group (a V-groove whose flank meets a countersunk hole, synthetic multislant_011) shows in the half
         # planes along it as a flat step the revolve would carry round the axis: only what every half plane
-        # holds is revolved
+        # holds is revolved. Also in the retry of an axis that failed with revolved cuts and off-axis
+        # cylinders: a hole through the group's axis (synthetic multifillet_009, _022)
         C = shapely.union_all(cuts)
         for c in cands:
             C = C.intersection(shapely.union_all(c[2]) if c[2] else shapely.Polygon())

@@ -614,6 +614,26 @@ def candidate_result(log=print, why="no later form passed", mesh=None, tol=None)
     return res
 
 
+def _rods_on_base(mesh, opts, tol, log=print):
+    """The hybrid's rods on a base (opts before_general, rods only: seconds) when they pass the distance check, else
+    None."""
+    from to2cad.exact import candidates
+    from to2cad.exact.prism25 import _distance_check
+    try:
+        with stage("hybrid"), candidates.paused():
+            h = opts["before_general"](rods_only=True)
+    except Exception as e:                       # noqa: BLE001: the next forms are tried
+        log(f"  hybrid (rods): failed ({type(e).__name__}: {str(e)[:60]})")
+        return None
+    if h is None or h.shape is None or not h.extras.get("passed", False):
+        return None
+    try:
+        d1, d2 = _distance_check(h.shape, mesh)
+    except Exception:                            # noqa: BLE001
+        return None
+    return h if d1 <= 1.5 * tol and d2 <= 4 * tol else None
+
+
 def _prefer_rods(mesh, opts, res, tol, log=print):
     """An accepted composition, or the hybrid's rods on a base when they also pass the distance check: the
     hybrid's model is the part's own features (plate_wall_truss: 15 faces within 1e-7 of the true CAD, with a
@@ -774,6 +794,17 @@ def _reconstruct(mesh, opts, spec=None, log=print):
                 res = None
             if res is not None:
                 return res
+    rods_tried = False
+    if opts.get("compose", True) and opts.get("prism25", True) and opts.get("before_general") is not None:
+        # the hybrid's rods on a base before the composition (seconds; the composition takes minutes): kept when they
+        # pass the distance check, as _prefer_rods keeps them over an accepted composition. A plate with arches
+        # (synthetic hyb_plate_arches) took 240 s in the 2.5D attempts and the composition, then 10 s in the
+        # hybrid, and no time was left for its scripts (21 of 50 without a SolidWorks script)
+        rods_tried = True
+        h = _rods_on_base(mesh, opts, tol, log)
+        if h is not None:
+            log("  hybrid: the rods on a base pass; the composition is not run")
+            return h
     if opts.get("compose", True) and opts.get("prism25", True):
         # extrusions along several directions composed by union and cut (exact/compose.py): accepted when it
         # passes the checks, otherwise its solid is offered as an approximate candidate; not inside the hybrid's
@@ -790,7 +821,7 @@ def _reconstruct(mesh, opts, spec=None, log=print):
                 log(f"  compose: failed ({type(e).__name__}: {str(e)[:80]})")
                 res = None
         if res is not None:
-            return _prefer_rods(mesh, opts, res, tol, log)
+            return res if rods_tried else _prefer_rods(mesh, opts, res, tol, log)
     if opts.get("prism25", True):               # a polyhedral part: the STL's own planar faces (exact/polyhedron.py)
         from to2cad.exact import polyhedron
         try:

@@ -88,7 +88,7 @@ def _cone(mesh, comp, tol):
     if m @ d < 0:
         d = -d
     s_ = n @ d
-    if np.abs(s_ - s_.mean()).max() > np.sin(np.radians(1.0)) or not 0.05 < abs(s_.mean()) < 0.98:
+    if np.abs(s_ - s_.mean()).max() > CONE_SPREAD[0] or not 0.05 < abs(s_.mean()) < 0.98:
         return None
     X = mesh.triangles_center[comp]
     A, *_ = np.linalg.lstsq(n, np.einsum("ij,ij->i", n, X), rcond=None)
@@ -99,7 +99,48 @@ def _cone(mesh, comp, tol):
     ca = np.sqrt(1 - s_.mean() ** 2)
     if np.abs(rad * ca - np.abs(t) * abs(s_.mean())).max() > tol:
         return None
-    return dict(faces=comp, d=d, apex=A, s=float(s_.mean()))
+    return dict(faces=comp, d=d, apex=A, s=float(s_.mean()), V=V)
+
+
+CONE_SPREAD = [np.sin(np.radians(1.0))]   # largest spread of the facet normals' angle to a cone's axis (sine)
+
+
+def attach_csinks(cones, cyls, tol, log=print):
+    """Countersinks: a cone coaxial with a hole along a second axis, widening from the hole's radius out through
+    the part's surface (a 90 deg countersink at a hole's mouth on a slanted or curved face, where it is no chamfer
+    of one edge: synthetic crossaxis). Sets cy["csink"] (the cone cut: base point and direction outward, radii,
+    height, included angle) and the cone's faces into cy["faces"]; returns the cones left over."""
+    from to2cad.mesh.snap2d import nice
+    rest = []
+    for cn in cones:
+        for cy in cyls:
+            if cy["op"] != "cut":
+                continue
+            c, d = np.asarray(cy["c"], float), np.asarray(cy["d"], float)
+            if np.linalg.norm(np.cross(cn["d"], d)) > 2e-3 or np.linalg.norm(np.cross(cn["apex"] - c, d)) > 2 * tol:
+                continue
+            a = float(np.degrees(np.arcsin(min(1.0, abs(cn["s"])))))
+            a = nice(2 * a, 0.5) / 2                        # half the included angle, to a clean value
+            ta = float((cn["apex"] - c) @ d)
+            tv = (np.asarray(cn["V"], float) - c) @ d       # the cone's vertices along the hole's axis
+            tmin, tmax = float(tv.min()), float(tv.max())
+            u = 1.0 if ta < tmin else -1.0 if ta > tmax else 0.0
+            if u == 0.0:
+                continue
+            tr = ta + u * cy["r"] / np.tan(np.radians(a))   # where the cone's radius is the hole's
+            near, far = (tmin, tmax) if u > 0 else (tmax, tmin)
+            if abs(tr - near) > max(4 * tol, 0.25 * cy["r"]):
+                continue
+            h = abs(far - tr) + cy["r"]                     # on past the surface (air)
+            base = c + tr * d
+            cy["csink"] = dict(base=tuple(map(float, base)), u=tuple(map(float, u * d)), r0=float(cy["r"]),
+                               r1=float(cy["r"] + h * np.tan(np.radians(a))), h=float(h), angle=float(2 * a))
+            cy["faces"] = list(cy.get("faces", [])) + list(map(int, cn["faces"]))
+            log(f"  countersink: {2 * a:g} deg on the hole d={2 * cy['r']:g}")
+            break
+        else:
+            rest.append(cn)
+    return rest
 
 
 def attach_tips(cones, cyls, tol, log=print):

@@ -847,13 +847,15 @@ def status(info):
 
 # the generated set: one folder per generator, numbered in this order (the order of run_to2cad's report). Each holds
 # 50 cases (seeds 0-49), or 25 (seeds 0-24) for the rarer forms and the ABC-like sets. The solid masses (type 10) are
-# not in it: lofted spline lumps and fused spheres test the TO classifier, not a form CAD parts take
+# not in it: lofted spline lumps and fused spheres test the TO classifier, not a form CAD parts take; nor is
+# gen_hybrid's plate_dome (a bowl hanging under a plate), parked for the same reason, its place (16) taken by a
+# mounting flange with a turned hub (hyb_flange_hub)
 ABC_LIKE = ['patterns', 'turned', 'crossaxis', 'chamfered', 'shelled', 'tubes', 'multifillet', 'multislant', 'roundstep']
 SETS = ['extrude', 'stepped', 'heightfield', 'sandwich', 'axisym', 'plates', 'rodframe', 'curved', 'shell',
         'extrude_fillet', 'stepped_fillet', 'axisym_fillet',
-        'hyb_mix3', 'hyb_mix4', 'hyb_plate_arches', 'hyb_plate_dome', 'hyb_plate_rods', 'hyb_plate_truss_arch',
+        'hyb_mix3', 'hyb_mix4', 'hyb_plate_arches', 'hyb_flange_hub', 'hyb_plate_rods', 'hyb_plate_truss_arch',
         'hyb_plate_wall_truss', 'hyb_two_plates_truss'] + ABC_LIKE
-SIZE = dict(dict.fromkeys(SETS, 50), hyb_plate_dome=25, **dict.fromkeys(ABC_LIKE, 25))
+SIZE = dict(dict.fromkeys(SETS, 50), hyb_flange_hub=25, **dict.fromkeys(ABC_LIKE, 25))
 
 
 def set_folder(gen):

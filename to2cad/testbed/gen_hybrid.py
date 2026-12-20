@@ -1,9 +1,10 @@
 """Randomized hybrid (type 11) test models built from clearly separated members: flat plates, straight rods
 (single struts and planar trusses), curved rods (arches and bent legs) and thin doubly curved shells (ellipsoidal
-domes and bowls). Eleven templates, each a different combination of two or three member kinds, and composed
+domes and bowls), and turned hubs. Twelve templates, each a different combination of two or three member kinds (a
+mounting flange: a plate and a turned hub), and composed
 parts (mix3, mix4): a base (a plate or an extruded block) with features of 2 or 3 other kinds (struts, arches, a
 dome, an extruded boss, a turned post, an ellipsoidal lump, a wall), each on its own part of the base's top face.
-375 hybrids in the default set: 50 per template (seeds 0-49; plate_dome 25, a rare form) for the 6 templates not
+375 hybrids in the default set: 50 per template (seeds 0-49; flange_hub 25) for the 6 templates not
 parked and mix3 and mix4, each in its own folder (gen_random.set_folder: 13_hyb_mix3 ...); a parked template, made
 only when named, goes to data/parked/hyb_TEMPLATE.
 
@@ -172,6 +173,66 @@ def t_plate_dome(rng):
             cq.Matrix([[a - st, 0, 0, c[0]], [0, b - st, 0, c[1]], [0, 0, t + 2, -1]]))))
     M.append(dome(c, a, b, rng.uniform(0.6, 1.2) * min(a, b), st, down=down))
     return M
+
+
+def hub(c, t, rb, Ro, H, rf, ch, cb=None, spigot=None):
+    """A turned hub standing on a plate's top face (z = t) at c, axis z: outer radius Ro, height H above the plate,
+    its root filleted rf (the arc ends tangent to the plate's top face), its top outer edge chamfered ch (0: sharp),
+    a bore rb through it, cb = (radius, depth) a counterbore from the top, spigot = (radius, length) a pilot under
+    the plate. Its foot reaches into the plate (to t / 2), where the fuse hides it."""
+    z0, pts = (-spigot[1], [(spigot[0], -spigot[1]), (spigot[0], t / 2)]) if spigot else (t / 2, [])
+    w = cq.Workplane('XZ').moveTo(rb, z0)
+    for p in pts + [(Ro + rf, t / 2 if spigot else z0), (Ro + rf, t)]:
+        w = w.lineTo(*p)
+    k = rf * (1 - math.sqrt(0.5))
+    w = w.threePointArc((Ro + k, t + k), (Ro, t + rf))
+    top = [(Ro, t + H - ch), (Ro - ch, t + H)] if ch > 0 else [(Ro, t + H)]
+    top += [(cb[0], t + H), (cb[0], t + H - cb[1]), (rb, t + H - cb[1])] if cb else [(rb, t + H)]
+    for p in top:
+        w = w.lineTo(*p)
+    s = wp(w.close().revolve(360, (0, 0, 0), (0, 1, 0)))
+    return ('hub', s.translate(cq.Vector(c[0], c[1], 0)))
+
+
+def t_flange_hub(rng):
+    """A mounting flange: a plate (corners sharp or rounded) with bolt holes at its corners or on a bolt circle and
+    a turned hub on it (root fillet, top chamfer, bore through the plate, sometimes a counterbore or a pilot
+    spigot under the plate), as on motor, bearing and pulley mounts."""
+    L, W, t = rng.uniform(80, 150), rng.uniform(80, 150), rng.uniform(6, 12)
+    if rng.random() < 0.4:
+        W = L                                                  # a square flange
+    Ro = rng.uniform(0.15, 0.27) * min(L, W)
+    H = rng.uniform(0.6, 1.6) * Ro
+    rf = rng.uniform(1.5, min(6.0, 0.25 * H))
+    ch = rng.uniform(0.5, 2.5) if rng.random() < 0.7 else 0.0
+    rb = rng.uniform(0.35, 0.6) * Ro
+    cb = (rng.uniform(rb + 2, Ro - ch - 3), rng.uniform(0.2, 0.45) * H) if rng.random() < 0.4 and \
+        Ro - ch - 3 > rb + 2 else None
+    spigot = (rng.uniform(rb + 3, Ro - 1), rng.uniform(3, 8)) if rng.random() < 0.3 and Ro - 1 > rb + 3 else None
+    c = (L / 2 + rng.uniform(-0.05, 0.05) * L, W / 2 + rng.uniform(-0.05, 0.05) * W)
+    s = wp(box(L, W, t))
+    rc = rng.uniform(3, 0.15 * min(L, W)) if rng.random() < 0.5 else 0.0
+    if rc:
+        s = wp(cq.Workplane('XY').add(s).edges('|Z').fillet(rc))
+    hr = rng.uniform(2.5, 0.05 * min(L, W) + 2)
+    clear = Ro + rf + hr + 3                                   # bolt holes clear of the hub's root fillet
+    holes = []
+    if rng.random() < 0.5:                                     # at the corners
+        e = max(hr + 3, rc + hr) if rc else hr + 3
+        e = rng.uniform(e, e + 0.06 * min(L, W))
+        holes = [(x, y) for x in (e, L - e) for y in (e, W - e)]
+    else:                                                      # on a bolt circle round the hub
+        Rmax = min(c[0], L - c[0], c[1], W - c[1]) - hr - 3
+        if Rmax < clear:
+            raise Bad('no room for a bolt circle')
+        Rb, n, a0 = rng.uniform(clear, Rmax), int(rng.integers(3, 7)), rng.uniform(0, math.pi)
+        holes = [(c[0] + Rb * math.cos(a0 + 2 * math.pi * i / n), c[1] + Rb * math.sin(a0 + 2 * math.pi * i / n))
+                 for i in range(n)]
+    if any(math.hypot(x - c[0], y - c[1]) < clear for x, y in holes):
+        raise Bad('bolt hole under the hub')
+    for x, y in holes + [c]:
+        s = s.cut(cq.Solid.makeCylinder(rb if (x, y) == c else hr, t + 2, cq.Vector(x, y, -1)))
+    return [('plate', s), hub(c, t, rb, Ro, H, rf, ch, cb, spigot)]
 
 
 def legs(rng, c, a, b, h, st, r, curved, z0=0.0, spread=1.6):
@@ -397,6 +458,7 @@ def composed(rng, nk):
 TEMPLATES = [('plate_rods', t_plate_rods, ['plate', 'rod']),
              ('plate_arches', t_plate_arches, ['plate', 'curved rod']),
              ('plate_dome', t_plate_dome, ['plate', 'shell']),
+             ('flange_hub', t_flange_hub, ['plate', 'hub']),
              ('dome_struts', lambda g: t_dome_legs(g, False), ['shell', 'rod']),
              ('dome_arches', lambda g: t_dome_legs(g, True), ['shell', 'curved rod']),
              ('plate_struts_dome', lambda g: t_plate_struts_dome(g, False), ['plate', 'rod', 'shell']),
@@ -407,15 +469,17 @@ TEMPLATES = [('plate_rods', t_plate_rods, ['plate', 'rod']),
              ('plate_wall_truss', t_plate_wall_truss, ['plate', 'rod']),
              ('mix3', lambda g: composed(g, 3), 3),
              ('mix4', lambda g: composed(g, 4), 4)]
-COUNT = {'plate_dome': 25}                   # a plate with a dome on it: rare in practice; each other template 50
+COUNT = {'flange_hub': 25}                   # each other template 50
 # composed parts past COUNT kept for what they found when there were 250 mix3 and 200 mix4 (exact-generated-p16,
 # 2026-12-07): mix3_200, mix4_170 failed, mix4_187 rejected; mix3_143, mix3_156, mix4_145, mix4_151, mix4_168 built
 # without a feature script. Seeds 0-99 hold the other failures and rejections (mix3_017, mix3_099, mix4_098).
 EXTRA = {}     # (they were mix3 143, 156, 200 and mix4 145, 151, 168, 170, 187; the set now holds seeds 0-49 only)
 # rods or arches on a dome, and arches on a truss, are not reconstructed yet (every case stopped at the time limit,
 # synthetic-cad-p138): these templates are made only when named with --only (run_to2cad.DEFERRED likewise), so a
-# default run writes 8 templates, 468 hybrids
-PARKED = ['dome_struts', 'dome_arches', 'plate_struts_dome', 'plate_arches_dome', 'truss_arches']
+# default run writes 8 templates, 375 hybrids
+# a plate with a dome on it or a bowl under it (plate_dome) is not a form CAD parts take: parked (2026-12-19), its
+# place in the set taken by flange_hub
+PARKED = ['dome_struts', 'dome_arches', 'plate_struts_dome', 'plate_arches_dome', 'truss_arches', 'plate_dome']
 
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'data', 'synthetic-cad')
@@ -505,7 +569,7 @@ def make(job):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('out', nargs='?', default=OUT)
-    ap.add_argument('--n', type=int, help='cases per template, seeds 0 to N-1 (default: 50; plate_dome 25)')
+    ap.add_argument('--n', type=int, help='cases per template, seeds 0 to N-1 (default: 50; flange_hub 25)')
     ap.add_argument('--jobs', type=int, default=max(1, (os.cpu_count() or 2) - 1))
     ap.add_argument('--only', nargs='*', help='templates to make (the PARKED ones are made only when named here)')
     ap.add_argument('--envelope', action='store_true', help='also write <case>_envelope.stl (TO classifier tests)')
