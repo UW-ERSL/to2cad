@@ -6,11 +6,82 @@ script makes the part, the frame's script then adds its features to the same par
 frame's sweeps and revolves merge with the base. The frame's stage volumes include the base. Each piece's own
 checks run as in its own script.
 """
+import numpy as np
 
 
-def piece_script(res, name):
+def _clip_loop(L, v0, up):
+    """Loop L of a revolved profile (a, v) cut at v = v0, keeping v >= v0 (up) or v <= v0; lines are cut, arcs must
+    lie whole on the kept side. L itself when nothing is cut, None when an arc crosses the line or nothing is left."""
+    from to2cad.exact.prism25 import Loop
+    keep = lambda q: (q[1] >= v0 - 1e-9) if up else (q[1] <= v0 + 1e-9)
+    if all(keep(q) for e in L.edges for q in e[1:] if e[0] in ("line", "arc")):
+        return L
+    out, pend = [], None                         # pend: the point where the loop left the kept side
+    for e in L.edges:
+        if e[0] == "arc":
+            if not all(keep(q) for q in e[1:]):
+                return None
+            if pend is not None:
+                out.append(("line", pend, e[1]))
+                pend = None
+            out.append(e)
+            continue
+        if e[0] != "line":
+            return None
+        a, b = np.asarray(e[1], float), np.asarray(e[2], float)
+        ka, kb = keep(a), keep(b)
+        cut = lambda: a + (b - a) * ((v0 - a[1]) / (b[1] - a[1]))
+        if ka and kb:
+            if pend is not None:
+                out.append(("line", pend, a))
+                pend = None
+            out.append(("line", a, b))
+        elif ka and not kb:
+            x = cut()
+            if pend is not None:
+                out.append(("line", pend, a))
+                pend = None
+            out.append(("line", a, x))
+            pend = x
+        elif kb and not ka:
+            x = cut()
+            if pend is not None:
+                out.append(("line", pend, x))
+                pend = None
+            out.append(("line", x, b))
+        elif pend is None:
+            return None                          # the loop starts off the kept side: not handled
+    if pend is not None:                         # back to the first edge's start
+        out.append(("line", pend, np.asarray(out[0][1], float)))
+    out = [e for e in out if not (e[0] == "line" and np.linalg.norm(np.asarray(e[1]) - np.asarray(e[2])) < 1e-9)]
+    return Loop(out, L.area) if len(out) >= 2 else None
+
+
+def _clipped_p25(p25, n, d, side):
+    """p25 with its revolved profiles cut at the split plane n . x = d (the prism axis along n), keeping the piece's
+    side: a profile reaching past the plane into the piece beyond it (a standoff's root fillet, extended under the
+    plate's top face, synthetic mix4_004) adds no material to the part there, and the piece's checks in
+    SolidWorks, which measure what the piece adds to the part, then miss it (65 mm^3). The part is unchanged.
+    p25 itself when nothing needs cutting or the cut is not possible."""
+    k = p25["axis"]
+    n = np.asarray(n, float)
+    revs = p25.get("revolved") or []
+    if not revs or abs(abs(n[k]) - 1) > 1e-9:
+        return p25
+    v0, up = float(d) * float(np.sign(n[k])), (side * np.sign(n[k])) > 0
+    out, changed = [], False
+    for ft in revs:
+        loops = [_clip_loop(L, v0, up) for L in ft["loops"]]
+        if any(L is None for L in loops):
+            return p25
+        changed |= any(L is not L0 for L, L0 in zip(loops, ft["loops"]))
+        out.append(dict(ft, loops=loops))
+    return dict(p25, revolved=out) if changed else p25
+
+
+def piece_script(res, name, clip=None):
     """SolidWorks script of a piece's result (the writers pipeline.save uses, in its order). ValueError if the
-    piece has none."""
+    piece has none. clip: (n, d, side) of a split's plane, for a piece of a split (_clipped_p25)."""
     ex = res.extras
     if ex.get("quadshell") is not None:
         from to2cad.solidworks.swellipsoid import solidworks_ellipsoids_script
@@ -29,7 +100,8 @@ def piece_script(res, name):
         return solidworks_plates_script(ex.get("plates") or ex["oblique"], name)
     if ex.get("prism25") is not None:
         from to2cad.solidworks.swgen import solidworks_script
-        return solidworks_script(ex["prism25"], name)
+        p25 = ex["prism25"] if clip is None else _clipped_p25(ex["prism25"], *clip)
+        return solidworks_script(p25, name)
     raise ValueError("the piece has no SolidWorks form (" + ", ".join(k for k in ("split", "brep", "freeform")
                                                                      if ex.get(k) is not None) + ")")
 
@@ -59,7 +131,9 @@ def split_script(sp, name):
         if kind == "ellipsoids":
             code, shape = solidworks_ellipsoids_script(pl, label), quadshell.build(pl)
         elif kind == "exact":
-            code, shape = piece_script(pl, label), pl.shape
+            n_, d_ = np.asarray(sp["n"], float), float(sp["d"])
+            side = 1.0 if float(np.asarray(pl.shape.Center().toTuple()) @ n_) > d_ else -1.0
+            code, shape = piece_script(pl, label, clip=(n_, d_, side)), pl.shape
         elif kind in ("frame", "rods"):
             # rods standing on the cut: their ends near the cut are carried on past it (hybrid._rods_on_cut), into
             # the pieces on its other side, which are built first; the part is not cut back (the final check on the

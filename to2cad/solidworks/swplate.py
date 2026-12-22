@@ -205,6 +205,49 @@ def _filled(p, union, g, log=print):
     return [face_of(M)]
 
 
+def _void_plates(union, plates):
+    """Plates that fill the closed voids of union (dec["fill"]: the model filled a void where panels cross, as
+    panels._fill_voids; synthetic frames_flat_029, 0.027 mm^3 at the joint of its two panels). For each void, along
+    the plates' normals in turn: the void's outline seen along the normal, extruded over the void's extent; kept
+    when the union with it gains the void's volume and has no void left."""
+    from shapely.geometry import Polygon
+    from shapely.ops import unary_union
+    out = []
+    solid = max(union.Solids(), key=lambda q: q.Volume())
+    outer = max(solid.Shells(), key=lambda q: q.BoundingBox().DiagonalLength)
+    full = cq.Solid.makeSolid(outer)
+    for sh in solid.Shells():
+        if sh.isSame(outer):
+            continue
+        void = abs(cq.Solid.makeSolid(sh).Volume())
+        vs, ts = sh.tessellate(1e-3, 0.1)
+        V = np.array([v.toTuple() for v in vs])
+        normals = []
+        for q in plates:
+            n = np.asarray(q["normal"], float)
+            if q.get("dir") is None and not any(abs(n @ m) > 1 - 1e-9 for m in normals):
+                normals.append(n)
+        for n in normals:
+            turns, R = turns_to_z(n)
+            R = np.asarray(R, float)
+            W = V @ R.T
+            poly = unary_union([Polygon(W[list(t), :2]) for t in ts if Polygon(W[list(t), :2]).area > 1e-12])
+            if poly.geom_type != "Polygon":
+                continue
+            poly = poly.simplify(1e-7)
+            c0, c1 = float(W[:, 2].min()), float(W[:, 2].max())
+            pts = [cq.Vector(*(R.T @ np.array([u, v, c0]))) for u, v in list(poly.exterior.coords)[:-1]]
+            face = cq.Face.makeFromWires(cq.Wire.makePolygon(pts, close=True))
+            pl = dict(normal=n, c0=c0, c1=c1, faces=[face])
+            got = union.fuse(_plate_solid(pl)).clean()
+            if (len(got.Solids()) == 1 and len(got.Solids()[0].Shells()) == len(solid.Shells()) - 1
+                    and abs(got.Volume() - union.Volume() - void) <= 1e-3 + 1e-6 * full.Volume()):
+                out.append(pl)
+                union = got
+                break
+    return out
+
+
 def solidworks_plates_script(dec, name, nd=6):
     plates = dec["plates"]
     axis_of = lambda p: next((k for k in range(3) if abs(abs(p["normal"][k]) - 1) < 1e-9), None)
@@ -232,6 +275,14 @@ def solidworks_plates_script(dec, name, nd=6):
         entries.append(dict(p=p, name=f"Plate {n} (t {p['c1'] - p['c0']:.4g})", op="add", volume=v, com=np.array(c),
                             before=before, faces=p["faces"], lo=p["c0"], hi=p["c1"], normal=p["normal"]))
         before = np.array(c)
+    if dec.get("fill"):                          # a closed void where panels cross: filled, as the model
+        for n, p in enumerate(_void_plates(union, plates), 1):
+            union = union.fuse(_plate_solid(p)).clean()
+            v, c = mass_props(union)
+            entries.append(dict(p=p, name=f"Fill {n} (t {p['c1'] - p['c0']:.4g})", op="add", volume=v,
+                                com=np.array(c), before=before, faces=p["faces"], lo=p["c0"], hi=p["c1"],
+                                normal=p["normal"]))
+            before = np.array(c)
     if dec["trim"] is not None:                  # cut away what sticks out of each box face
         lo_b, hi_b = (np.asarray(x, float) for x in dec["trim"])
         for k in range(3):

@@ -765,7 +765,8 @@ def _write_sw(shape, extras, swname, out_dir, sw_unit, sw_mm, files, res, log, h
     """SWNAME.py for the model (shape, extras), checked on the API stand-in; its line goes to the log and to
     res.report. head: lines written first (an approximate model's note)."""
     if not any(extras.get(k_) is not None for k_ in ("prism25", "revolve", "plates", "oblique", "rods", "tubes",
-                                                     "heightfield", "quadshell", "hybrid", "split", "compose")):
+                                                     "heightfield", "quadshell", "hybrid", "split", "compose",
+                                                     "panels")):
         return
     from to2cad.solidworks.swgen import solidworks_script, solidworks_revolve_script, verify_with_standin, with_units
     from to2cad.scriptrun import time_left
@@ -794,6 +795,9 @@ def _write_sw(shape, extras, swname, out_dir, sw_unit, sw_mm, files, res, log, h
             code = rods_sw(extras["rods"], swname)
         elif extras.get("revolve") is not None:
             code = solidworks_revolve_script(extras["revolve"], shape, swname)
+        elif extras.get("panels") is not None:       # a panel frame with rounded or tapered bars
+            from to2cad.solidworks.swpanels import solidworks_panels_script
+            code = solidworks_panels_script(extras["panels"], shape, swname)
         elif extras.get("plates") is not None or extras.get("oblique") is not None:
             from to2cad.solidworks.swplate import solidworks_plates_script
             code = solidworks_plates_script(extras.get("plates") or extras["oblique"], swname)
@@ -814,13 +818,28 @@ def _write_sw(shape, extras, swname, out_dir, sw_unit, sw_mm, files, res, log, h
     elif code is not None:
         # both default-direction conventions for cuts and bosses must give the same part
         # rod frames and height fields: 3D lines, sweeps and spline sections, no sketch dimensions
-        dims = extras.get("rods") is None and extras.get("tubes") is None and \
+        dims = extras.get("rods") is None and extras.get("tubes") is None and extras.get("panels") is None and \
             extras.get("heightfield") is None
         with stage("SW script"):
             ok1, m1 = verify_with_standin(code, shape, tol_, cut_reversed=True, boss_reversed=False,
                                           dims=dims)
             ok2, m2 = (ok1, m1) if not dims else verify_with_standin(code, shape, tol_, cut_reversed=False,
                                                                      boss_reversed=True)
+    if (code is not None and not no_check and not (ok1 and ok2) and "\nROUND_DIGITS = " in code
+            and "WrongShape" not in (m1 if not ok1 else m2)
+            and (extras.get("plates") is not None or extras.get("oblique") is not None)
+            and (time_left() is None or time_left() > 0)):
+        # a plates script whose body is off the model in a direction convention: again with every extrusion direction
+        # of a thin plate tried and the closest centre of mass kept (swgen CLOSEST); kept only when it passes both. A
+        # WrongShape is written as it is (below), so it is not tried again (the retry took 240 s on frames_flat_029)
+        code2 = code.replace("\nROUND_DIGITS = ", "\nCLOSEST = True                  # every extrusion direction "
+                             "tried, the closest kept\nROUND_DIGITS = ", 1)
+        with stage("SW script"):
+            c1, n1 = verify_with_standin(code2, shape, tol_, cut_reversed=True, boss_reversed=False)
+            c2, n2 = (c1, n1) if not c1 else verify_with_standin(code2, shape, tol_, cut_reversed=False,
+                                                                 boss_reversed=True)
+        if c1 and c2:
+            code, ok1, ok2, m1, m2 = code2, True, True, n1, n2
     # plates turned by angles that are not quarter turns: the stand-in's booleans (OCC) can be wrong
     # where plates meet on coincident faces, so a wrong shape there does not reject the script; it is
     # written and marked "CadQuery check failed" (SolidWorks' own volume checks still run in it)

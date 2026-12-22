@@ -342,7 +342,11 @@ def t_plate_wall_truss(rng):
 # A base body (a plate, or a thick block: an extruded profile) with 1 to 3 features of other kinds standing on
 # its top face, one feature to a cell of a 2 x 2 grid; through holes go in the free cells only, so every foot
 # stays clear of them. Kinds: the base's and one per feature, all different.
-FEATURES = ['rod', 'curved rod', 'shell', 'extrude', 'axisym', 'mass', 'plate']
+# (an ellipsoidal dome shell and an ellipsoidal lump, 'shell' and 'mass', were features here until 2026-12-20: a
+# triaxial ellipsoid is not a form CAD parts take, and two of them need two Scale features in SolidWorks; their
+# makers stay for the TO set. A standoff and a pocket, frequent on real plates, took their place.)
+FEATURES = ['rod', 'curved rod', 'standoff', 'extrude', 'axisym', 'pocket', 'plate']
+CUT_KINDS = ('pocket',)           # features that take material away from the base
 
 
 def f_rod(rng, c, h, zt):
@@ -415,6 +419,42 @@ def f_lump(rng, c, h, zt):
     return [('mass', e.intersect(wp(box(2 * a + 2, 2 * b + 2, cz + 2, c[0] - a - 1, c[1] - b - 1, zt - 1))))]
 
 
+def f_standoff(rng, c, h, zt):
+    """A standoff: a round boss with its foot filleted, a blind hole down its middle (into the base, to half its
+    thickness), the top edge chamfered or not, sometimes a counterbore."""
+    Ro = rng.uniform(0.25, 0.45) * min(h)
+    H = rng.uniform(0.8, 2.0) * Ro
+    rf = rng.uniform(1.0, min(4.0, 0.3 * H))
+    rb = rng.uniform(0.3, 0.55) * Ro
+    ch = rng.uniform(0.5, 1.5) if rng.random() < 0.6 else 0.0
+    cb = (rng.uniform(rb + 1.0, Ro - ch - 1.5), rng.uniform(0.2, 0.4) * H) \
+        if rng.random() < 0.35 and Ro - ch - 1.5 > rb + 1.0 else None
+    return [('standoff', hub(c, zt, rb, Ro, H, rf, ch, cb)[1])]
+
+
+def f_pocket(rng, c, h, zt):
+    """A pocket cut into the base: a rounded rectangle, its floor edges filleted or not, or a slot through it
+    (rounded ends)."""
+    L, W = rng.uniform(0.9, 1.4) * h[0], rng.uniform(0.6, 1.1) * h[1]
+    if rng.random() < 0.3:                                     # a through slot
+        w = rng.uniform(0.15, 0.3) * min(L, W) * 2
+        s = wp(cq.Workplane('XY', origin=(c[0], c[1], -1)).slot2D(L, w, float(rng.uniform(0, 180))).extrude(zt + 2))
+        return [('pocket', s)]
+    dp = rng.uniform(0.3, 0.6) * zt
+    rc = rng.uniform(0.1, 0.25) * min(L, W)
+    s = wp(cq.Workplane('XY').box(L, W, dp + 1, centered=False).translate((c[0] - L / 2, c[1] - W / 2, zt - dp))
+           .edges('|Z').fillet(rc))
+    if rng.random() < 0.5:                                     # the floor's edges filleted
+        rfl = rng.uniform(0.3, 0.8) * min(rc, dp)
+        try:
+            s2 = wp(cq.Workplane('XY').add(s).faces('<Z').edges().fillet(rfl))
+            if s2.isValid():
+                s = s2
+        except Exception:
+            pass
+    return [('pocket', s)]
+
+
 def f_wall(rng, c, h, zt):
     """A rib: a thin wall standing across the cell, at an angle to the base's edges."""
     t = rng.uniform(3, 5)
@@ -425,7 +465,7 @@ def f_wall(rng, c, h, zt):
 
 
 MAKERS = {'rod': f_rod, 'curved rod': f_arch, 'shell': f_dome, 'extrude': f_boss, 'axisym': f_post,
-          'mass': f_lump, 'plate': f_wall}
+          'mass': f_lump, 'plate': f_wall, 'standoff': f_standoff, 'pocket': f_pocket}
 
 
 def composed(rng, nk):
@@ -494,21 +534,27 @@ def build(name, fn, kinds, seed, attempts=range(30)):
             continue
         vol = {}
         for k, s in M:
-            if k != 'node':
+            if k != 'node' and k not in CUT_KINDS:
                 vol[k] = vol.get(k, 0.0) + s.Volume()
         tot = sum(vol.values())
         share = {k: v / tot for k, v in vol.items()}
+        cuts = {k for k, _ in M if k in CUT_KINDS}
         if isinstance(kinds, int):                             # a composed part: that many kinds, smaller shares
-            if len(share) != kinds or any(v < (0.005 if 'rod' in k else 0.01) for k, v in share.items()):
+            if len(share) + len(cuts) != kinds or any(v < (0.005 if 'rod' in k else 0.01) for k, v in share.items()):
                 continue
         elif set(share) != set(kinds) or any(v < (MIN_SHARE_ROD if 'rod' in k else MIN_SHARE)
                                              for k, v in share.items()):
             continue
         s = M[0][1]
-        for _, p in M[1:]:
-            s = s.fuse(p)
+        for k, p in M[1:]:
+            if k not in CUT_KINDS:
+                s = s.fuse(p)
+        for k, p in M[1:]:                                     # pockets last, into the base
+            if k in CUT_KINDS:
+                s = s.cut(p)
         s = s.clean()
-        if not s.isValid() or len(s.Solids()) != 1 or s.Volume() < 0.85 * tot:   # OCC can drop members silently
+        lost = sum(p.Volume() for k, p in M if k in CUT_KINDS)
+        if not s.isValid() or len(s.Solids()) != 1 or s.Volume() < 0.85 * tot - lost:   # OCC can drop members silently
             continue
         return s, share, attempt, [k for k, _ in M if k != 'node']
     raise RuntimeError('no valid draw in attempts %s' % list(attempts))
@@ -545,7 +591,7 @@ def make(job):
             first = attempt if spin == 0 else first
             s, dom = wp(cadtrace.unwrap(s_t)), wp(cadtrace.unwrap(dom_t))
             info = dict(type=11, type_name='hybrid', generator='hyb_' + name, template=name, seed=seed,
-                        attempt=attempt, spin=spin, kinds=sorted(share), shares={k: round(v, 3) for k, v in share.items()},
+                        attempt=attempt, spin=spin, kinds=sorted(set(share) | {m for m in members if m in CUT_KINDS}), shares={k: round(v, 3) for k, v in share.items()},
                         members=members, volume=s.Volume())
             info.update(cadtrace.save(d, base, tr, s_t, dom_t, 'gen_hybrid.%s, seed %d, attempt %d%s' % (
                 name, seed, attempt, ', spin %d' % spin if spin else '')))

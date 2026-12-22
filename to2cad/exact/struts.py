@@ -614,6 +614,12 @@ def bent_bar_solid(s):
     return cq.Solid.revolve(face, ang, cq.Vector(*map(float, c)), cq.Vector(*map(float, c + ax)))
 
 
+def _nonzero(segs):
+    """The rods of nonzero length (_parts leaves the others out; a rod split at a T joint can end at its node with
+    both ends: the scripts' axis direction had zero norm, synthetic toframe_004)."""
+    return [s for s in segs if np.linalg.norm(np.asarray(s["p1"], float) - np.asarray(s["p0"], float)) >= 1e-6]
+
+
 def _parts(res):
     """CadQuery solids per stage: struts (cylinders, cones), joint spheres, knobs, tubes (outer - inner)."""
     import cadquery as cq
@@ -659,7 +665,21 @@ def _parts(res):
         inner = cq.Solid.makeCylinder(float(t["ri"]), float(t["h"]), base, V(t["a"]))
         tubes.append(outer.cut(inner))
     return dict(struts=struts_, joints=[sph(x) for x in res.get("joints", [])],
-                knobs=[sph(x) for x in res["spheres"]], tubes=tubes)
+                knobs=[sph(x) for x in res["spheres"]], tubes=tubes,
+                gussets=[gusset_solid(g) for g in res.get("gussets", [])])
+
+
+def gusset_solid(g):
+    """A gusset (to2cad.exact.rods._fit_gussets): the face X-Ta-arc(M)-Tb in its plane (normal n), extruded t to
+    each side."""
+    import cadquery as cq
+    V = lambda p: cq.Vector(*map(float, p))
+    w = cq.Wire.assembleEdges([cq.Edge.makeLine(V(g["X"]), V(g["Ta"])),
+                               cq.Edge.makeThreePointArc(V(g["Ta"]), V(g["M"]), V(g["Tb"])),
+                               cq.Edge.makeLine(V(g["Tb"]), V(g["X"]))])
+    n = np.asarray(g["n"], float)
+    f = cq.Face.makeFromWires(w).translate(V(-g["t"] * n))
+    return cq.Solid.extrudeLinear(f, V(2 * g["t"] * n))
 
 
 def _fuse(base, tools, fuzzy=1e-5):
@@ -683,6 +703,55 @@ def _fuse(base, tools, fuzzy=1e-5):
     op.SetRunParallel(True)
     op.Build()
     return cq.Shape.cast(op.Shape())
+
+
+def fuse_gussets(shape, gussets, order=None, lenient=False):
+    """The gussets fused onto shape one at a time (one fuse of them all with the rods and balls gave an invalid
+    solid, or a valid one 16 % short: synthetic toframe_003); each result must be valid and gain at most the
+    gusset's own volume, else the fuse is made again fuzzy. lenient: when no fuse passes, one whose gain exceeds
+    the part's volume by at most 1e-5 of the sum is taken (two parts apart: OCC's volumes add to within 6e-7 of
+    it, more than 1e-6 of the first part: synthetic frames_round_039); when none does, the part is tried once
+    more after the others (a ball fused onto the rods lost 77 mm^3 of them at its turn: frames_round_005).
+    order: a list given gets the parts' indices in the order they were fused."""
+    def apart(a, b):                        # a and b do not touch
+        from OCP.BRepExtrema import BRepExtrema_DistShapeShape
+        d = BRepExtrema_DistShapeShape(a.wrapped, b.wrapped)
+        return d.IsDone() and d.Value() > 1e-7
+
+    queue, again = list(enumerate(gussets)), set()
+    while queue:
+        k, g = queue.pop(0)
+        v0, vg = float(shape.Volume()), float(g.Volume())
+        ns, sep = len(shape.Solids()), None
+        best, loose = None, None
+        for fz in (None, 1e-5, 1e-4):
+            try:
+                r = shape.fuse(g) if fz is None else _fuse(shape, [g], fz)
+            except Exception:
+                continue
+            if lenient and len(r.Solids()) > ns:
+                # a part fused into a solid of its own though it touches the shape: the fuse failed (two
+                # overlapping solids, their volumes counted twice: synthetic frames_round_005)
+                sep = apart(shape, g) if sep is None else sep
+                if not sep:
+                    continue
+            v = float(r.Volume())
+            if r.isValid() and v0 - 1e-6 * v0 <= v <= v0 + vg + 1e-6 * v0:
+                best = r
+                break
+            if lenient and loose is None and r.isValid() and v0 - 1e-6 * v0 <= v <= v0 + vg + 1e-5 * (v0 + vg):
+                loose = r
+        best = best if best is not None else loose
+        if best is None:
+            if not lenient or k in again or not queue:
+                raise ValueError("a gusset could not be fused")
+            again.add(k)
+            queue.append((k, g))
+            continue
+        shape = best
+        if order is not None:
+            order.append(k)
+    return shape
 
 
 def _bore(t):
@@ -738,12 +807,16 @@ def _arc_rod(s):
     return cq.Solid.sweep(prof, [], cq.Wire.assembleEdges([e]), isFrenet=True)
 
 
-def build(res, log=print, fuzzy=1e-5, bores=True):
+def build(res, log=print, fuzzy=1e-5, bores=True, lenient=False):
     """Fused CadQuery solid of struts (cylinders, cones), joint spheres, knobs (spheres) and tubes; no
-    fillets; the tube bores cut (struts reaching into a bore are cut back by it)."""
+    fillets; the tube bores cut (struts reaching into a bore are cut back by it). lenient: as fuse_gussets."""
     P = _parts(res)
     parts = P["struts"] + P["joints"] + P["knobs"] + P["tubes"]
-    if any(s.get("m") is not None for s in res["segs"]) or res.get("sequential"):
+    if P["gussets"] and lenient:
+        # the gusset fuse below starts from the parts: no fuse of them all first (its result is not used, and it
+        # left the parts so that a later fuse failed at 3 of 4 seam turns: synthetic frames_round_039)
+        shape = None
+    elif any(s.get("m") is not None for s in res["segs"]) or res.get("sequential"):
         # bent rods (and hybrids' trusses): fused one at a time (a single fuse of all the swept rods and spheres left rod end discs
         # inside and gave 2 solids: curved_003, 006)
         shape = parts[0]
@@ -751,6 +824,10 @@ def build(res, log=print, fuzzy=1e-5, bores=True):
             shape = shape.fuse(p)
     else:
         shape = _fuse(None, parts, fuzzy)
+    if P["gussets"]:                        # every part one at a time, each fuse checked (one fuse of the rods and
+        order = []                          # balls lost a rod: toframe_003); the scripts fuse in the same order
+        shape = fuse_gussets(parts[0], parts[1:] + P["gussets"], order, lenient)
+        res["fuse_order"] = None if order == sorted(order) else order
     try:
         cleaned = shape.clean()             # merging faces can fail or leave an invalid solid: then not used
         if cleaned.isValid():
@@ -865,6 +942,10 @@ def _stage_volumes(res, base=None):
             for p in parts:
                 shape = p if shape is None else shape.fuse(p)
             return shape
+    if P["gussets"]:                            # one part at a time, each fuse checked (build)
+        lz = bool(res.get("lenient"))           # a model fused leniently (rods.reconstruct): its stages too
+        fuse = lambda shape, parts: (fuse_gussets(parts[0], parts[1:], lenient=lz) if shape is None
+                                     else fuse_gussets(shape, parts, lenient=lz))
     shape = fuse(base, P["struts"])
     out = [("struts", float(shape.Volume()))]
     if P["joints"]:
@@ -872,6 +953,9 @@ def _stage_volumes(res, base=None):
         out.append(("joints", float(shape.Volume())))
     shape = fuse(shape, P["knobs"])
     out.append(("knobs", float(shape.Volume())))
+    if P["gussets"]:                            # gussets in the crotches of rods (rods._fit_gussets)
+        shape = fuse_gussets(shape, P["gussets"], lenient=bool(res.get("lenient")))
+        out.append(("gussets", float(shape.Volume())))
     for k, tb in enumerate(P["tubes"]):
         shape = _fuse(shape, [tb])
         out.append((f"tube {k + 1}", float(shape.Volume())))
@@ -890,6 +974,7 @@ def solidworks_code(res, name, base=None):
     every stage's volume is checked against to2cad's CadQuery model. base: a solid built before the frame in the
     same part (a hybrid's base): the stage volumes include it."""
     import json
+    res = dict(res, segs=_nonzero(res["segs"]))
     stages = _stage_volumes(res, base)
     cyl = [dict(p0=[float(v) for v in s["p0"]], p1=[float(v) for v in s["p1"]], r=float(s["r"]),
                 **({} if s.get("m") is None else dict(m=[float(v) for v in s["m"]])))
@@ -964,18 +1049,30 @@ def solidworks_code(res, name, base=None):
             raise ValueError("struts: a tube axis is not along a coordinate axis")
         tubes.append(dict(c=[float(v) for v in t["c"]], axis=ax, ro=float(t["ro"]), ri=float(t["ri"]),
                           h=float(t["h"])))
+    gussets = [{k: ([float(v) for v in g[k]] if k != "t" else float(g[k])) for k in ("X", "Ta", "M", "Tb", "C", "n", "t")}
+               for g in res.get("gussets", [])]
+    if gussets:                                 # each gusset's own volume added, made in order (its direction's check)
+        P = _parts(res)
+        pp = P["struts"] + P["joints"] + P["knobs"]
+        lz = bool(res.get("lenient"))           # a model fused leniently (rods.reconstruct)
+        sh = fuse_gussets(pp[0], pp[1:], lenient=lz) if base is None else fuse_gussets(base, pp, lenient=lz)
+        for g, gs in zip(gussets, P["gussets"]):
+            v0 = float(sh.Volume())
+            sh = fuse_gussets(sh, [gs], lenient=lz)
+            g["dv"] = float(sh.Volume()) - v0
     data = dict(struts=cyl, cones=cones, bars=bars, bent_bars=bent_bars, ellipses=ellipses, joints=joints, knobs=knobs,
-                tubes=tubes, stages=stages,
+                tubes=tubes, stages=stages, gussets=gussets,
                 classes=[float(c) for c in res["classes"]])
     head = (f'"""{name}: truss of {len(cyl) + len(cones)} round struts ({len(cones)} tapered; radii '
             f'{min(s["r"] for s in res["segs"]):g}..{max(s["r"] for s in res["segs"]):g}), {len(bars) + len(bent_bars)} bar(s) of rectangular section ({len(bent_bars)} bent), {len(ellipses)} elliptical member(s), '
-            f'{len(joints)} joint sphere(s), {len(knobs)} knob(s), {len(tubes)} tube(s).\n'
+            f'{len(joints)} joint sphere(s), {len(knobs)} knob(s), {len(gussets)} gusset(s), {len(tubes)} tube(s).\n'
             "SolidWorks script (pywin32), generated by to2cad (struts). Joint fillets are not made (open item).\n"
             "Stages: struts (3D sketch line + circular-profile sweep; tapered: loft between circles on planes\n"
             "normal to the line; bars: loft between rectangles on planes normal to the line; bent bars: the rectangle\n"
             "revolved about the arc's axis, mid-plane; elliptical members: loft between ellipses on planes normal to\n"
             "the line), joint spheres at\n"
-            "strut ends (revolve), knobs (revolve), tubes (extrude), bores (cut); each stage's volume is checked\n"
+            "strut ends (revolve), knobs (revolve), gussets (a line, an arc and a line on a plane through the gusset,\n"
+            "extruded half its thickness to each side), tubes (extrude), bores (cut); each stage's volume is checked\n"
             'against the CadQuery model."""\n')
     return head + "DATA_JSON = r'''" + json.dumps(data) + "'''\n" + _SW_STRUTS
 
@@ -1239,6 +1336,72 @@ class SW:
             self.delete(f)
         self.delete(*secs, *planes, sk)
         return False
+
+    def gusset(self, g, k):
+        """Gusset in a crotch of two rods: a plane on one of its faces (perpendicular to a 3D sketch line from
+        X - t n to X + t n, at its start point), on it the arc Ta -> Tb about C (drawn first: a line needs another
+        entity in the sketch first) and the lines Tb -> X -> Ta, extruded 2 t in the direction that adds the
+        gusset's own volume dv (a two-direction extrusion gave half of it on the API stand-in: toframe_001)."""
+        X, n, t = g["X"], g["n"], g["t"]
+        sk, ln = self.line3d([X[i] - n[i] * t for i in range(3)], [X[i] + n[i] * t for i in range(3)])
+        sk.Name = f"Gusset {k} normal"
+        self.model.ClearSelection2(True)
+        sd0 = call0(self.model.SelectionManager, "CreateSelectData")
+        sd0.Mark = 0
+        sd1 = call0(self.model.SelectionManager, "CreateSelectData")
+        sd1.Mark = 1
+        ln.Select4(False, sd0)
+        call0(ln, "GetStartPoint2").Select4(True, sd1)
+        if self.fm.InsertRefPlane(2, 0, 4, 0, 0, 0) is None:
+            raise RuntimeError(f"gusset {k}: no plane")
+        pl = self.last()
+        pl.Name = f"Gusset {k} plane"
+        sm, s_, T = self.open_sketch(pl)
+        x, ta, m, tb, c = (to_sk(T, p) for p in (X, g["Ta"], g["M"], g["Tb"], g["C"]))
+        ang = lambda p: math.atan2(p[1] - c[1], p[0] - c[0])
+        a1 = ang(ta)
+        d = 1 if (ang(m) - a1) % (2 * math.pi) < (ang(tb) - a1) % (2 * math.pi) else -1   # the arc through M
+        sm.AddToDB = True
+        if sm.CreateArc(c[0], c[1], 0.0, ta[0], ta[1], 0.0, tb[0], tb[1], 0.0, d) is None:
+            raise RuntimeError(f"gusset {k}: no arc")
+        for a, b in ((tb, x), (x, ta)):
+            if sm.CreateLine(a[0], a[1], 0.0, b[0], b[1], 0.0) is None:
+                raise RuntimeError(f"gusset {k}: no line")
+        sm.AddToDB = False
+        sm.InsertSketch(True)
+        sec = self.last()
+        sec.Name = f"Gusset {k} sketch"
+        v0 = self.volume()
+        dv = g.get("dv")
+
+        def extrude(rev):
+            self.model.ClearSelection2(True)
+            sec.Select2(False, 0)
+            f = self.fm.FeatureExtrusion3(True, False, rev, 0, 0, 2 * t * MM, 0.0, False, False, False, False, 0.0,
+                                          0.0, False, False, False, False, True, True, True, 0, 0.0, False)
+            return f, (None if f is None else self.volume() - v0)
+        # the side that adds the gusset's own volume dv: within 1 % at once; else the closer side within 25 % (the
+        # rods made by sweeps differ a little from CadQuery's, and with them the gusset's overlap: 6.68 for 7.22,
+        # toframe_006; the wrong side adds about twice)
+        got = {}
+        for rev in (False, True):
+            f, v = extrude(rev)
+            if f is None:
+                continue
+            if (dv is None and v > 0) or (dv is not None and abs(v - dv) <= 0.01 * dv + 0.02):
+                f.Name = f"Gusset {k}"
+                return
+            print(f"  gusset {k}: reverse={rev} adds {v:.4f} mm^3 (expected {dv})")
+            got[rev] = v
+            self.delete(f)
+        if dv is not None and got:
+            rev = min(got, key=lambda r: abs(got[r] - dv))
+            if abs(got[rev] - dv) <= 0.25 * dv + 0.05:
+                f, v = extrude(rev)
+                if f is not None:
+                    f.Name = f"Gusset {k}"
+                    return
+        raise RuntimeError(f"gusset {k}: no extrusion adds its volume")
 
     def bar(self, c, k):
         """Bar of rectangular section: planes normal to its line at the ends (as a tapered strut's), on each the
@@ -1567,11 +1730,16 @@ def build():
         attempt(f"knob {j}", sw.knob, kb, j)
     if DATA["knobs"]:
         check(sw, "knobs", st["knobs"])
+    for j, g in enumerate(DATA.get("gussets", []), 1):
+        attempt(f"gusset {j}", sw.gusset, g, j)
+    if DATA.get("gussets"):
+        check(sw, "gussets", st["gussets"])
     for j, t in enumerate(DATA["tubes"], 1):
         # with a feature left out the stage volumes no longer match: the tube's own volume is checked instead
         if failed:
             exp = sw.volume() + st[f"tube {j}"] - (st[f"tube {j - 1}"] if j > 1 else
-                                                    (st["knobs"] if DATA["knobs"] else
+                                                    (st["gussets"] if DATA.get("gussets") else
+                                                     st["knobs"] if DATA["knobs"] else
                                                      st["joints"] if DATA.get("joints") else st["struts"]))
         else:
             exp = st[f"tube {j}"]
@@ -1618,7 +1786,7 @@ def _bent_bar_data(s):
 def cadquery_code(res, name):
     """CadQuery script of the strut model (no joint fillets): one fused solid, exported as STEP."""
     import json
-    res = dict(res, segs=[_trimmed(s) for s in res["segs"]])
+    res = dict(res, segs=[_trimmed(s) for s in _nonzero(res["segs"])])
     data = dict(segs=[dict(p0=[float(v) for v in s["p0"]], p1=[float(v) for v in s["p1"]], r=float(s["r"]),
                            r0=float(s.get("r0", s["r"])), r1=float(s.get("r1", s["r"])),
                            taper=bool(s.get("taper") and s["r0"] != s["r1"]), spin=float(s.get("spin", 0.0)),
@@ -1632,7 +1800,12 @@ def cadquery_code(res, name):
                          for k in list(res.get("joints", [])) + list(res["spheres"])],
                 tubes=[dict(c=[float(v) for v in t["c"]], a=[float(v) for v in t["a"]], ro=float(t["ro"]),
                             ri=float(t["ri"]), h=float(t["h"])) for t in res["tubes"]],
-                **({"sequential": True} if res.get("sequential") else {}))
+                **({"sequential": True} if res.get("sequential") else {}),
+                **({"order": [int(i) for i in res["fuse_order"]]} if res.get("fuse_order") else {}),
+                **({"split": True} if res.get("split") else {}),
+                **({"gussets": [{k: ([float(v) for v in g[k]] if k != "t" else float(g[k]))
+                                 for k in ("X", "Ta", "M", "Tb", "n", "t")} for g in res["gussets"]]}
+                   if res.get("gussets") else {}))
     return (f'"""{name}: truss of {len(data["segs"])} round struts, {len(data["spheres"])} knob(s), '
             f'{len(data["tubes"])} tube(s); radii {min(x["r"] for x in data["segs"]):g}..{max(x["r"] for x in data["segs"]):g}.\n'
             'Generated by to2cad (struts). Joint fillets are not modelled (OCC cannot fillet these joints)."""\n'
@@ -1706,7 +1879,35 @@ def build():
         a = V(t["a"])
         base = V(t["c"]) - a * (0.5 * t["h"])
         parts.append(cq.Solid.makeCylinder(t["ro"], t["h"], base, a).cut(cq.Solid.makeCylinder(t["ri"], t["h"], base, a)))
-    if any(s.get("m") for s in DATA["segs"]) or DATA.get("sequential"):  # bent rods: fused one at a time
+    gus = []
+    for g in DATA.get("gussets", []):   # a gusset: the face X-Ta-arc-Tb in its plane, extruded t to each side
+        w = cq.Wire.assembleEdges([cq.Edge.makeLine(V(g["X"]), V(g["Ta"])),
+                                   cq.Edge.makeThreePointArc(V(g["Ta"]), V(g["M"]), V(g["Tb"])),
+                                   cq.Edge.makeLine(V(g["Tb"]), V(g["X"]))])
+        n = V(g["n"])
+        gus.append(cq.Solid.extrudeLinear(cq.Face.makeFromWires(w).translate(n * (-g["t"])), n * (2 * g["t"])))
+    if gus:                             # with gussets: every part one at a time, each fuse checked (one fuse of
+        shape = parts[0]                # the rods and balls lost a rod: toframe_003), in the model's order
+        seq = parts[1:] + gus
+        for p in [seq[i] for i in DATA["order"]] if DATA.get("order") else seq:
+            v0 = shape.Volume()
+            r = shape.fuse(p)
+            if not (r.isValid() and v0 - 1e-6 * v0 <= r.Volume() <= v0 + p.Volume() + 1e-6 * v0):
+                for fz in (1e-5, 1e-4):
+                    A, B = TopTools_ListOfShape(), TopTools_ListOfShape()
+                    A.Append(shape.wrapped)
+                    B.Append(p.wrapped)
+                    op = BRepAlgoAPI_Fuse()
+                    op.SetArguments(A)
+                    op.SetTools(B)
+                    op.SetFuzzyValue(fz)
+                    op.Build()
+                    r = cq.Shape.cast(op.Shape())
+                    if r.isValid() and v0 - 1e-6 * v0 <= r.Volume() <= v0 + p.Volume() + 1e-6 * v0:
+                        break
+            shape = r
+        gus = []
+    elif any(s.get("m") for s in DATA["segs"]) or DATA.get("sequential"):  # bent rods: fused one at a time
         shape = parts[0]
         for p in parts[1:]:
             shape = shape.fuse(p)
@@ -1721,6 +1922,20 @@ def build():
         op.SetFuzzyValue(1e-5)
         op.Build()
         shape = cq.Shape.cast(op.Shape())
+    for g in gus:                       # gussets one at a time (one fuse of all gave a wrong solid: toframe_003)
+        v0 = shape.Volume()
+        r = shape.fuse(g)
+        if not (r.isValid() and v0 - 1e-6 * v0 <= r.Volume() <= v0 + g.Volume() + 1e-6 * v0):
+            A, B = TopTools_ListOfShape(), TopTools_ListOfShape()
+            A.Append(shape.wrapped)
+            B.Append(g.wrapped)
+            op = BRepAlgoAPI_Fuse()
+            op.SetArguments(A)
+            op.SetTools(B)
+            op.SetFuzzyValue(1e-5)
+            op.Build()
+            r = cq.Shape.cast(op.Shape())
+        shape = r
     try:
         cleaned = shape.clean()             # merging faces can fail or leave an invalid solid: then not used
         if cleaned.isValid():
@@ -1730,6 +1945,12 @@ def build():
     for t in DATA["tubes"]:
         a = V(t["a"])
         shape = shape.cut(cq.Solid.makeCylinder(t["ri"], t["h"] + 2.0, V(t["c"]) - a * (0.5 * t["h"] + 1.0), a))
+    if DATA.get("split"):               # closed faces split in two: the STEP reads back valid (frames_round_044)
+        from OCP.ShapeUpgrade import ShapeUpgrade_ShapeDivideClosed
+        d = ShapeUpgrade_ShapeDivideClosed(shape.wrapped)
+        d.SetNbSplitPoints(1)
+        d.Perform()
+        shape = cq.Shape.cast(d.Result())
     return shape
 
 

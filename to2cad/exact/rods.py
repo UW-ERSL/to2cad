@@ -18,6 +18,7 @@ NODE_GAP = 3.5         # x rod radius: rod ends closer than this share a node
 BENT_NODE_GAP = 6.0    # x rod radius, bent rods: their fitted ends stop farther from the node (nodes are 16 r apart)
 SPHERE_REACH = 3.0     # x rod radius: sphere vertices are looked for within this of the node
 SPIN_ROD = 61.0       # deg: rod seams turned off the sphere seams (with seams on seams the STEP was invalid)
+BALL_GROW = 0.05      # x tol: a ball tangent to a rod made this much larger when every seam turn failed
 MIN_SPHERE = 1.05      # x rod radius: a node sphere smaller than this is not a sphere (a bare joint)
 
 
@@ -281,10 +282,15 @@ def _radius_at(x, p):
     return float(x["r"] + x["k"] * (np.asarray(p, float) - x["q"]) @ x["u"])
 
 
-def _assemble(V, rods, on, tol, log, t0, gap=NODE_GAP, rest_out=None):
+def _assemble(V, rods, on, tol, log, t0, gap=NODE_GAP, rest_out=None, gussets=None):
     """Nodes, node spheres and the model (struts format) from fitted rods: each rod has r, its two end points
     (ends) and the outward directions there (out: from the rod past its end); an arc rod also its circle
-    (arc: centre, normal, radius); a tapered rod its rate k (radius r + k t at t along u from q)."""
+    (arc: centre, normal, radius); a tapered rod its rate k (radius r + k t at t along u from q). gussets: the
+    mesh, for a frame whose joints are made as a TO makes them (to2cad.testbed.gen_random g_toframe): a node
+    sphere as large as its thickest rod end is taken, and the vertices left over are fitted as gussets in the
+    crotches of neighbouring rods (_fit_gussets)."""
+    if gussets is not None:
+        rods = _split_at_tees(rods, tol, log, gussets)
     # the reach of the node gap and sphere search: the largest end radius (rods of one radius: their radius; a
     # thin end entering a sphere sized by a thick member stops farther from the node than its own radius)
     rmean = max(_radius_at(x, e) for x in rods for e in x["ends"])
@@ -301,6 +307,26 @@ def _assemble(V, rods, on, tol, log, t0, gap=NODE_GAP, rest_out=None):
         for b in range(a + 1, len(ends)):
             if np.linalg.norm(ends[a][2] - ends[b][2]) < gap * rmean:
                 parent[find(a)] = find(b)
+    if gussets is not None:
+        # a rod's fitted end stops where its gusset starts, up to a third of the rod short of the node: ends of two
+        # rods also share a node where their axes meet beyond both ends, within half of each rod (toframe_008)
+        for a in range(len(ends)):
+            for b in range(a + 1, len(ends)):
+                ia, ka, ea = ends[a]
+                ib, kb, eb = ends[b]
+                if ia == ib or find(a) == find(b):
+                    continue
+                ua, ub = rods[ia]["out"][ka], rods[ib]["out"][kb]
+                w = np.cross(ua, ub)
+                if np.linalg.norm(w) < 1e-6:
+                    continue
+                sa, sb = np.linalg.lstsq(np.c_[ua, -ub], eb - ea, rcond=None)[0]
+                gapm = float(np.linalg.norm((ea + sa * ua) - (eb + sb * ub)))
+                La, Lb = rods[ia]["t1"] - rods[ia]["t0"], rods[ib]["t1"] - rods[ib]["t0"]
+                # beyond the ends, or behind them within the end's half of the rod: two rods meeting at a small
+                # angle run on through the node into each other (toframe_012: 17 deg, 3.3 % too much)
+                if gapm <= max(2 * tol, 0.05 * rmean) and -0.45 * La < sa < 0.5 * La and -0.45 * Lb < sb < 0.5 * Lb:
+                    parent[find(a)] = find(b)
     groups = {}
     for a in range(len(ends)):
         groups.setdefault(find(a), []).append(a)
@@ -334,6 +360,37 @@ def _assemble(V, rods, on, tol, log, t0, gap=NODE_GAP, rest_out=None):
             continue
         near = rest & (np.linalg.norm(V - c0, axis=1) < SPHERE_REACH * rmean)
         sphere = None
+        if gussets is not None:
+            # a ball of the thickest rod end's radius at the axes' meeting point: only its own vertices (the
+            # gussets' lie near it too); at a free end, the rounded end (its centre on the axis, found by the fit)
+            # (a tapered rod's radius at the node, not at its fitted end, which can lie 4 mm short of it)
+            rn = max(_radius_at(rods[i], c0 if len(members) > 1 else e) for i, _, e in members)
+            dd0 = np.abs(np.linalg.norm(V - c0, axis=1) - rn)
+            bv = near & (dd0 < max(ON_SURFACE * tol, 0.02 * rn)) if len(members) > 1 else \
+                near & (np.linalg.norm(V - c0, axis=1) < 2 * rn)
+            if 4 <= bv.sum() and len(members) > 1 and dd0[bv].max() <= tol:
+                # the ball known (centre and radius from the rods): a few of its vertices show where it is mostly
+                # inside its rods (synthetic toframe_001: 8)
+                sphere = dict(c=c0, r=rn)
+                rest[bv] = False
+                rest &= dd0 > ON_SURFACE * tol
+            elif bv.sum() >= 12:
+                c, R, err = _fit_sphere(V[bv], c0, rn)
+                if err <= tol and abs(R - rn) < 0.02 * rn:
+                    # exactly the thickest rod end's radius, at the axes' meeting point (a ball tangent to its rod
+                    # along a circle; 1e-5 mm off, the STEP read back 0.6 mm^3 smaller: synthetic toframe_000)
+                    if abs(R - rn) <= tol and len(members) > 1 and np.linalg.norm(c - c0) <= tol:
+                        c, R = c0, rn
+                    elif abs(R - rn) <= tol:
+                        R = rn
+                    sphere = dict(c=c, r=R)
+                    rest[bv] = False
+                    rest &= np.abs(np.linalg.norm(V - c, axis=1) - R) > ON_SURFACE * tol
+            if sphere is None and len(members) > 1:
+                # no vertices left for it: hidden in its rods, or its cap's vertices counted on the thickest rod's
+                # surface (the same radius: toframe_005); the ball is made anyway (a hidden ball changes nothing)
+                sphere = dict(c=c0, r=rn)
+            near = near & np.zeros(len(V), bool)       # no other sphere fit here
         if near.sum() < 12:
             log(f"  rods: {int(near.sum())} vertices near a node at {np.round(c0, 3)}")
         if near.sum() >= 12:
@@ -347,7 +404,7 @@ def _assemble(V, rods, on, tol, log, t0, gap=NODE_GAP, rest_out=None):
         nodes.append(dict(c=sphere["c"] if sphere else c0, sphere=sphere, rods=[i for i, _, _ in members]))
     if rest_out is not None:                        # a hybrid: the vertices on no rod or sphere are its other body
         rest_out[:] = rest
-    elif rest.sum() > max(3, 1e-4 * len(V)):        # a few stray vertices: left to the deviation check
+    elif rest.sum() > max(3, 1e-4 * len(V)) and gussets is None:   # a few stray vertices: left to the deviation check
         far = V[rest]
         log(f"  rods: {int(rest.sum())} vertices lie on no rod or node sphere (e.g. {np.round(far[0], 3)})")
         return None
@@ -403,10 +460,256 @@ def _assemble(V, rods, on, tol, log, t0, gap=NODE_GAP, rest_out=None):
             us = [_leaving(o, c) for o in out if np.allclose(o["p0"], c) or np.allclose(o["p1"], c)]
             nd["sphere"]["us"] = us
             nd["sphere"]["pole"], nd["sphere"]["seam"] = _orient(us)
+    gs = []
+    if gussets is not None:
+        gs = _fit_gussets(gussets, V, rest, nodes, out, tol, log)
+        # a few stray vertices (the ends of a gusset's arc at another rod, a sliver of a ball): left to the
+        # deviation check, which rejects the model if they matter
+        if gs is None or rest.sum() > max(3, 1e-3 * len(V)):
+            if gs is not None:
+                far = V[rest]
+                log(f"  rods: {int(rest.sum())} vertices lie on no rod, node sphere or gusset (e.g. {np.round(far[0], 3)})")
+            return None
     nt = sum(bool(o["taper"]) for o in out)
     log(f"  rods: {len(out)} rods{f' ({nt} tapered)' if nt else ''}, radii {', '.join('%g' % c for c in classes)}; {len(nodes)} nodes, "
         f"{len(sph)} sphere(s) r {', '.join('%g' % c for c in (sc if sph else []))} ({time.time() - t0:.1f}s)")
-    return dict(segs=out, nodes=[], free=[], classes=classes, tubes=[], spheres=sph, fillet=None, joints=[])
+    if gs:
+        log(f"  rods: {len(gs)} gusset(s), arc radii {min(g['R'] for g in gs):.3f}..{max(g['R'] for g in gs):.3f}, "
+            f"half thickness {min(g['t'] for g in gs):.3f}..{max(g['t'] for g in gs):.3f}")
+    return dict(segs=out, nodes=[], free=[], classes=classes, tubes=[], spheres=sph, fillet=None, joints=[],
+                **({"gussets": gs} if gs else {}))
+
+
+GUSSET_MAX_ANGLE = 150.0   # deg: rods meeting at a wider angle have no gusset between them (gen_random)
+STUB_LEN = 3.0             # x r: a piece of a rod split at a T joint longer than this is dropped when more
+STUB_OUT = 0.2             # than this share of its surface lies outside the mesh
+
+
+def _split_at_tees(rods, tol, log, mesh=None):
+    """Rods split where another rod's end meets them partway along (a T joint): two rods in line at a node are
+    fitted as one straight rod through it (synthetic toframe_016: 178 deg, the third rod at 89 deg), so no rod ends
+    there and the node, its ball and its gussets were never made. A rod end whose axis meets another rod's axis
+    (within max(2 tol, 0.05 r)) at a point beyond or behind the end within the end's half of its rod, and more than
+    two radii inside the other rod's run, splits that rod there. mesh: a piece over STUB_LEN radii long with over
+    STUB_OUT of its surface outside the mesh (by 2 tol) is dropped: the rod's extent ran on past the joint over the
+    sparse vertices of its neighbours (synthetic frames_round_008, 012, 029: 13 to 31 mm), and the piece stuck out
+    of the part."""
+    def outside(x):                           # the share of points on a piece's surface outside the mesh
+        import trimesh
+        u = np.asarray(x["u"], float)
+        a = np.cross(u, [1.0, 0.0, 0.0] if abs(u[0]) < 0.9 else [0.0, 1.0, 0.0])
+        a /= np.linalg.norm(a)
+        b = np.cross(u, a)
+        ts = np.linspace(x["t0"], x["t1"], max(int((x["t1"] - x["t0"]) / max(0.5 * x["r"], 1e-3)), 4))
+        th = np.linspace(0.0, 2 * np.pi, 16, endpoint=False)
+        P = np.array([x["q"] + t * u + _radius_at(x, x["q"] + t * u) * (np.cos(h) * a + np.sin(h) * b)
+                      for t in ts for h in th])
+        return float(np.mean(trimesh.proximity.signed_distance(mesh, P) < -2 * tol))
+
+    out = [dict(x) for x in rods]
+    changed = True
+    while changed:
+        changed = False
+        for i, a in enumerate(out):
+            La = a["t1"] - a["t0"]
+            for k in (0, 1):
+                e, ua = a["ends"][k], a["out"][k]
+                for j, b in enumerate(out):
+                    if j == i:
+                        continue
+                    w = np.cross(ua, b["u"])
+                    if np.linalg.norm(w) < 0.05:                  # nearly parallel: no T
+                        continue
+                    sa, tb = np.linalg.lstsq(np.c_[ua, -b["u"]], b["q"] - e, rcond=None)[0]
+                    gap = float(np.linalg.norm((e + sa * ua) - (b["q"] + tb * b["u"])))
+                    rb = _radius_at(b, b["q"] + tb * b["u"])
+                    if gap > max(2 * tol, 0.05 * rb) or not (-0.45 * La < sa < 0.5 * La) \
+                            or not (b["t0"] + 2 * rb < tb < b["t1"] - 2 * rb):
+                        continue
+                    b1, b2 = dict(b, t1=float(tb)), dict(b, t0=float(tb))
+                    for x in (b1, b2):
+                        x["ends"] = [x["q"] + x["t0"] * x["u"], x["q"] + x["t1"] * x["u"]]
+                        x["out"] = [-x["u"], x["u"]]
+                    log(f"  rods: a rod split where another meets it (a T joint) at {np.round(b['q'] + tb * b['u'], 3)}")
+                    pieces = [b1, b2]
+                    if mesh is not None:
+                        for x in pieces:
+                            L = x["t1"] - x["t0"]
+                            if L > STUB_LEN * rb and outside(x) > STUB_OUT:
+                                log(f"  rods: its piece of {L:.2f} mm past the joint dropped (its surface outside "
+                                    f"the part): the rod ran on over its neighbours")
+                                pieces = [y for y in pieces if y is not x]
+                                break
+                    out[j:j + 1] = pieces
+                    changed = True
+                    break
+                if changed:
+                    break
+            if changed:
+                break
+    return out
+
+
+def _arc_on_mesh(mesh, C, R, n, da, db, c, tol):
+    """True if no point of a gusset's arc (about C, radius R, across the plane of normal n, in the wedge of da and
+    db at c), in its mid plane, lies outside the mesh by more than ON_SURFACE tol: the arc lies on the surface where
+    it shows and inside the rods and the ball elsewhere; a wrong circle adds material outside."""
+    import trimesh
+    bis = da + db
+    bis /= np.linalg.norm(bis)
+    th = float(np.arccos(np.clip(da @ db, -1, 1)))
+    e = np.cross(n, bis)
+    phi = 0.5 * (np.pi - th)                            # half the arc's angle (tangent to both rods' edges)
+    pts = [C + R * (np.cos(s) * (-bis) + np.sin(s) * e) for s in np.linspace(-phi, phi, 11)]
+    sd = trimesh.proximity.signed_distance(mesh, np.asarray(pts))   # positive inside
+    return bool(np.min(sd) >= -ON_SURFACE * tol)
+
+
+def _fit_gussets(mesh, V, rest, nodes, segs, tol, log):
+    """Gussets in the crotches of neighbouring rods (two rods at a node, 5 to 150 deg apart, no third rod
+    inside their wedge): the vertices left over in the wedge are fitted as two faces parallel to the rods' plane
+    (half thickness t) and a concave circular arc about an axis across that plane (centre C, radius R). The
+    gusset's edges inside the rods are the lines along each rod at its distance from C less R (the arc is
+    tangent to them); X, where they meet, Ta and Tb, the arc's tangent points, and M, its middle, give the face
+    X-Ta-arc-Tb, extruded t to each side of the plane (struts._parts). Vertices on a gusset are taken off rest.
+    Returns the gussets, or None when a wedge's vertices fit no gusset."""
+    F, FN = np.asarray(mesh.faces), np.asarray(mesh.face_normals)
+    out = []
+    for nd in nodes:
+        c = np.asarray(nd["c"], float)
+        at = []                                     # (direction away from c, radius at c, length)
+        for o in segs:
+            for a, b, ra in ((o["p0"], o["p1"], o["r0"]), (o["p1"], o["p0"], o["r1"])):
+                if np.linalg.norm(np.asarray(a, float) - c) < 1e-9:
+                    d = np.asarray(b, float) - c
+                    L = float(np.linalg.norm(d))
+                    at.append((d / L, float(ra), L))
+        for x in range(len(at)):
+            for y in range(x + 1, len(at)):
+                (da, ra, La), (db, rb, Lb) = at[x], at[y]
+                th = float(np.arccos(np.clip(da @ db, -1, 1)))
+                if th < np.radians(5) or th > np.radians(GUSSET_MAX_ANGLE):
+                    continue
+                n = np.cross(da, db)
+                n /= np.linalg.norm(n)
+                inside = False
+                for z, (dz, _, _) in enumerate(at):
+                    if z in (x, y) or abs(dz @ n) > np.sin(np.radians(30)):
+                        continue
+                    q = dz - (dz @ n) * n
+                    q /= np.linalg.norm(q)
+                    if np.arccos(np.clip(q @ da, -1, 1)) + np.arccos(np.clip(q @ db, -1, 1)) <= th + 1e-6:
+                        inside = True
+                if inside:
+                    continue
+                e1 = da
+                e2 = np.cross(n, da)                # in the plane, toward db
+                D = V - c
+                h = D @ n
+                p2 = np.c_[D @ e1, D @ e2]
+                ang = np.arctan2(p2[:, 1], p2[:, 0])
+                geo = (np.abs(h) <= max(ra, rb)) & (ang > 0) & (ang < th) \
+                    & (np.linalg.norm(D, axis=1) < 0.5 * max(La, Lb))
+                cand = rest & geo
+                if cand.sum() < 6:
+                    continue
+                # the gusset's triangles: in the wedge, a corner on no rod or sphere (its flat faces' corners lie
+                # on the arc and on the rods)
+                fc = geo[F].all(1) & rest[F].any(1)
+                planar = fc & (np.abs(FN @ n) > 0.999)
+                arcf = fc & (np.abs(FN @ n) < 0.02)
+                pv = np.unique(F[planar])
+                av = np.unique(F[arcf])
+                if len(pv) < 3 or len(av) < 5:          # a short arc on a coarse mesh: a few vertices
+                    if len(pv) + len(av) >= 6:
+                        log(f"  rods: a crotch at {np.round(c, 3)} has {len(pv)} flat and {len(av)} arc vertices")
+                    continue                            # no gusset here (its vertices stay on rest)
+                t = float(np.median(np.abs(h[pv])))
+                A = p2[av]
+
+                def circle(A):                          # |p - C|^2 = R^2, linear in (C, R^2 - |C|^2)
+                    sol = np.linalg.lstsq(np.c_[2 * A, np.ones(len(A))], (A ** 2).sum(1), rcond=None)[0]
+                    return sol[:2], float(np.sqrt(max(sol[2] + sol[:2] @ sol[:2], 0.0)))
+                C2, R = circle(A)
+                for _ in range(10):                     # another gusset's arc in the wedge (a 3D node): dropped
+                    res_ = np.abs(np.linalg.norm(A - C2, axis=1) - R)
+                    if res_.max() <= tol or len(A) <= 5:
+                        break
+                    keep = res_ <= max(3 * np.median(res_), tol)
+                    if keep.sum() < 5 or keep.all():
+                        keep = res_ < np.sort(res_)[-1]
+                    A = A[keep]
+                    C2, R = circle(A)
+                err = float(np.abs(np.linalg.norm(A - C2, axis=1) - R).max())
+                if err > tol:
+                    # the wedge holds another gusset's arc too (a 3D node: toframe_013, 016, 028, 049): the circle
+                    # most of the arc vertices lie on (RANSAC); the others stay for their own crotch
+                    A0 = p2[av]
+                    best = None
+                    rs = np.random.default_rng(0)
+                    for _ in range(300):
+                        try:
+                            Cq, Rq = circle(A0[rs.choice(len(A0), 3, replace=False)])
+                        except Exception:
+                            continue
+                        inl = np.abs(np.linalg.norm(A0 - Cq, axis=1) - Rq) <= tol
+                        if inl.sum() >= 5 and (best is None or inl.sum() > best.sum()):
+                            best = inl
+                    if best is not None:
+                        A = A0[best]
+                        C2, R = circle(A)
+                        err = float(np.abs(np.linalg.norm(A - C2, axis=1) - R).max())
+                if R < 0.25 * min(ra, rb):              # a few vertices where the gusset meets a rod, not its arc
+                    log(f"  rods: a crotch at {np.round(c, 3)}: arc radius {R:.3f} too small for its rods")
+                    continue                            # (toframe_002: 0.46 on rods of 2.1)
+                ph = np.abs(h[pv])
+                ph = ph[np.abs(ph - t) <= max(3 * np.median(np.abs(ph - t)), tol)]
+                t = float(np.median(ph))
+                terr = float(np.abs(ph - t).max())
+                if err > 2 * tol or terr > tol:         # (arc: the deviation check and _arc_on_mesh judge it)
+                    log(f"  rods: a crotch at {np.round(c, 3)}: arc fits to {err:.4f}, faces to {terr:.4f} mm")
+                    continue                            # no gusset here (its vertices stay on rest)
+                C = c + C2[0] * e1 + C2[1] * e2
+                if not _arc_on_mesh(mesh, C, R, n, da, db, c, tol):
+                    # another gusset's arc in the wedge took the fit (synthetic toframe_003: R 12.9 for 5.2): a
+                    # circle through three of the vertices that most others lie on (RANSAC), checked again
+                    A = p2[av]
+                    best = None
+                    rs = np.random.default_rng(0)
+                    for _ in range(300):
+                        i3 = rs.choice(len(A), 3, replace=False)
+                        try:
+                            Cq, Rq = circle(A[i3])
+                        except Exception:
+                            continue
+                        inl = np.abs(np.linalg.norm(A - Cq, axis=1) - Rq) <= tol
+                        if inl.sum() >= 5 and (best is None or inl.sum() > best.sum()):
+                            best = inl
+                    ok_ = False
+                    if best is not None:
+                        C2, R = circle(A[best])
+                        C = c + C2[0] * e1 + C2[1] * e2
+                        ok_ = _arc_on_mesh(mesh, C, R, n, da, db, c, tol)
+                    if not ok_:
+                        log(f"  rods: a crotch at {np.round(c, 3)}: no arc on the surface")
+                        continue
+                # the edges inside the rods: along each rod at its distance from C less R, toward the other rod
+                pa = C - c
+                wa = float(np.linalg.norm(pa - (pa @ da) * da)) - R
+                wb = float(np.linalg.norm(pa - (pa @ db) * db)) - R
+                na, nb = np.cross(n, da), np.cross(db, n)
+                sa, sb = np.linalg.lstsq(np.c_[da, -db], wb * nb - wa * na, rcond=None)[0]
+                X = c + wa * na + sa * da
+                Ta = X + ((C - X) @ da) * da
+                Tb = X + ((C - X) @ db) * db
+                Mid = C + R * (X - C) / np.linalg.norm(X - C)
+                out.append(dict(X=X, Ta=Ta, M=Mid, Tb=Tb, n=n, t=t, R=R, C=C))
+                # the gusset's vertices off rest: on its faces or on its arc
+                rad = np.linalg.norm(p2 - C2, axis=1)
+                ong = cand & ((np.abs(np.abs(h) - t) < ON_SURFACE * tol) |
+                              ((np.abs(rad - R) < ON_SURFACE * tol) & (np.abs(h) <= t + ON_SURFACE * tol)))
+                rest &= ~ong
+    return out
 
 
 def _fit_torus(X, c, n, rho, r):
@@ -608,8 +911,8 @@ def _grow_free_ends(V, rods, grow, on, tol):
         on |= ont & (np.mod(tv - st2, 2 * np.pi) <= sp2 + tol / rh)
 
 
-def _reads_back(shape):
-    """True if the shape's STEP reads back valid with the same volume."""
+def _reads_back(shape, rel=1e-7):
+    """True if the shape's STEP reads back valid with the same volume (to rel)."""
     import os
     import tempfile
     import cadquery as cq
@@ -620,15 +923,41 @@ def _reads_back(shape):
         v = cq.importers.importStep(path).val()
         if not v.isValid():
             return False
-        if abs(v.Volume() - shape.Volume()) < 1e-7 * abs(shape.Volume()):
+        if abs(v.Volume() - shape.Volume()) < rel * abs(shape.Volume()):
             return True
         # the fixed-order volume (Volume()) can differ by more on cones meeting spheres (3e-7, the same solid):
         # the adaptive volumes decide
         from to2cad.core import mass_props
         v0 = mass_props(shape)[0]
-        return abs(mass_props(v)[0] - v0) < 1e-7 * abs(v0)
+        return abs(mass_props(v)[0] - v0) < rel * abs(v0)
     except Exception:
         return False
+    finally:
+        os.remove(path)
+
+
+def _split_read_back(shape, rel=1e-6):
+    """The shape with its closed faces (spheres, full cylinders) split in two
+    (ShapeUpgrade_ShapeDivideClosed), as read back from STEP, when that is valid with the same volume (to rel);
+    else None."""
+    import os
+    import tempfile
+    import cadquery as cq
+    from OCP.ShapeUpgrade import ShapeUpgrade_ShapeDivideClosed
+    from to2cad.core import mass_props
+    fd, path = tempfile.mkstemp(suffix=".step")
+    os.close(fd)
+    try:
+        d = ShapeUpgrade_ShapeDivideClosed(shape.wrapped)
+        d.SetNbSplitPoints(1)
+        d.Perform()
+        cq.Shape.cast(d.Result()).exportStep(path)
+        v = cq.importers.importStep(path).val()
+        if v.isValid() and abs(mass_props(v)[0] - mass_props(shape)[0]) < rel * abs(mass_props(shape)[0]):
+            return v
+        return None
+    except Exception:
+        return None
     finally:
         os.remove(path)
 
@@ -639,18 +968,82 @@ def reconstruct(mesh, tol, log=print):
     model = detect(mesh, tol, log=log)
     if model is None:                                # bent rods (circular arcs)
         model = detect_bent(mesh, tol, log=log)
+    if model is None:                                # joints made as a TO makes them: balls and gussets
+        found = fit_rods(mesh, tol, log)
+        if found is not None:
+            log("  rods: tried again with gussets in the crotches")
+            model = _assemble(*found, tol, log, time.time(), gussets=mesh)
     if model is None:
         return None
+    def orient(turn):                                # the seams of turn (0: as found)
+        for sp in model["spheres"]:
+            sp["pole"], sp["seam"] = _orient(sp["us"], turn)
+        for sg in model["segs"]:
+            sg["spin"] = SPIN_ROD + 29.0 * turn
+
+    def fits(shape):
+        # with gussets: valid, and within 1 % of the mesh's volume (a seam turn gave a valid solid 16 % short,
+        # OCC having lost part of the frame: synthetic toframe_003)
+        return shape is not None and (not model.get("gussets") or (
+            shape.isValid() and abs(shape.Volume() - mesh.volume) <= 0.01 * abs(mesh.volume)))
+
+    done = False
     for turn in range(6):
-        shape = struts.build(model)
-        if _reads_back(shape):
+        try:
+            shape = struts.build(model)
+        except ValueError as e:                      # a gusset OCC could not fuse: seams turned as below
+            log(f"  rods: {e}")
+            shape = None
+        if fits(shape) and _reads_back(shape, 1e-6 if model.get("gussets") else 1e-7):   # gussets: 2e-7 seen
+            done = True                                                                  # (toframe_003)
             break
         log(f"  rods: the STEP of the model reads back with another volume; sphere and rod seams turned "
             f"({turn + 1})")
+        orient(turn + 1)
+    if not done and model.get("gussets"):
+        # every turn failed: the seams turned again, with
+        # - each ball of a rod end's radius BALL_GROW x tol larger: it met that rod tangent along a circle, which
+        #   OCC's fuses handle badly (synthetic frames_round_016, 018, 031, 039, 044 fused at the first turn so);
+        # - the parts fused leniently (struts.fuse_gussets: frames_round_005, 039);
+        # - a model whose STEP does not read back valid taken with its closed faces split in two when that does
+        #   (a ball's face read back unorientable at every seam turn: frames_round_044)
+        last = shape
+        grown = []
         for sp in model["spheres"]:
-            sp["pole"], sp["seam"] = _orient(sp["us"], turn + 1)
-        for sg in model["segs"]:
-            sg["spin"] = SPIN_ROD + 29.0 * (turn + 1)
+            c = np.asarray(sp["c"], float)
+            if any(np.linalg.norm(np.asarray(sg[e], float) - c) < 1e-6
+                   and abs(float(sg.get(rk, sg["r"])) - float(sp["r"])) < 1e-6
+                   for sg in model["segs"] for e, rk in (("p0", "r0"), ("p1", "r1"))):
+                grown.append((sp, sp["r"]))
+                sp["r"] = float(sp["r"]) + BALL_GROW * tol
+        for turn in range(6):
+            orient(turn)
+            model["lenient"] = True
+            try:
+                shape = struts.build(model, lenient=True)
+            except ValueError:
+                continue
+            if not fits(shape):
+                continue
+            if _reads_back(shape, 1e-6):
+                log(f"  rods: fused with {len(grown)} ball(s) {BALL_GROW:g} x tol larger (seams turn {turn})")
+                done = True
+                break
+            d = _split_read_back(shape)
+            if d is not None:
+                log(f"  rods: the model's closed faces split in two: its STEP reads back valid (seams turn {turn})")
+                shape, done = d, True
+                model["split"] = True
+                break
+        if not done:                                 # as before: the last turn's solid
+            shape = last
+            orient(6)
+            for sp, r in grown:
+                sp["r"] = r
+            model.pop("fuse_order", None)
+            model.pop("lenient", None)
+    if shape is None:
+        return None
     res = Result(shape=shape, mode="exact")
     from to2cad.codegen.exact import volume_error
     vol_err = volume_error(mesh, shape)

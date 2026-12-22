@@ -155,7 +155,7 @@ def cylinder_steps(p25, steps, rest=None):
         best = None if cy.get("face_pt") is None else face_at(np.asarray(cy["face_pt"], float))
         later = (p25.get("cylinders") or [])[n - 1:]
         if (best is not None and rest is not None and cy["op"] == "cut" and abs(best[2] @ d) < 1 - 1e-8
-                and _model_axis(d) is not None and not cy.get("tip")
+                and _turns_to_z(d) is not None and not cy.get("tip")
                 and all(c_["op"] == "cut" for c_ in later)):
             # its start face is tilted (up to 1 deg): a hole sketched there runs along the face's normal and starts
             # at its plane, short of where the hole meets the slanted face (synthetic crossaxis_014: y holes through
@@ -170,7 +170,7 @@ def cylinder_steps(p25, steps, rest=None):
             # perpendicular to the axis and start the feature at an offset from it
             alt = _sketch_face(solid, cen, d, cy["t0"])
             if alt is None:
-                plain = lambda c_: _model_axis(c_["d"]) is not None and not c_.get("tip")
+                plain = lambda c_: _turns_to_z(c_["d"]) is not None and not c_.get("tip")
                 if rest is not None and cy["op"] == "cut" and plain(cy) and all(c_["op"] == "cut" for c_ in later):
                     # a plain hole among holes only: cuts commute, so it is made after the others (with the cuts
                     # along a second axis) and the holes after it keep their own start faces (synthetic
@@ -243,6 +243,31 @@ def _blends_first(p25, solid):
         from to2cad.exact.blends import apply_blends
         solid = apply_blends(solid.clean(), [dict(b) for b in p25["blends"]]).clean()
     return solid
+
+
+def _turns_to_z(d):
+    """Turns about model axes, [(axis, angle), ...] applied in order, that bring the direction d onto +-z, and their
+    product R (R @ d = +-z); None unless d lies along a model axis or across one (a radial hole at 60 deg round a
+    turned part's axis: synthetic turned_023). A turn about the axis that d is across brings it onto a model axis,
+    then XCUT_TURN."""
+    d = np.asarray(d, float)
+    j = _model_axis(d)
+    turns = []
+    if j is None:
+        a = int(np.argmin(np.abs(d)))
+        if abs(d[a]) > 2e-4:                          # (a fitted axis: up to 0.01 deg off the plane; the turn is
+            return None                               # checked by the centre of mass, the hole by the volume)
+        p, q = (a + 1) % 3, (a + 2) % 3             # a turn about a by psi takes e_p towards e_q
+        psi = -math.atan2(d[q], d[p])
+        turns.append((a, psi))
+        j = p
+    m, ang = XCUT_TURN[j]
+    if m is not None:
+        turns.append((m, ang))
+    R = np.eye(3)
+    for m_, a_ in turns:
+        R = _rot(m_, a_) @ R
+    return turns, R
 
 
 def _model_axis(d):
@@ -328,13 +353,14 @@ def revolve_steps(p25, steps, nd=6):
         if not groups or np.linalg.norm(groups[-1]["shift_v"] - shift) > 1e-9:
             groups.append(dict(shift_v=shift, steps=[], before=Rk @ com(solid) + shift))
         g = groups[-1]
+        loops_ = [_past_rim(L, solid, ft) for L in ft["loops"]] if len(ft["loops"]) == 1 else ft["loops"]
         solid = _apply_revolved(solid, ft)
         stp = g["steps"][-1] if g["steps"] and g["steps"][-1]["op"] == ft["op"] else None
         if stp is None:
             stp = dict(op=ft["op"], loops=[])
             g["steps"].append(stp)
         stp["loops"] += [Loop([(e[0],) + tuple(np.asarray(p, float) for p in e[1:]) for e in L.edges], L.area)
-                         for L in ft["loops"]]
+                         for L in loops_]
         stp["volume"] = mass_props(solid)[0]
         stp["centroid"] = tuple(map(float, Rk @ com(solid) + shift))
         g["after"] = Rk @ com(solid)                  # centre of mass once moved back
@@ -355,6 +381,78 @@ def revolve_steps(p25, steps, nd=6):
             stp["name"] = (f"Revolved {'Boss' if stp['op'] == 'add' else 'Cut'} {n} about "
                            f"({', '.join(f'{v:g}' for v in g['axis'])}) along {AX[k]}")
     return turn, groups
+
+
+RIM_PAST = 0.1   # mm: how far a revolved profile is carried past a corner it shares with the part (_past_rim)
+
+
+def _past_rim(L, solid, ft):
+    """Loop L of a revolved boss or cut carried RIM_PAST past each square corner (a line along the axis meeting a
+    line across it) beyond which the part is, all round, solid for a boss or empty for a cut: the corner is
+    replaced by a rectangle beyond both lines, the other edges kept exactly, so the part made is the same. Such a
+    corner lies on the part's faces to within the fit (4e-7 mm), and the SolidWorks stand-in's (OCC's) booleans
+    then went wrong: a cut taken as wholly inside the part kept a fin (a standoff's top chamfer: synthetic
+    mix3_005, mix3_047), a boss left internal faces (a standoff's foot ring on the plate: mix4_045). L itself
+    when no corner qualifies."""
+    import cadquery as cq
+    from to2cad.exact.revfeat import to3
+    from to2cad.exact.prism25 import Loop
+    E = list(L.edges)
+    if L.pattern is not None or len(E) < 3 or any(e[0] not in ("line", "arc") for e in E):
+        return L
+    want = ft["op"] != "cut"                             # the part solid (boss) or empty (cut) beyond the corner
+    k, a3, e1 = ft["k"], np.asarray(ft["a3"], float), np.asarray(ft["e1"], float)
+    ax = np.eye(3)[k]
+    d = RIM_PAST
+    dirs = [np.cos(t) * e1 + np.sin(t) * np.cross(ax, e1) for t in np.radians(np.arange(0.0, 360.0, 15.0))]
+
+    def beyond(q):
+        return all(solid.isInside(cq.Vector(*to3(q, a3, e, k)), 1e-7) == want for e in dirs)
+    n = len(E)
+    corners = {}                                         # i: the lines E[i], E[i + 1] replaced through
+    for i in range(n):
+        e, f = E[i], E[(i + 1) % n]
+        if e[0] != "line" or f[0] != "line" or i in corners or (i - 1) % n in corners \
+                or (i + 1) % n in corners:
+            continue
+        P, C, N = (np.asarray(q, float) for q in (e[1], e[2], f[2]))
+        if abs(P[0] - C[0]) < 1e-9 and abs(N[1] - C[1]) < 1e-9:
+            W, A, fwd = P, N, False                      # the line along the axis comes first
+        elif abs(N[0] - C[0]) < 1e-9 and abs(P[1] - C[1]) < 1e-9:
+            W, A, fwd = N, P, True
+        else:
+            continue
+        if abs(W[1] - C[1]) < 1e-9 or abs(A[0] - C[0]) < 1e-9:
+            continue
+        su, sv = np.sign(C[0] - A[0]), np.sign(C[1] - W[1])   # away from the loop at the corner
+        if C[0] + su * d <= 1e-6:                        # not across the axis
+            continue
+        probes = [(C[0] + 0.5 * su * d, W[1] + t * (C[1] - W[1])) for t in (0.1, 0.5, 0.9)] + \
+                 [(A[0] + t * (C[0] - A[0]), C[1] + 0.5 * sv * d) for t in (0.1, 0.5, 0.9)] + \
+                 [(C[0] + 0.5 * su * d, C[1] + 0.5 * sv * d)]
+        if not all(beyond(q) for q in probes):
+            continue
+        Ap, B, Wp = np.array([A[0], C[1] + sv * d]), np.array([C[0] + su * d, C[1] + sv * d]), \
+            np.array([C[0] + su * d, W[1]])
+        R = [A, Ap, B, Wp, W, C]
+        area = 0.5 * abs(sum(R[j][0] * R[(j + 1) % 6][1] - R[(j + 1) % 6][0] * R[j][1] for j in range(6)))
+        Q = [W, Wp, B, Ap, A] if not fwd else [A, Ap, B, Wp, W]
+        corners[i] = ([("line", Q[j], Q[j + 1]) for j in range(4)], area)
+    if not corners:
+        return L
+    out, j = [], 0
+    if (n - 1) in corners:                               # the corner between the last line and the first
+        E = E[1:] + E[:1]
+        corners = {(i - 1) % n: v for i, v in corners.items()}
+    while j < n:
+        if j in corners:
+            out += corners[j][0]
+            j += 2
+        else:
+            out.append(E[j])
+            j += 1
+    added = sum(v[1] for v in corners.values())
+    return Loop(out, float(np.copysign(abs(L.area) + added, L.area)) if L.area else added)
 
 
 def seed_copy(E, p, N):
@@ -410,6 +508,10 @@ MM = globals().get("MM", 0.001)
 DOC_M = {"mm": 0.001, "in": 0.0254, "m": 1.0}[DOC_UNITS]          # metres per shown unit
 NOTHING = VARIANT(pythoncom.VT_DISPATCH, None)
 ROUND_DIGITS = globals().get("ROUND_DIGITS", 3)   # significant digits of the final dimensions (0: as fitted)
+# thin features: every extrusion direction tried and the one closest to the expected centre of mass kept, not the first
+# within a tenth of the tolerance (a thin plate at finely grouped levels moves the centre of mass by less than that
+# when extruded to the wrong side: synthetic frames_flat_016, 0.09 mm off with the other default directions)
+CLOSEST = globals().get("CLOSEST", False)
 # a feature's check: volume within VOL_TOL of the expected, centre of mass within COM_TOL x SIZE (scripts with
 # scaled ellipsoids set them larger: SolidWorks' mass properties of a scaled sphere came 7e-5 and 4e-3 mm off)
 VOL_TOL = globals().get("VOL_TOL", 1e-4)
@@ -1415,7 +1517,17 @@ class SW:
             if f is None:
                 continue
             R_, t_ = self.moved
-            if self.moved_to(target, [(R_, [t_[i] + shift[i] for i in range(3)])]):
+            pl = (R_, [t_[i] + shift[i] for i in range(3)])
+            if target is None:                   # the prior pieces only (this piece has no material yet)
+                self.model.ForceRebuild3(False)
+                mp = call0(self.model.Extension, "CreateMassProperty")
+                c = tuple(x / MM for x in mp.CenterOfMass)
+                c0 = [sum(pl[0][i][j] * self.prior[1][j] for j in range(3)) + pl[1][i] for i in range(3)]
+                if math.dist(c, c0) <= 1e-4 * SIZE + 1e-4:
+                    self.moved = pl
+                    f.Name = name
+                    return f"{name}: moved by ({', '.join(f'{x:g}' for x in shift)}) mm (Move/Copy Body, {how})"
+            elif self.moved_to(target, [pl]):
                 f.Name = name
                 return f"{name}: moved by ({', '.join(f'{x:g}' for x in shift)}) mm (Move/Copy Body, {how})"
             v, c = self.mass()
@@ -1801,8 +1913,17 @@ class SW:
         tries = [(rev, flip, dd) for dd in depths for rev, flip in tries]
         dang = math.radians(draft)               # a countersink: tapered, outward or inward
         tries = [(rev, flip, dd, out) for out in ((True, False) if dang else (False,)) for rev, flip, dd in tries]
-        nothing = 0
-        for rev, flip, h, outward in tries:
+        nothing, best = 0, None
+        ctol = COM_TOL * SIZE + 1e-4
+        # CLOSEST: a feature too thin for its side to show in the centre of mass (its volume times its depth, over the
+        # part's volume, under the centre-of-mass tolerance) tries every direction and keeps the closest
+        thin = CLOSEST and abs(expected - self.mass()[0]) * abs(z1 - z0) / max(expected, 1e-9) < ctol
+        for tr in tries + [None]:
+            if tr is None:                       # the closest of the tries that passed, made again
+                if best is None:
+                    break
+                tr = best[1]
+            rev, flip, h, outward = tr
             self.model.ClearSelection2(True)
             sk.Select2(False, 0)
             if seg is not None:
@@ -1829,9 +1950,15 @@ class SW:
             dc = math.dist(c, centroid)
             print(f"  try reverse={rev} flip_start={flip} depth={h / MM:g}: volume {v:.3f} mm^3, centre of mass "
                   f"({c[0]:.3f}, {c[1]:.3f}, {c[2]:.3f}) mm")
-            if abs(v - expected) <= VOL_TOL * expected + 1e-3 and dc <= COM_TOL * SIZE + 1e-4:
-                f.Name = name
-                return v
+            if abs(v - expected) <= VOL_TOL * expected + 1e-3 and dc <= ctol:
+                # a try off by more than a tenth of the tolerance can be the other side of a sketch plane inside
+                # the part (the same volume, the centre of mass 0.002 mm off: synthetic mix4_037's hole under a
+                # boss): the remaining tries are made too and the closest one kept
+                if (dc <= 0.1 * ctol and not thin) or (best is not None and best[1] == (rev, flip, h, outward)):
+                    f.Name = name
+                    return v
+                if best is None or dc < best[0]:
+                    best = (dc, (rev, flip, h, outward))
             self.model.ClearSelection2(True)
             f.Select2(False, 0)
             self.model.Extension.DeleteSelection2(0)       # keeps the sketch for the next try
@@ -2059,11 +2186,14 @@ def to_build_frame(sw):
     P = sw.prior
     if not P or all(abs(ROT[r][c] - (r == c)) < 1e-12 for r in range(3) for c in range(3)):
         return
-    tgt = [sum(ROT[i][j] * P[1][j] for j in range(3)) for i in range(3)]
+    R0, t0 = sw.moved                            # (moved already: REV_SHIFT)
+    p0 = [sum(R0[i][j] * P[1][j] for j in range(3)) + t0[i] for i in range(3)]
+    tgt = [sum(ROT[i][j] * p0[j] for j in range(3)) for i in range(3)]
     r = sw.quarter_turn(tgt, "Turn the part to the build frame")
     if r is None:
         raise RuntimeError("no quarter turn brings the prior pieces to this piece's build frame")
-    sw.moved = ([list(map(float, row)) for row in ROT], [0.0, 0.0, 0.0])
+    sw.moved = ([[sum(ROT[i][k] * R0[k][j] for k in range(3)) for j in range(3)] for i in range(3)],
+                [sum(ROT[i][k] * t0[k] for k in range(3)) for i in range(3)])
     print("turned the part to the build frame " + r)
 
 
@@ -2079,6 +2209,9 @@ def build():
     sw = SW()
     print(f"connected to SolidWorks; new part created; building {len(FEATURES)} feature(s)")
     set_units(sw)
+    shift = globals().get("REV_SHIFT")           # a body of revolution about an axis off the origin: built on it
+    if shift and sw.prior:
+        print(sw.translate([-v for v in shift], None, "Move the part so the axis passes through the origin"))
     to_build_frame(sw)
     for n, st in enumerate(FEATURES, 1):
         if st.get("op") == "pattern":
@@ -2100,6 +2233,8 @@ def build():
                 raise RuntimeError(f"{st['name']}: no turn brings the body back")
             print("turned back " + r)
     print(sw.rotate_back())
+    if shift:
+        print(sw.translate(list(shift), SHIFTED_CENTROID, "Move the part back onto the axis"))
     if REVOLVES:
         if not sw.turned_back:
             raise RuntimeError("the revolved features need the part in the STL's orientation")
@@ -2429,25 +2564,35 @@ def _xcuts_code(p25, steps, nd, lead=()):
         solid = solid.fuse(cylinder_solid(cy)) if cy["op"] == "add" else solid.cut(cylinder_solid(cy))
     solid = solid.clean()
     t3 = lambda v: "(" + ", ".join(f"{float(x):.5f}" for x in v) + ")"
+    def turns_code(turns, com0, com):
+        """The script's turns list: each turn's expected centre of mass on the way in and on the way back."""
+        out, Rk = [], np.eye(3)
+        for m_, a_ in turns:                     # back: once this turn is undone on the way out
+            Rb, Rk = Rk, _rot(m_, a_) @ Rk
+            out.append(f"dict(axis={m_}, angle={a_:.12f}, turned={t3(Rk @ com0)}, back={t3(Rb @ com)})")
+        return "[" + ", ".join(out) + "]"
+
     for n, cy in enumerate(lead, 1):
-        j = _model_axis(cy["d"])
-        m, ang = XCUT_TURN[j]
-        R = _rot(m, ang)
-        w, h = plane_frame(j)
         c, d = np.asarray(cy["c"], float), np.asarray(cy["d"], float)
-        a, b = float((c + cy["t0"] * d)[j]), float((c + cy["t1"] * d)[j])
+        turns, R = _turns_to_z(d)
+        j = _model_axis(d)
+        m, ang = turns[-1] if len(turns) == 1 else (None, 0.0)
+        a, b = float((R @ (c + cy["t0"] * d))[2]), float((R @ (c + cy["t1"] * d))[2])
         com0 = np.array(mass_props(solid)[1])
         body = cylinder_solid(dict(cy, csink=None))
         solid = (solid.fuse(body) if cy["op"] == "add" else solid.cut(body)).clean()
         vol, com = mass_props(solid)
         com = np.array(com)
-        ctr = (R @ (float(c @ w) * w + float(c @ h) * h))[:2] + 0.0
+        ctr = (R @ c)[:2] + 0.0
         loop = Loop([("circle", np.array(ctr, float), float(cy["r"]))], float(np.pi * cy["r"] ** 2))
         kind = "Boss" if cy["op"] == "add" else "Hole"
+        along = AX[j] if j is not None else "(" + ", ".join(f"{x + 0:.3g}" for x in d) + ")"
         L.append("    dict(")
-        L.append(f'        name="{kind} {n} dia {2 * cy["r"]:g} along {AX[j]} {min(a, b):.4g} to {max(a, b):.4g}", '
+        L.append(f'        name="{kind} {n} dia {2 * cy["r"]:g} along {along} {min(a, b):.4g} to {max(a, b):.4g}", '
                  f'op="{cy["op"]}", axis={m}, angle={ang:.12f}, lo={_f(min(a, b), nd)}, hi={_f(max(a, b), nd)}, '
                  f"volume={vol:.4f},")
+        if len(turns) != 1:
+            L.append(f"        turns={turns_code(turns, com0, com)},")
         L.append(f"        turned={t3(R @ com0)}, centroid={t3(R @ com)}, back={t3(com)}, holes=False,")
         L.append(f"        helper=({_f(ctr[0] - cy['r'] - 10.0, 3)}, {_f(ctr[1] - cy['r'] - 10.0, 3)}),")
         L.append('        expect="fully defined",')
@@ -2466,13 +2611,15 @@ def _xcuts_code(p25, steps, nd, lead=()):
                                                 cq.Vector(*cs["u"]))).clean()
             vol, com = mass_props(solid)
             com = np.array(com)
-            zb, up = float(cs["base"][j]), float(cs["u"][j]) > 0
+            zb, up = float((R @ np.asarray(cs["base"], float))[2]), float((R @ np.asarray(cs["u"], float))[2]) > 0
             lo_, hi_ = (zb, zb + cs["h"]) if up else (zb - cs["h"], zb)
             rr = cs["r0"] if up else cs["r1"]
             loop = Loop([("circle", np.array(ctr, float), float(rr))], float(np.pi * rr ** 2))
             L.append("    dict(")
             L.append(f'        name="Countersink {cs["angle"]:g} deg of hole {n}", op="cut", axis={m}, angle={ang:.12f}, '
                      f"lo={_f(lo_, nd)}, hi={_f(hi_, nd)}, draft={_f(cs['angle'] / 2, nd)}, volume={vol:.4f},")
+            if len(turns) != 1:
+                L.append(f"        turns={turns_code(turns, com0, com)},")
             L.append(f"        turned={t3(R @ com0)}, centroid={t3(R @ com)}, back={t3(com)}, holes=False,")
             L.append(f"        helper=({_f(ctr[0] - rr - 10.0, 3)}, {_f(ctr[1] - rr - 10.0, 3)}),")
             L.append('        expect="fully defined",')
@@ -2584,10 +2731,11 @@ def _cuts_code(rv, shape, R, nd):
     reach = 1.2 * max(abs(float(q[0])) for L_ in rv["loops"] for e in L_.edges for q in e[1:])
     Ry = lambda a: np.array([[np.cos(a), 0, np.sin(a)], [0, 1, 0], [-np.sin(a), 0, np.cos(a)]])
     for n, cu in enumerate(cuts, 1):
-        Db = Rb @ np.asarray(cu["D"], float)
+        sgn = 1 if cu["both"] else cu.get("side", 1)   # from the axis outward: along side * D, as the model
+        Db = Rb @ (sgn * np.asarray(cu["D"], float))
         psi = float(np.arctan2(-Db[0], Db[2]))       # Ry(psi) Db = +z
         com0 = Rb @ np.array(mass_props(solid)[1])
-        D, w = np.asarray(cu["D"], float), np.asarray(cu["w"], float)
+        D, w = sgn * np.asarray(cu["D"], float), np.asarray(cu["w"], float)
         body = None
         for Lc in cu["loops"]:
             f = cq.Face.makeFromWires(_cut_wire(Lc, c, w, d), [])
@@ -2646,8 +2794,11 @@ def solidworks_revolve_script(rv, shape, name, nd=6):
     c, d = np.asarray(rv["c"], float), np.asarray(rv["d"], float)
     size = float(np.linalg.norm(np.ptp(np.array([np.asarray(q, float) for L in rv["loops"]
                                                     for e in L.edges for q in e[1:]]), axis=0))) + 1.0
-    if np.linalg.norm(c) > 1e-6 * size or abs(abs(d[k]) - 1.0) > 1e-12:
+    if abs(abs(d[k]) - 1.0) > 1e-12 or (np.linalg.norm(c) > 1e-6 * size and rv.get("cuts")):
         raise ValueError("the revolve axis is not a model axis through the origin")
+    # an axis off the origin (a standoff's piece of a split, synthetic mix4_013): the part is built about a parallel
+    # axis through the origin and moved onto its own last (REV_SHIFT), with the pieces before it moved off first
+    shift = c.copy() if np.linalg.norm(c) > 1e-6 * size else np.zeros(3)   # (the profile's v is from c along d)
     R, back = REVOLVE_FRAME[k]
     Rt = np.asarray(R, float).T
     ai = int(np.argmax(np.abs(Rt @ np.array([1.0, 0.0, 0.0]))))     # model axis drawn as sketch x
@@ -2665,7 +2816,7 @@ def solidworks_revolve_script(rv, shape, name, nd=6):
                                      np.asarray(rv["e1"], float)))
     else:
         vol, cen = mass_props(shape)
-    cb = np.asarray(R, float) @ np.asarray(cen)
+    cb = np.asarray(R, float) @ (np.asarray(cen) - shift)
     allp = np.array([np.asarray(q, float) for L in loops for e in L.edges for q in e[1:]])
     helper = allp.min(axis=0) - 10.0
     plans, full = [], True
@@ -2693,7 +2844,9 @@ def solidworks_revolve_script(rv, shape, name, nd=6):
          "PLANE_INDEX = 0                 # its position among the template planes",
          f"ROT = {[list(map(float, r)) for r in R]}   # STL frame -> build frame (revolve axis {AX[k]} -> y)",
          f"ROT_BACK = {tuple(back)}   # rotation (rad) about x, y, z back to the STL frame",
-         f"FINAL_CENTROID = {tuple(round(float(x), 5) for x in shape.Center().toTuple())}   # STL frame, mm",
+         f"FINAL_CENTROID = {tuple(round(float(x), 5) for x in np.asarray(shape.Center().toTuple()) - shift)}   # STL frame, mm",
+         f"REV_SHIFT = {tuple(round(float(x), 9) for x in shift) if shift.any() else None}   # the axis's offset (mm)",
+         f"SHIFTED_CENTROID = {tuple(round(float(x), 5) for x in shape.Center().toTuple())}   # once moved onto it",
          "ROUND_DIGITS = 3                # significant digits of the dimensions, set after the checks (0: as fitted)",
          f"SIZE = {_f(size, 3)}                  # part diagonal (mm), scale of the centre-of-mass check",
          f"HELPER_AB = ({_f(helper[0], 3)}, {_f(helper[1], 3)})   # helper circle (a, b), outside the part",

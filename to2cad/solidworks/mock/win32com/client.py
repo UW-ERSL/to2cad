@@ -911,6 +911,24 @@ def _sphere_fuse(body, sph, es, lines=()):
             cands.append(cq.Shape.cast(BRepBuilderAPI_Transform(s0.wrapped, T, True).Shape()))
     for ax in [SPHERE_AXIS, (0.3, -0.8, 0.52), (-0.71, 0.11, 0.69), (0.57, 0.57, -0.59), (0.9, 0.3, 0.3)]:
         cands.append(cq.Solid.makeSphere(r, c, cq.Vector(*ax), angleDegrees1=-90, angleDegrees2=90))
+    vb = body.Volume()
+    # first plain fuses (what _boolean tries first), a pole after another: the identity to 1e-7, or two poles that
+    # give the same valid solid (volume to 1e-7, between the body's and the body's plus the ball's) - a ball tangent
+    # to its rod (the same radius: toframe joints) keeps the identity to 1e-6 only, for every pole, and _boolean's
+    # fall-backs on every pole took up to 30 s a ball
+    seen = []
+    for s_ in cands:
+        try:
+            r_ = body.fuse(s_).clean()
+            v = r_.Volume()
+            if not r_.isValid() or not (vb <= v <= vb + s_.Volume()):
+                continue
+            want = vb + s_.Volume() - body.intersect(s_).Volume()
+            if abs(v - want) <= 1e-7 * max(want, 1e-9) or any(abs(v - w) <= 1e-7 * v for w in seen):
+                return r_
+            seen.append(v)
+        except Exception:
+            continue
     best = None
     for s_ in cands:
         r_ = _boolean(body, s_, cut=False)
@@ -1156,7 +1174,25 @@ def _boolean(a, b, cut):
                 return r2
         except Exception:
             pass
+    # the tool moved by NUDGE mm, its identity worked out again: a revolved fillet exactly tangent to the wall and
+    # the floor it joins (a standoff's foot fillet, profile to 1e-9 mm: synthetic mix3_017) gave OCC no common part
+    # and every boolean above was wrong; one crossing them by 1e-5 mm, as SolidWorks' own tolerance takes it, is right
+    for dv in [(NUDGE, 0, 0), (-NUDGE, 0, 0), (0, NUDGE, 0), (0, -NUDGE, 0), (0, 0, NUDGE), (0, 0, -NUDGE)]:
+        try:
+            bn = b0.copy().translate(cq.Vector(*dv))
+            common = V(a0.copy().intersect(bn))
+            want_n = V(a0) - common if cut else V(a0) + V(bn) - common
+            r2 = (a0.copy().cut(bn) if cut else a0.copy().fuse(bn)).clean()
+            _debug("boolean with the tool nudged", r2, f"(wanted {want_n})")
+            if r2.isValid() and len(r2.Solids()) <= len(a0.Solids()) + len(b0.Solids()) \
+                    and abs(V(r2) - want_n) <= 1e-6 * max(1.0, abs(want_n)):
+                return r2
+        except Exception:
+            continue
     return r
+
+
+NUDGE = 1e-5   # mm: the last boolean fall-back's move of the tool (_boolean)
 
 
 def _mesh(shape, tol=(0.01, 0.1)):

@@ -84,7 +84,16 @@ def verify(script, ref_shape, tol, timeout=900):
     v0, v1 = abs(mass_props(ref_shape)[0]), abs(mass_props(s)[0])
     dv = abs(v1 - v0) / v0
     if dv > 1e-4:
-        return False, f"volume differs by {100 * dv:.3f} %"
+        # OCC's volume of one of the two can be off where their surfaces agree (synthetic turned_021: the script's
+        # solid 18083.1 mm^3, its own fine mesh 18081.2, the model 18081.8; surfaces within 0.001 mm): when the
+        # surfaces agree within tol / 20, the volumes of fine meshes of both decide
+        if max(_max_distance(ref_shape, s, tol), _max_distance(s, ref_shape, tol)) <= 0.05 * tol:
+            fine = lambda x: abs(shape_to_mesh(x, tolerance=tol / 50, angular=0.05, relative=False).volume)
+            m0, m1 = fine(ref_shape), fine(s)
+            if abs(m1 - m0) / m0 <= 1e-4:
+                dv = abs(m1 - m0) / m0
+        if dv > 1e-4:
+            return False, f"volume differs by {100 * dv:.3f} %"
     # tessellation vertices lie on the exact surfaces: measure them against the other B-rep
     da = _max_distance(ref_shape, s, tol)
     db = _max_distance(s, ref_shape, tol)
@@ -823,7 +832,9 @@ def _cut_code(rv, f, vec):
         L += ["    (" + ", ".join(f"({f(q[0])}, {f(q[1])})" for q in e[1:]) + ")," for L_ in cu["loops"] for e in L_.edges]
         L.append("]")
         L.append("for direction, across in [")
-        L += [f"    ({vec(x['D'])}, {vec(x['w'])})," for x in g]
+        # a cut from the axis outward runs along side * D, as the model was built (revolve.reconstruct_with_cuts;
+        # synthetic turned_019, 021: radial slots on the side of -D, 1.1 mm off at the bore)
+        L += [f"    ({vec(np.asarray(x['D'], float) * (1 if x['both'] else x.get('side', 1)))}, {vec(x['w'])})," for x in g]
         L.append("]:")
         L.append(f"    part = part - cut_prism(direction, across, outline, {bool(cu['both'])})")
         L.append("")
@@ -1335,6 +1346,47 @@ def generate(res, name, tol, log=print, unverified=None, forms_only=False):
         else:
             msgs.append("three-view script " + msg)
         code = None
+    pan = res.extras.get("panels")               # a frame of panels with rounded bars: its bars, disks and webs
+    if pan is not None:
+        from to2cad.exact import panels as panels_
+        try:
+            code = panels_.panels_script(pan, name)
+            ok, msg = _v(code)
+            if ok:
+                return code, "feature", msg
+            msgs.append("panels script " + msg)
+            # 12 digits (the fuse of a frame's tapered bars rounded to 8 lost 5 mm^3: synthetic frames_flat_047);
+            # then the parts one at a time in an order whose union is the model (as the SolidWorks script makes them)
+            code = panels_.panels_script(pan, name, nd=12)
+            ok, msg = _v(code)
+            if ok:
+                return code, "feature", msg
+            msgs.append("panels script, 12 digits " + msg)
+            from to2cad.solidworks.swpanels import _order, _solid
+            ents = pan["plates"]
+            order, _ = _order(ents, [_solid(e) for e in ents], float(res.shape.Volume()))
+            code = panels_.panels_script(pan, name, nd=12, order=order)
+            ok, msg = _v(code)
+            if ok:
+                return code, "feature", msg
+            msgs.append("panels script, one part at a time " + msg)
+        except Exception as e:
+            msgs.append(f"panels script: {type(e).__name__}: {str(e)[:60]}")
+        return None, None, "; ".join(msgs)
+    obl_ = res.extras.get("oblique") if forms_only else None
+    if obl_ is not None:                         # flat panels of an approximate model: one plate each
+        from to2cad.exact import plates as plates_
+        for nd in (4, 10):
+            try:
+                code = plates_.plates_script(obl_, name, nd)
+            except Exception as e:               # noqa: BLE001
+                msg = f"{type(e).__name__}: {str(e)[:60]}"
+                break
+            ok, msg = _v(code)
+            if ok:
+                return code, "feature", msg
+        msgs.append("plates script " + msg)
+        code = None
     if forms_only:                               # the model's own forms only (an approximate model): no plate or
         info = res.extras.get("brep")          # feature detection on the solid (minutes on a large rejected solid:
         if info is not None:                     # plate_arches_022 ran past the case's limit)
@@ -1359,8 +1411,11 @@ def generate(res, name, tol, log=print, unverified=None, forms_only=False):
             if time_left() is not None and time_left() <= 0:
                 break
             tried += 1
-            for nd in (4, 10):
-                code = plates_.plates_script(dec, name, nd)
+            for nd, small in ((4, None), (10, None), (10, 0.01 * tol), (10, 0.1 * tol)):
+                # small faces merged (plates_script small) only when the solid read back is invalid
+                if small is not None and msg != "script solid is invalid":
+                    break
+                code = plates_.plates_script(dec, name, nd, small)
                 ok, msg = _v(code)
                 if ok:
                     if obl is None:              # the SolidWorks plates script takes plates normal to their profiles

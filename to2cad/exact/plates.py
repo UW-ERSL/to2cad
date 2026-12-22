@@ -343,11 +343,13 @@ def _loop_code(lp, f):
     return [_edge_code(e, f) for e in lp if not (e[0] == "line" and pt(e[1]) == pt(e[2]))]
 
 
-def plates_script(dec, name, nd=4):
+def plates_script(dec, name, nd=4, small=None):
     """CadQuery feature script: one plate per slab, each a sketch of lines and arcs in the plate's lower
     plane (coordinates in the plate's own frame) extruded by the plate's thickness along its normal, all
-    fused; then, if dec['trim'], cut to the box."""
+    fused; then, if dec['trim'], cut to the box. small (mm): faces narrower than this merged into their
+    neighbours (ShapeFix_FixSmallFace), when the solid read back from STEP is invalid otherwise."""
     plates = dec["plates"]
+    nd = dec.get("nd", nd)                       # stacked plates sharing their faces: thicknesses kept exact
     f = lambda x: f"{round(float(x), nd) + 0.0:.{nd}f}".rstrip("0").rstrip(".") if abs(float(x)) > 0.5 * 10 ** -nd else "0"
     ts = sorted({round(p["c1"] - p["c0"], nd) for p in plates})
     tname = {t: (f"t{n + 1}" if len(ts) > 1 else "t") for n, t in enumerate(ts)}
@@ -367,6 +369,10 @@ def plates_script(dec, name, nd=4):
           "    face = Face.makeFromWires(wires[0], wires[1:])",
           "    return Solid.extrudeLinear(face, (N if D is None else D) * t)", "", "",
           "part = None"]
+    grp = dec.get("group")                       # optional: the plates' group ids, groups contiguous
+    gdone = []
+    if grp is not None:
+        L.append("group = []")
     for k, p in enumerate(plates, 1):
         t = round(p["c1"] - p["c0"], nd)
         m = np.asarray(p["normal"], float)
@@ -387,14 +393,53 @@ def plates_script(dec, name, nd=4):
                 L.append("    [" + ", ".join(_loop_code(lp, f)) + "],")
             L.append("]")
             L.append(f"body = plate(loops, {tname[t]}{', D' if p.get('dir') is not None else ''})")
-            L.append("part = body if part is None else part.fuse(body)")
+            if grp is None:
+                L.append("part = body if part is None else part.fuse(body)")
+            else:
+                L.append("group.append(body)")
         L.append("")
+        if grp is not None and (k == len(plates) or grp[k] != grp[k - 1]):
+            # a group (one panel's plates, which share faces): one fuse of them all, then onto the part
+            gi = len(gdone)
+            gfz, jfz = dec.get("fuzzy", ((), ()))
+            how = gfz[gi] if gi < len(gfz) else 0.0
+            tj = f", tol={jfz[gi - 1]!r}" if 0 < gi <= len(jfz) and jfz[gi - 1] else ""
+            if isinstance(how, tuple) and how[0] == "seq":
+                # every plate of the part one at a time in the order found (panels._assemble_all)
+                L += ["# ---- the plates fused one at a time, in the order the model was " + "-" * 10,
+                      f"body = group[{how[1][0]}]"]
+                for k_, fz in zip(how[1][1:], how[2]):
+                    L.append(f"body = body.fuse(group[{k_}]{f', tol={fz!r}' if fz else ''})")
+            else:
+                # how: a fuzzy value, or ("all", fuzzy value) for every plate of the part in one fuse
+                fz = how[1] if isinstance(how, tuple) else how
+                tg = f", tol={fz!r}" if fz else ""
+                L += ["# ---- the group's plates in one fuse, the group onto the part " + "-" * 14,
+                      f"body = group[0].fuse(*group[1:]{tg}) if len(group) > 1 else group[0]"]
+            L += [f"part = body if part is None else part.fuse(body{tj})", "group = []", ""]
+            gdone.append(gi)
     if dec["trim"] is not None:
         lo, hi = dec["trim"]
         L += ["# ---- trim to the box " + "-" * 50,
               f"lo, hi = V({f(lo[0])}, {f(lo[1])}, {f(lo[2])}), V({f(hi[0])}, {f(hi[1])}, {f(hi[2])})",
               "part = part.intersect(Solid.makeBox(*(hi - lo).toTuple(), lo))", ""]
     L.append("part = part.clean()")
+    if dec.get("fill"):                          # a closed void where panels cross, off the part: filled
+        L += ["shells = part.Solids()[0].Shells()",
+              "part = Solid.makeSolid(max(shells, key=lambda q: q.BoundingBox().DiagonalLength))"]
+    if small is not None:
+        # slivers between plates whose outlines nearly coincide made the solid read back from STEP invalid
+        # (synthetic frames_flat_006, 029: faces 0.0005 mm wide at finely grouped levels): merged into neighbours
+        L += ["", f"# ---- faces narrower than {small:.3g} mm merged into their neighbours " + "-" * 20,
+              "from OCP.ShapeFix import ShapeFix_FixSmallFace, ShapeFix_Shape",
+              "from cadquery import Shape",
+              "fx = ShapeFix_FixSmallFace()",
+              "fx.Init(part.wrapped)",
+              f"fx.SetPrecision({small:.3g})",
+              "fx.Perform()",
+              "fs = ShapeFix_Shape(fx.FixShape())",
+              "fs.Perform()",
+              "part = Shape.cast(fs.Shape())"]
     L += ["", 'if __name__ == "__main__":',
           f'    part.exportStep(sys.argv[1] if len(sys.argv) > 1 else "{name}.step")']
     return "\n".join(L) + "\n"

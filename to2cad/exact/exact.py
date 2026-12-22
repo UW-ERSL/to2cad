@@ -554,6 +554,10 @@ class _hybrid_due:
         _DUE[0] = self.prev
 
 
+FRAME_NEAR = 3.0          # a frame's panel model within this many times the acceptance limits: returned without the
+                          # later forms (exact._reconstruct)
+
+
 def approx_result(log=print, why="the time budget for the search is spent"):
     """The best rejected solid as the result, marked approximate (the pipeline checks it as any other); unmarked
     when it passes the detectors' checks (candidate_result)."""
@@ -701,7 +705,7 @@ def _extended_prism(mesh, opts, log):
     the ordinary attempts leave off so that no model built by them changes. None unless it passes."""
     from to2cad.exact import prism25, candidates
     from to2cad.scriptrun import time_left
-    if not opts.get("prism25", True) or candidates.is_paused():
+    if not opts.get("prism25", True) or candidates.is_paused() or opts.get("frame"):
         return None
     # at least a minute left: on a loaded machine an attempt that ends late can take a model past the runner's
     # timeout (ABC 00002464: the extended attempt took 22 s from 173 s, building nothing)
@@ -757,20 +761,61 @@ def _reconstruct(mesh, opts, spec=None, log=print):
     log(f"exact mode: tolerance {tol:.4f} mm, surfaces {', '.join(opts['kinds'])}"
         f"{', spline extrusions' if opts.get('allow_extrusion') else ''}")
     if opts.get("prism25", True):
-        from to2cad.exact import prism25
-        with stage("prism"):
-            res = prism25.reconstruct(mesh, tol, log=log)
-        if res is not None:
-            return res
-        from to2cad.exact import oblique
-        try:
-            with stage("oblique"):
-                res = oblique.reconstruct(mesh, tol, log=log)   # a prism along a direction slanted to its caps
-        except Exception as e:                   # a construction failure: the next forms are tried
-            log(f"  oblique prism: failed ({type(e).__name__}: {str(e)[:80]})")
-            res = None
-        if res is not None:
-            return res
+        from to2cad.exact import panels
+        frame = panels.frame_like(mesh, tol)
+        # one flat panel of rounded bars, or of bars tapered in thickness: its panel first too; the 2.5D prism after
+        # it when it fails (it ran out of memory or time on these: synthetic frames_flat_003, 010, 014, 019, 043;
+        # 026, 028, 034; 044 passed at IoU 0.950)
+        single = not frame and (panels.rounded_single(mesh, tol) or panels.tapered_single(mesh, tol)
+                                  or panels.sharp_single(mesh, tol))
+        if frame or single:
+            # flat panels at angles to every frame axis: no prism along an axis or slanted (the 2.5D attempt
+            # spent up to 280 s and 3 GB on such frames for nothing); their panels first, rounded bars too, and
+            # a near model kept as a candidate
+            if frame:
+                opts["frame"] = True
+                log("  panels: a frame of flat panels at angles to the axes: no 2.5D prism")
+            else:
+                log("  panels: one flat panel of rounded, tapered or finely stepped bars: its panel model first")
+            try:
+                with stage("panels"):
+                    res = panels.reconstruct(mesh, tol, log=log, rounded=True, single=single)
+            except Exception as e:
+                log(f"  panels: failed ({type(e).__name__}: {str(e)[:80]})")
+                res = None
+            if res is not None:
+                return res
+            from to2cad.exact import candidates
+            b = candidates.best()
+            if (frame and b is not None and b["source"] == "panels" and b["score"] <= FRAME_NEAR
+                    and not candidates.is_paused()):
+                # a near panel model of a frame: returned now. The composition, the polyhedron and the hybrid
+                # after it ran out of memory or time on 30 of 50 frames (synthetic frames_flat, 3.8 GB in the
+                # composition) and the run ended without it (frames_flat_024: 0.89 x the limits, 033: 1.40 x)
+                return approx_result(log, "a frame: its panel model, without the composition and the hybrid")
+        if not frame:
+            from to2cad.exact import prism25
+            with stage("prism"):
+                res = prism25.reconstruct(mesh, tol, log=log)
+            if res is not None:
+                return res
+            from to2cad.exact import oblique
+            try:
+                with stage("oblique"):
+                    res = oblique.reconstruct(mesh, tol, log=log)   # a prism along a direction slanted to its caps
+            except Exception as e:                   # a construction failure: the next forms are tried
+                log(f"  oblique prism: failed ({type(e).__name__}: {str(e)[:80]})")
+                res = None
+            if res is not None:
+                return res
+            try:
+                with stage("panels"):
+                    res = panels.reconstruct(mesh, tol, log=log)    # flat panels at angles (frames of flat bars)
+            except Exception as e:                   # a construction failure: the next forms are tried
+                log(f"  panels: failed ({type(e).__name__}: {str(e)[:80]})")
+                res = None
+            if res is not None:
+                return res
         from to2cad.exact import revolve
         with stage("revolve"):
             res = revolve.reconstruct(mesh, tol, log=log)    # a body of revolution: one revolved profile

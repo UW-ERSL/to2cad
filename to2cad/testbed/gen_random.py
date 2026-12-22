@@ -12,7 +12,7 @@ own folder (set_folder); the solid masses (type 10, 20 of them) only when named 
 for the TO classifier. The hybrids (type 11) come
 from gen_hybrid. Variants met in topology-optimized parts, drawn within their sets and named in truth.json
 (variant, section, pattern): among the extrudes, 10 % each of a linear row or grid of holes, a circular bolt
-pattern, and a mirror-symmetric outline (pattern records its kind, count and pitch); among the rod frames, 15 %
+pattern, and a mirror-symmetric outline (pattern records its kind, count and pitch); among the rod frames (rodframe, parked; folder 07 holds frames_round), 15 %
 each of members of different radii, tapered members (cones) and square or rectangular bars; among the curved
 rods, 15 % each of bent rods of different radii and bent bars of rectangular section, and about 5 %
 helical rods between two rings (HELICAL).
@@ -453,6 +453,435 @@ def g_frame_mix(rng):
                        (g_frame_bars_taper, 0.15), (g_frame_ellipse, 0.15)))
 
 
+# ---- frames with joints as topology optimization makes them (frames_round) --------------------------------------
+# A TO result has no ball at its joints (synthetic study of knuckle_design.stl, 2026-12-20): the largest ball inside
+# a joint is about the thickest bar's (0.9-1.2 x its radius), the bars at a joint lie close to one plane, and the
+# crotches between neighbouring bars are filled by flat webs with concave edges of radius about 2 x the bar's
+# (more at 3-bar joints), the bars back to their own size 1.5-3 radii from the joint. Here: round bars (some
+# tapered), a ball of the thickest bar end's radius at each joint (closing the bars' ends), and in each crotch of
+# two neighbouring bars a gusset: a flat sketch in their plane (the two bars' inner edges joined by a concave arc of
+# radius GUSSET_R x the thinner bar's), extruded through GUSSET_T of that bar's thickness, so it stays inside the
+# round bars where it meets them.
+GUSSET_R = (1.0, 2.0)          # the crotch arc's radius, x the thinner bar's radius at the joint (drawn per case)
+GUSSET_T = 0.7                 # half the gusset's thickness, x the thinner bar's radius
+GUSSET_MAX_ANGLE = 150.0       # deg: wider crotches get no gusset
+GUSSET_REACH = 0.35            # the arc's tangent points at most this fraction of the bar's length from the joint
+GUSSET_PLANE = 12.0            # deg: at a joint of 3 or more bars, only bars this close to the bars' best plane get
+                               # gussets (a TO joint is planar: the knuckle's within about 10 deg)
+
+
+def gusset(c, da, db, ra, rb, R, La, Lb):
+    """The gusset in the crotch of two bars from joint c along unit directions da, db (radii ra, rb at c, lengths
+    La, Lb), or None (crotch too wide, or no room). In their plane: X, where the bars' inner edges meet (each at
+    0.95 sqrt(r^2 - t^2) from its axis, so the gusset's corners stay inside the round bar), the tangent points Ta, Tb
+    of a circle of radius R tangent to both edges, and the concave arc between them; the face X-Ta-arc-Tb extruded
+    t to each side of the plane, t = GUSSET_T x the thinner radius."""
+    c, da, db = (np.asarray(v, float) for v in (c, da, db))
+    th = math.acos(max(-1.0, min(1.0, float(da @ db))))
+    if th > math.radians(GUSSET_MAX_ANGLE) or th < math.radians(5):
+        return None
+    n = np.cross(da, db)
+    n /= np.linalg.norm(n)
+    na, nb = np.cross(n, da), np.cross(db, n)                     # in the plane, from each bar toward the other
+    t = GUSSET_T * min(ra, rb)
+    wa, wb = (0.95 * math.sqrt(max(r * r - t * t, 0.0)) for r in (ra, rb))
+    # X: c + wa na + sa da = c + wb nb + sb db
+    A = np.c_[da, -db]
+    sa, sb = np.linalg.lstsq(A, wb * nb - wa * na, rcond=None)[0]
+    X = c + wa * na + sa * da
+    k = R / math.tan(th / 2)                                      # X to each tangent point
+    if sa + k > GUSSET_REACH * La or sb + k > GUSSET_REACH * Lb:
+        R *= min((GUSSET_REACH * La - sa) / k, (GUSSET_REACH * Lb - sb) / k)
+        if R < 0.3 * min(ra, rb):
+            return None
+        k = R / math.tan(th / 2)
+    Ta, Tb = X + k * da, X + k * db
+    bis = (da + db) / np.linalg.norm(da + db)
+    C = X + bis * R / math.sin(th / 2)
+    M = C - bis * R
+    V = lambda p: cq.Vector(*map(float, p))
+    w = cq.Wire.assembleEdges([cq.Edge.makeLine(V(X), V(Ta)), cq.Edge.makeThreePointArc(V(Ta), V(M), V(Tb)),
+                               cq.Edge.makeLine(V(Tb), V(X))])
+    f = cq.Face.makeFromWires(w).translate(V(-t * n))
+    return cq.Solid.extrudeLinear(f, V(2 * t * n))
+
+
+def g_frames_round(rng):
+    """Round bars (radii 0.7 to 1.3 r; a third of the cases tapered, 0.6 to 0.85 at the far end) meeting at joints
+    as a TO makes them: a ball of the thickest bar end's radius and a gusset in each crotch of two neighbouring
+    bars (gusset)."""
+    P, edges, keep, r = frame_layout(rng)
+    m = len(edges)
+    r0 = r * rng.uniform(0.7, 1.3, m)
+    taper = rng.random() < 1 / 3
+    r1 = r0 * (rng.uniform(0.6, 0.85, m) if taper else np.ones(m))
+    fR = rng.uniform(*GUSSET_R)
+    L = [float(np.linalg.norm(P[j] - P[i])) for i, j in edges]
+
+    def end_r(k, node):                                           # bar k's radius at its end on node
+        return r0[k] if edges[k][0] == node else r1[k]
+
+    def reach_r(k, node):
+        # the bar's smallest radius over the stretch a gusset can reach (GUSSET_REACH of its length): a tapered bar
+        # that narrows away from the joint is thinner there, and a gusset sized by its radius at the joint stuck out
+        # of it as a fin (synthetic toframe_008, 019)
+        a, b = end_r(k, node), (r1[k] if edges[k][0] == node else r0[k])
+        return min(a, a + (b - a) * GUSSET_REACH)
+
+    def member(k):
+        i, j = edges[k]
+        a, d = P[i], P[j] - P[i]
+        if taper:
+            return cq.Solid.makeCone(float(r0[k]), float(r1[k]), L[k], cq.Vector(*a), cq.Vector(*d))
+        return rod(P[i], P[j], float(r0[k]))
+    s = member(0)
+    for k in range(1, m):
+        s = s.fuse(member(k))
+    ng = 0
+    for node in keep:
+        ks = [k for k, e in enumerate(edges) if node in e]
+        s = s.fuse(sphere(float(max(end_r(k, node) for k in ks))).translate(cq.Vector(*P[node])))
+        D = {k: (P[edges[k][1]] - P[edges[k][0]]) * (1 if edges[k][0] == node else -1) for k in ks}
+        D = {k: v / np.linalg.norm(v) for k, v in D.items()}
+        # gussets as on a planar TO joint: the bars within GUSSET_PLANE of the joint's best plane, between neighbours
+        # in their order about its normal (a gusset in every crotch of a 3D joint cut through its neighbours: no
+        # crotch showed one circle, synthetic toframe_016, 028)
+        if len(ks) >= 3:
+            U = np.array([D[k] for k in ks])
+            nrm = np.linalg.svd(U)[2][-1]
+            flat = [k for k in ks if abs(float(D[k] @ nrm)) <= math.sin(math.radians(GUSSET_PLANE))]
+        else:
+            flat = list(ks)
+            nrm = np.cross(D[ks[0]], D[ks[1]]) if len(ks) == 2 else None
+        pairs = []
+        if len(flat) == 2:
+            pairs = [tuple(flat)]
+        elif len(flat) > 2:
+            e1 = D[flat[0]] - (D[flat[0]] @ nrm) * nrm
+            e1 /= np.linalg.norm(e1)
+            e2 = np.cross(nrm, e1)
+            order = sorted(flat, key=lambda k: math.atan2(float(D[k] @ e2), float(D[k] @ e1)))
+            pairs = [(order[i], order[(i + 1) % len(order)]) for i in range(len(order))]
+        for a, b in pairs:
+            rr = min(reach_r(a, node), reach_r(b, node))
+            g = gusset(P[node], D[a], D[b], reach_r(a, node), reach_r(b, node), fR * rr, L[a], L[b])
+            if g is not None:
+                s = s.fuse(g)
+                ng += 1
+    s = s.clean()
+    Q = P[keep]
+    e = 2 * float(max(r0.max(), r1.max()))
+    dom = box(*(Q.max(0) - Q.min(0) + 2 * e), *(Q.min(0) - e))
+    return dom, s, dict(regions=['%d %srods r %.1f to %.1f, %d nodes, %d gussets R %.1f x r' % (
+        m, 'tapered ' if taper else '', float(min(r0.min(), r1.min())), float(r0.max()), len(keep), ng, fR)],
+        section='circle, tapered' if taper else 'circle', joint='gusset')
+
+
+# ---- frames of flat truss panels with bars of rectangular section (frames_flat) -----------------------------------
+# The knuckle's bars are flattened (aspect 1.3-1.9) and its arms are flat trusses whose joints are flat webs. Here:
+# 1 to 3 panels, each a flat truss whose bars lie in the panel with their thickness across it; later panels share one
+# or two joints with an earlier one and are tilted 60 to 120 deg to it. A bar's section is a w x h rectangle, sharp
+# or with rounded corners, constant or tapered in width, thickness or both. At each joint, as the ball of a round
+# rod frame: a disk across the panel with the thickest bar end's section (a rounded section revolved), and in each
+# crotch of neighbouring bars a flat web with a concave arc, inside both bars over its reach.
+BAR_ASPECT = (1.3, 1.9)        # w / h (the knuckle's bars)
+BAR_ROUND = 0.3                # corner radius of a rounded section, x the thinner side
+
+
+def rrect(c, x, y, w, h, rho):
+    """The w x h rectangle centred on c across the directions x (width) and y (thickness), its corners rounded by
+    rho (0: sharp), as a closed wire."""
+    c, x, y = (np.asarray(v, float) for v in (c, x, y))
+    V = lambda p: cq.Vector(*map(float, p))
+    a, b = 0.5 * w, 0.5 * h
+    if rho <= 1e-9:
+        return cq.Wire.makePolygon([V(c + sx * a * x + sy * b * y) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))],
+                                   close=True)
+    es = []
+    for k, (sx, sy) in enumerate(((1, -1), (1, 1), (-1, 1), (-1, -1))):        # corners in turn, anticlockwise
+        cc = c + sx * (a - rho) * x + sy * (b - rho) * y
+        # the arc about this corner from the side before it to the side after it
+        t0 = {(1, -1): -0.5 * np.pi, (1, 1): 0.0, (-1, 1): 0.5 * np.pi, (-1, -1): np.pi}[(sx, sy)]
+        p = lambda t: cc + rho * (np.cos(t) * x + np.sin(t) * y)
+        es.append(cq.Edge.makeThreePointArc(V(p(t0)), V(p(t0 + 0.25 * np.pi)), V(p(t0 + 0.5 * np.pi))))
+    edges = []
+    for k in range(4):
+        edges.append(es[k])
+        nxt = es[(k + 1) % 4]
+        edges.append(cq.Edge.makeLine(es[k].endPoint(), nxt.startPoint()))
+    return cq.Wire.assembleEdges(edges)
+
+
+def flat_bar(a, b, y, w0, h0, w1, h1, rho0, rho1):
+    """A bar from a to b, its thickness along y (across its panel), its section w0 x h0 at a and w1 x h1 at b
+    (corner radii rho0, rho1): an extrusion when constant, else a ruled loft."""
+    a, b, y = (np.asarray(v, float) for v in (a, b, y))
+    z = (b - a) / np.linalg.norm(b - a)
+    x = np.cross(y, z)
+    x /= np.linalg.norm(x)
+    if abs(w0 - w1) < 1e-12 and abs(h0 - h1) < 1e-12:
+        f = cq.Face.makeFromWires(rrect(a, x, y, w0, h0, rho0))
+        return cq.Solid.extrudeLinear(f, cq.Vector(*map(float, b - a)))
+    # tapered (sharp corners only): six planar faces (a ruled loft made the flat sides B-splines, and a frame of
+    # them defeated OCC's fuse: an empty result)
+    V = lambda p: cq.Vector(*map(float, p))
+    sg = ((-1, -1), (1, -1), (1, 1), (-1, 1))
+    A = [a + sx * 0.5 * w0 * x + sy * 0.5 * h0 * y for sx, sy in sg]
+    B = [b + sx * 0.5 * w1 * x + sy * 0.5 * h1 * y for sx, sy in sg]
+    poly = lambda pts: cq.Face.makeFromWires(cq.Wire.makePolygon([V(p) for p in pts], close=True))
+    faces = [poly(A[::-1]), poly(B)] + [poly([A[k], A[(k + 1) % 4], B[(k + 1) % 4], B[k]]) for k in range(4)]
+    return cq.Solid.makeSolid(cq.Shell.makeShell(faces))
+
+
+def flat_disk(c, n, R, h, rho):
+    """The joint's disk: radius R, thickness h across its panel (normal n), its rim rounded by rho (the bar's
+    rounded section revolved) or sharp."""
+    c, n = np.asarray(c, float), np.asarray(n, float)
+    if rho <= 1e-9:
+        return cq.Solid.makeCylinder(float(R), float(h), cq.Vector(*map(float, c - 0.5 * h * n)), cq.Vector(*map(float, n)))
+    e = np.cross(n, [1.0, 0, 0] if abs(n[0]) < 0.9 else [0, 1.0, 0])
+    e /= np.linalg.norm(e)
+    V = lambda p: cq.Vector(*map(float, p))
+    P = lambda u, v: c + u * e + v * n                       # the half plane through the axis
+    b = 0.5 * h
+    q0, q1 = P(R - rho, -b + rho), P(R - rho, b - rho)       # the rim arcs' centres
+    arc = lambda q, t0: cq.Edge.makeThreePointArc(V(q + rho * (np.cos(t0) * e + np.sin(t0) * n)),
+                                                  V(q + rho * (np.cos(t0 + 0.25 * np.pi) * e + np.sin(t0 + 0.25 * np.pi) * n)),
+                                                  V(q + rho * (np.cos(t0 + 0.5 * np.pi) * e + np.sin(t0 + 0.5 * np.pi) * n)))
+    a0, a1 = arc(q0, -0.5 * np.pi), arc(q1, 0.0)
+    w = cq.Wire.assembleEdges([cq.Edge.makeLine(V(P(0, -b)), a0.startPoint()), a0,
+                               cq.Edge.makeLine(a0.endPoint(), a1.startPoint()), a1,
+                               cq.Edge.makeLine(a1.endPoint(), V(P(0, b))), cq.Edge.makeLine(V(P(0, b)), V(P(0, -b)))])
+    return cq.Solid.revolve(cq.Face.makeFromWires(w), 360.0, V(c), V(c + n))
+
+
+def flat_web(c, da, db, n, wa, wb, t, R, La, Lb):
+    """The web in the crotch of two bars of a panel (normal n) from joint c along da, db: their inner side faces at
+    wa, wb from the axes joined by a concave arc of radius R, the face extruded t to each side of the panel; None
+    when there is no room (as gusset)."""
+    c, da, db, n = (np.asarray(v, float) for v in (c, da, db, n))
+    th = math.acos(max(-1.0, min(1.0, float(da @ db))))
+    if th > math.radians(GUSSET_MAX_ANGLE) or th < math.radians(5):
+        return None
+    if np.cross(da, db) @ n < 0:
+        n = -n
+    na, nb = np.cross(n, da), np.cross(db, n)
+    sa, sb = np.linalg.lstsq(np.c_[da, -db], wb * nb - wa * na, rcond=None)[0]
+    X = c + wa * na + sa * da
+    k = R / math.tan(th / 2)
+    if sa + k > GUSSET_REACH * La or sb + k > GUSSET_REACH * Lb:
+        R *= min((GUSSET_REACH * La - sa) / k, (GUSSET_REACH * Lb - sb) / k)
+        if R < 0.3 * min(wa, wb):
+            return None
+        k = R / math.tan(th / 2)
+    Ta, Tb = X + k * da, X + k * db
+    bis = (da + db) / np.linalg.norm(da + db)
+    C = X + bis * R / math.sin(th / 2)
+    M = C - bis * R
+    V = lambda p: cq.Vector(*map(float, p))
+    w = cq.Wire.assembleEdges([cq.Edge.makeLine(V(X), V(Ta)), cq.Edge.makeThreePointArc(V(Ta), V(M), V(Tb)),
+                               cq.Edge.makeLine(V(Tb), V(X))])
+    return cq.Solid.extrudeLinear(cq.Face.makeFromWires(w).translate(V(-t * n)), V(2 * t * n))
+
+
+def panel_layout(rng, S, r, n):
+    """A flat truss in the unit square scaled to S (2D): a spanning tree of short edges and a few chords, joints at
+    least 16 r apart, bars meeting at least 30 deg apart, bars that share no joint at least 4 r apart (as
+    frame_layout, in the plane). Returns the 2D joints, the edges and the joints used."""
+    for _ in range(400):
+        Q = rng.uniform(0.08, 0.92, (n, 2)) * S
+        D = np.linalg.norm(Q[:, None] - Q[None], axis=2)
+        if D[np.triu_indices(n, 1)].min() > 16 * r:
+            break
+    else:
+        return None
+    P = np.c_[Q, np.zeros(n)]
+
+    def ok(e, edges):
+        i, j = e
+        for k, l in edges:
+            sh = {i, j} & {k, l}
+            if sh:
+                cc = sh.pop()
+                u = P[j if cc == i else i] - P[cc]
+                v = P[l if cc == k else k] - P[cc]
+                if np.dot(u, v) / np.linalg.norm(u) / np.linalg.norm(v) > math.cos(math.radians(30)):
+                    return False
+            elif seg_dist(P[i], P[j], P[k], P[l]) < 4 * r:
+                return False
+        return all(seg_dist(P[i], P[j], P[m], P[m]) >= 4 * r for m in range(n) if m not in (i, j))
+    edges, inT = [], {0}
+    while len(inT) < n:
+        out = [j for j in range(n) if j not in inT]
+        cand = sorted(((i, j) for i in inT for j in out), key=lambda e: D[e] * rng.uniform(1, 1.6))
+        e = next((e for e in cand if ok(e, edges)), None)
+        if e is None:
+            break
+        edges.append(e)
+        inT.add(e[1])
+    keep = sorted(inT)
+    for _ in range(4 * n):
+        if len(edges) >= len(keep) - 1 + n // 2:
+            break
+        i, j = (int(x) for x in rng.choice(keep, 2, replace=False))
+        if (i, j) not in edges and (j, i) not in edges and ok((i, j), edges):
+            edges.append((i, j))
+    return (Q, edges, keep) if len(keep) >= 3 else None
+
+
+def g_frames_flat(rng):
+    """1 to 3 flat truss panels of bars of rectangular section (frames_flat, above)."""
+    r = rng.uniform(2.0, 3.0)                                   # the bars' half width scale
+    asp = rng.uniform(*BAR_ASPECT)
+    rounded = rng.random() < 0.4
+    tw, tt = rng.random() < 0.6, rng.random() < 0.6             # tapered in width, in thickness (sharp sections)
+    if rounded:                                                 # rounded sections constant (a tapered rounded corner
+        tw = tt = False                                         # is an oblique cone: B-splines, fragile fuses)
+    npan = int(rng.choice([1, 2, 2, 3]))
+    fR = rng.uniform(*GUSSET_R)
+    joints, bars, panels = [], [], []                           # 3D joints; (i, j, panel); (origin, x, y, normal)
+    for p in range(npan):
+        for _ in range(60):
+            S = rng.uniform(90, 140, 2)
+            lay = panel_layout(rng, S, r, int(rng.integers(4, 8)))
+            if lay is None:
+                continue
+            Q, edges, keep = lay
+            if p == 0:
+                o, ex, ey = np.zeros(3), np.array([1.0, 0, 0]), np.array([0, 1.0, 0])
+                share = {}
+            else:
+                # a joint of an earlier panel and the line of one of its bars (or a random in-plane direction):
+                # the new panel turns about that line by 60 to 120 deg; its first joint is the shared one
+                pi = int(rng.integers(0, p))
+                o0, x0, y0, n0 = panels[pi]
+                own = [j for j, (_, _, pp) in enumerate(bars) if pp == pi]
+                b = bars[own[int(rng.integers(0, len(own)))]]
+                A, B = joints[b[0]], joints[b[1]]
+                ax = (B - A) / np.linalg.norm(B - A)
+                phi = math.radians(rng.uniform(60, 120)) * rng.choice([-1, 1])
+                nn = math.cos(phi) * n0 + math.sin(phi) * np.cross(ax, n0)
+                o, ex = A, ax
+                ey = np.cross(nn, ex)
+                # move the 2D layout so that its joint keep[0] sits on A, and its bars leave A on one side of the
+                # shared line only (the panel is a fin off that line)
+                Q = Q - Q[keep[0]]
+                if np.mean(Q[keep, 1]) < 0:
+                    Q[:, 1] *= -1
+                share = {keep[0]: b[0]}
+                two = rng.random() < 0.5                           # share the bar's other joint too, if one lies there
+                if two:
+                    L = float(np.linalg.norm(B - A))
+                    best = min(keep[1:], key=lambda j: np.linalg.norm(Q[j] - [L, 0]))
+                    if np.linalg.norm(Q[best] - [L, 0]) < 0.3 * L:
+                        Q[best] = [L, 0]
+                        share[best] = b[1]
+            P3 = {j: (o + Q[j, 0] * ex + Q[j, 1] * ey) for j in keep}
+            nrm = np.cross(ex, ey)
+            # clear of everything made so far: new joints 16 r from old ones, new bars 4 r from old bars
+            fine = True
+            for j in keep:
+                if j in share:
+                    continue
+                if joints and min(np.linalg.norm(P3[j] - q) for q in joints) < 16 * r:
+                    fine = False
+            for i, j in edges:
+                if not fine:
+                    break
+                for a_, b_, _ in bars:
+                    if {i, j} <= set(share) or ({share.get(i), share.get(j)} & {a_, b_}):
+                        continue
+                    if seg_dist(P3[i], P3[j], joints[a_], joints[b_]) < 4 * r:
+                        fine = False
+                        break
+            if not fine:
+                continue
+            idx = {}
+            for j in keep:
+                if j in share:
+                    idx[j] = share[j]
+                else:
+                    idx[j] = len(joints)
+                    joints.append(P3[j])
+            for i, j in edges:
+                if len(share) == 2 and {idx[i], idx[j]} == set(share.values()):
+                    continue                                        # the shared bar is the earlier panel's
+                bars.append((idx[i], idx[j], p))
+            panels.append((o, ex, ey, nrm))
+            break
+        else:
+            if p == 0:
+                raise RuntimeError('no panel fits')
+            break
+    m = len(bars)
+    W0 = 2 * r * rng.uniform(0.85, 1.15, m)
+    H0 = W0 / asp
+    W1 = W0 * (rng.uniform(0.6, 0.85, m) if tw else 1.0)
+    H1 = H0 * (rng.uniform(0.6, 0.85, m) if tt else 1.0)
+    flip = rng.random(m) < 0.5
+    rho = lambda w, h: BAR_ROUND * min(w, h) if rounded else 0.0
+    L = [float(np.linalg.norm(joints[j] - joints[i])) for i, j, _ in bars]
+
+    def ends(k, node):                                            # (w, h) of bar k at its end on node, and the far end
+        i, j, _ = bars[k]
+        a = (W0[k], H0[k]) if (node == i) != bool(flip[k]) else (W1[k], H1[k])
+        b = (W1[k], H1[k]) if a == (W0[k], H0[k]) else (W0[k], H0[k])
+        return a, b
+    def add(s, part):
+        # checked: valid, one piece, no volume lost; else fuzzy (a joint's rounded disk on width-tapered bars, tangent
+        # to their lofted faces, gave an empty fuse)
+        if s is None:
+            return part
+        v0 = s.Volume()
+        r_ = s.fuse(part)
+        if not (r_.isValid() and len(r_.Solids()) == 1 and r_.Volume() >= v0 - 1e-6 * v0):
+            r_ = s.fuse(part, tol=1e-5)
+        return r_
+    s = None
+    for k, (i, j, p) in enumerate(bars):
+        (wa, ha), (wb, hb) = ends(k, i)
+        part = flat_bar(joints[i], joints[j], panels[p][3], wa, ha, wb, hb, rho(wa, ha), rho(wb, hb))
+        s = add(s, part)
+    nweb = 0
+    for node in range(len(joints)):
+        for p, (o, ex, ey, nrm) in enumerate(panels):
+            ks = [k for k, (i, j, pp) in enumerate(bars) if pp == p and node in (i, j)]
+            if not ks:
+                continue
+            (wm, hm) = max((ends(k, node)[0] for k in ks), key=lambda t: t[0])
+            hmax = max(ends(k, node)[0][1] for k in ks)
+            s = add(s, flat_disk(joints[node], nrm, 0.5 * wm, hmax, rho(wm, hmax)))
+            # webs between neighbours in the panel, by angle about its normal
+            D = {}
+            for k in ks:
+                i, j, _ = bars[k]
+                d = joints[j] - joints[i] if i == node else joints[i] - joints[j]
+                D[k] = d / np.linalg.norm(d)
+            order = sorted(ks, key=lambda k: math.atan2(float(D[k] @ ey), float(D[k] @ ex)))
+            pairs = [(order[q], order[(q + 1) % len(order)]) for q in range(len(order))] if len(order) > 2 else \
+                ([tuple(order)] if len(order) == 2 else [])
+            for a, b in pairs:
+                # inside both bars over the reach: the narrower half width and the thinner flat part there
+                def least(k):
+                    (w0, h0), (w1, h1) = ends(k, node)
+                    wr, hr = w0 + (w1 - w0) * GUSSET_REACH, h0 + (h1 - h0) * GUSSET_REACH
+                    return min(w0, wr), min(h0 - 2 * rho(w0, h0), hr - 2 * rho(wr, hr))
+                (wa, fa), (wb, fb) = least(a), least(b)
+                g = flat_web(joints[node], D[a], D[b], nrm, 0.5 * wa, 0.5 * wb, 0.5 * min(fa, fb),
+                             fR * 0.5 * min(wa, wb), L[a], L[b])
+                if g is not None:
+                    s = add(s, g)
+                    nweb += 1
+    s = s.clean()
+    J = np.array(joints)
+    e = 2 * float(max(W0.max(), W1.max()))
+    dom = box(*(J.max(0) - J.min(0) + 2 * e), *(J.min(0) - e))
+    kind = ('rounded ' if rounded else '') + 'rectangle' + (', tapered in width' if tw else '') + \
+        (', tapered in thickness' if tt else '')
+    return dom, s, dict(regions=['%d panel(s), %d bars %s, aspect %.2f, %d joints, %d webs R %.1f x w/2' % (
+        len(panels), m, kind, asp, len(joints), nweb, fR)], section=kind, joint='web', panels=len(panels))
+
+
 def arc_rod(a, m, b, r):
     e = cq.Edge.makeThreePointArc(cq.Vector(*a), cq.Vector(*m), cq.Vector(*b))
     w = cq.Wire.assembleEdges([e])
@@ -764,7 +1193,7 @@ GENS = [('extrude', 1, g_extrude_mix, 50), ('stepped', 2, g_stepped, 50),
         ('heightfield', 3, g_height, 50), ('sandwich', 4, g_sandwich, 50),
         ('axisym', 5, g_axisym_mix, 50), ('plates', 6, g_plates, 50),
         ('rodframe', 7, g_frame_mix, 50), ('curved', 8, g_curved_mix, 50), ('shell', 9, g_shell, 50),
-        ('mass', 10, g_mass, 20)]                              # hybrids (type 11): gen_hybrid; mass: not in SETS
+        ('mass', 10, g_mass, 20), ('frames_round', 7, g_frames_round, 50), ('frames_flat', 7, g_frames_flat, 50)]                              # hybrids (type 11): gen_hybrid; mass: not in SETS
 
 
 SPINS = 6                                                      # builds tried with the seams moved
@@ -783,7 +1212,7 @@ def make(job):
         return d, 'exists'
     def draw(attempts):
         for attempt in attempts:                               # a draw OCC cannot fuse is redrawn
-            rng = np.random.default_rng([sum(map(ord, name)), seed, attempt])
+            rng = np.random.default_rng([sum(map(ord, SEED_NAME.get(name, name))), seed, attempt])
             try:
                 with cadtrace.Tracing(g, sys.modules[__name__], exact_models) as tr:
                     dom_t, part_t, info = g(rng)
@@ -797,34 +1226,43 @@ def make(job):
 
     try:
         os.makedirs(d, exist_ok=True)
-        good, why, first = None, [], None
-        for spin in range(SPINS):                              # the STEP file must read back as written
-            exact_models.SPIN = spin
-            try:
-                # spin 0 picks the draw; later spins rebuild that draw only, so the shape stays the same
-                tr, dom_t, part_t, info, attempt = draw(range(4) if spin == 0 else [first])
-                dom, part = wp(cadtrace.unwrap(dom_t)), wp(cadtrace.unwrap(part_t))
-                ns = len(part.Solids())
-                if spin == 0:
-                    first = attempt
-                assert part.isValid() and ns == 1, 'invalid or %d solids' % ns
-            except Exception as e:                             # a turned seam OCC cannot fuse: try the next
-                if spin == 0:
-                    raise
-                why.append('spin %d: %r' % (spin, e))
-                continue
-            info.update(attempt=attempt, spin=spin)
-            info.update(cadtrace.save(d, base, tr, part_t, dom_t, 'gen_random.%s, seed %d, attempt %d%s' %
-                                      (g.__name__, seed, attempt, ', spin %d' % spin if spin else '')))
-            good = info, dom, part, ns                         # the files on disk are this build's
-            if info['step_check'] == 'exact':
+        good, why, first, start = None, [], None, 0
+        while True:
+            for spin in range(SPINS):                          # the STEP file must read back as written
+                exact_models.SPIN = spin
+                try:
+                    # spin 0 picks the draw; later spins rebuild that draw only, so the shape stays the same
+                    tr, dom_t, part_t, info, attempt = draw(range(start, 4) if spin == 0 else [first])
+                    dom, part = wp(cadtrace.unwrap(dom_t)), wp(cadtrace.unwrap(part_t))
+                    ns = len(part.Solids())
+                    if spin == 0:
+                        first = attempt
+                    assert part.isValid() and ns == 1, 'invalid or %d solids' % ns
+                except Exception as e:                         # a turned seam OCC cannot fuse: try the next
+                    if spin == 0:
+                        if good is not None:                   # no further draw: the last build's files stand
+                            break
+                        raise
+                    why.append('spin %d: %r' % (spin, e))
+                    continue
+                info.update(attempt=attempt, spin=spin)
+                info.update(cadtrace.save(d, base, tr, part_t, dom_t, 'gen_random.%s, seed %d, attempt %d%s' %
+                                          (g.__name__, seed, attempt, ', spin %d' % spin if spin else '')))
+                good = info, dom, part, ns                     # the files on disk are this build's
+                if info['step_check'] == 'exact':
+                    break
+            # no spin of this draw reads back (a TO frame's ball tangent to its bar: toframe_037, 1.4 % off): the
+            # next draw, while there is one
+            if good is None or good[0]['step_check'] == 'exact' or first is None or first >= 3:
                 break
+            start, first = first + 1, None
         if good is None:
             raise RuntimeError('; '.join(why))
         info, dom, part, ns = good
         for o, f in ((dom, '_envelope.stl'), (part, '_design.stl'))[0 if want_envelope() else 1:]:
             cq.exporters.export(cq.Workplane().add(o), os.path.join(d, base + f), tolerance=0.02,
                                 angularTolerance=0.1)
+        _stl_complete(d, base, part)
         info.update(type=t, type_name=TYPES[t], generator=name, seed=seed, volume=part.Volume(),
                     domain_volume=dom.Volume(), solids=ns)
         json.dump(info, open(os.path.join(d, 'truth.json'), 'w'), indent=1)
@@ -833,6 +1271,24 @@ def make(job):
         return d, 'FAIL ' + repr(e)[:160]
     finally:
         exact_models.SPIN = 0
+
+
+def _stl_complete(d, base, part):
+    """The design STL must cover the model's faces (its area within 0.5 % of the B-rep's): OCC's mesher skipped
+    faces of a frame just fused, leaving holes (synthetic toframe_008: 11 % of the area, toframe_019: STL volume
+    4 % off), while the same model read back from its STEP file meshed whole. Such an STL is written again from the
+    STEP file; if that one is short too, the case fails."""
+    import trimesh
+    stl = os.path.join(d, base + '_design.stl')
+    area = float(part.Area())
+    if abs(trimesh.load(stl).area - area) <= 5e-3 * area:
+        return
+    t = cadtrace.truth_dir(d)
+    st = cq.importers.importStep(os.path.join(t, base + '.step')).val()
+    cq.exporters.export(cq.Workplane().add(st), stl, tolerance=0.02, angularTolerance=0.1)
+    got = trimesh.load(stl).area
+    if abs(got - area) > 5e-3 * area:
+        raise RuntimeError('the design STL misses faces: area %.1f of %.1f' % (got, area))
 
 
 def status(info):
@@ -849,12 +1305,20 @@ def status(info):
 # 50 cases (seeds 0-49), or 25 (seeds 0-24) for the rarer forms and the ABC-like sets. The solid masses (type 10) are
 # not in it: lofted spline lumps and fused spheres test the TO classifier, not a form CAD parts take; nor is
 # gen_hybrid's plate_dome (a bowl hanging under a plate), parked for the same reason, its place (16) taken by a
-# mounting flange with a turned hub (hyb_flange_hub)
+# mounting flange with a turned hub (hyb_flange_hub). Folder 07 holds frames_round, rod frames whose joints are made
+# as a TO makes them (a ball of the thickest bar's radius and flat gussets with concave edges in the crotches:
+# g_frames_round), and folder 30 frames_flat, flat truss panels of bars of rectangular section (g_frames_flat); the
+# two were named toframe and tobars before patch 0191 (the case names in the comments, toframe_008 and so on, are
+# those cases under their old names);
+# rodframe (node spheres 1.5 x the bars, not how a designer or a TO joins bars) is parked (data/parked/rodframe)
+# a renamed generator keeps drawing its cases from its old name (the name seeds the RNG): frames_round and
+# frames_flat were toframe and tobars before patch 0191, and the cases already made and run stay the same
+SEED_NAME = dict(frames_round='toframe', frames_flat='tobars')
 ABC_LIKE = ['patterns', 'turned', 'crossaxis', 'chamfered', 'shelled', 'tubes', 'multifillet', 'multislant', 'roundstep']
-SETS = ['extrude', 'stepped', 'heightfield', 'sandwich', 'axisym', 'plates', 'rodframe', 'curved', 'shell',
+SETS = ['extrude', 'stepped', 'heightfield', 'sandwich', 'axisym', 'plates', 'frames_round', 'curved', 'shell',
         'extrude_fillet', 'stepped_fillet', 'axisym_fillet',
         'hyb_mix3', 'hyb_mix4', 'hyb_plate_arches', 'hyb_flange_hub', 'hyb_plate_rods', 'hyb_plate_truss_arch',
-        'hyb_plate_wall_truss', 'hyb_two_plates_truss'] + ABC_LIKE
+        'hyb_plate_wall_truss', 'hyb_two_plates_truss'] + ABC_LIKE + ['frames_flat']
 SIZE = dict(dict.fromkeys(SETS, 50), hyb_flange_hub=25, **dict.fromkeys(ABC_LIKE, 25))
 
 
