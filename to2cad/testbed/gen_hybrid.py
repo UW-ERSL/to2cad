@@ -4,9 +4,10 @@ domes and bowls), and turned hubs. Twelve templates, each a different combinatio
 mounting flange: a plate and a turned hub), and composed
 parts (mix3, mix4): a base (a plate or an extruded block) with features of 2 or 3 other kinds (struts, arches, a
 dome, an extruded boss, a turned post, an ellipsoidal lump, a wall), each on its own part of the base's top face.
-375 hybrids in the default set: 50 per template (seeds 0-49; flange_hub 25) for the 6 templates not
-parked and mix3 and mix4, each in its own folder (gen_random.set_folder: 13_hyb_mix3 ...); a parked template, made
-only when named, goes to data/parked/hyb_TEMPLATE.
+225 hybrids in the default set (COUNT): mix3 and mix4 50 each, in one folder (gen_random.set_folder:
+18_hyb_mix); the four plate and truss templates 12 or 13 each, in one folder (19_hyb_plate_truss); plate_arches 50
+(20_hyb_plate_arches); flange_hub 25 (21_hyb_flange_hub); a parked template, made only when named, goes to
+data/parked/hyb_TEMPLATE.
 
 Clear cases only, as a person would label them at a glance:
   - every rod is at least 8 diameters long between its end nodes and is inclined at least 15 deg to every
@@ -509,7 +510,9 @@ TEMPLATES = [('plate_rods', t_plate_rods, ['plate', 'rod']),
              ('plate_wall_truss', t_plate_wall_truss, ['plate', 'rod']),
              ('mix3', lambda g: composed(g, 3), 3),
              ('mix4', lambda g: composed(g, 4), 4)]
-COUNT = {'flange_hub': 25}                   # each other template 50
+COUNT = {'flange_hub': 25,                   # each other template 50; the four plate and truss templates share one
+         'plate_rods': 13, 'plate_truss_arch': 13,   # folder of 50 (gen_random.SIZE: 19_hyb_plate_truss)
+         'plate_wall_truss': 12, 'two_plates_truss': 12}
 # composed parts past COUNT kept for what they found when there were 250 mix3 and 200 mix4 (exact-generated-p16,
 # 2026-12-07): mix3_200, mix4_170 failed, mix4_187 rejected; mix3_143, mix3_156, mix4_145, mix4_151, mix4_168 built
 # without a feature script. Seeds 0-99 hold the other failures and rejections (mix3_017, mix3_099, mix4_098).

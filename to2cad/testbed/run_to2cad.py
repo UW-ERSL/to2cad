@@ -11,14 +11,14 @@ For each case folder below DIR (a truth.json with a step file), in its own proce
      1e-9, bounding box and centre of mass, relative to the bounding-box diagonal.
 
 The error of a case is the largest of the four differences (volume and area relative, box and centre relative
-to the diagonal); the report gives its median and maximum by generator, and the case with the maximum. A case is
-`approximate` when it was not accepted but left a best solid (NAME_approx.step): to2cad's own acceptance check
-(distance and volume against the STL) refused the result, or the time or memory limit stopped it; `rejected` when
+to the diagonal); the report gives its median and maximum by set (one row per folder), and the case with the
+maximum. A case is `approximate` when it was not accepted but left a best solid (NAME_approx.step): to2cad's own
+acceptance check (distance and volume against the STL) refused the result, or the time or memory limit stopped it; `rejected` when
 the result was refused and no solid was left, `failed` when no STEP was written otherwise (error or time limit),
 `built` otherwise. As run_abc does, each case is also scored by the volume
 IoU of the model written (accepted, else approximate, else rejected) with the case CAD (--no-iou: not), and printed
 with STEP, CQ and SW Yes/No, the error, the IoU, the distance in tolerances and the volume error. Results go to
-OUT/to2cad_results.jsonl (an interrupted run resumes; --redo starts over, for the generators given by --only if any); --report prints the summary by generator from the results file.
+OUT/to2cad_results.jsonl (an interrupted run resumes; --redo starts over, for the sets or generators given by --only if any); --report prints the summary by set from the results file.
 
 Usage (from the repository root):  python -m to2cad.testbed.run_to2cad DIR [--jobs N] [--timeout S] [--redo] [--report] [--only GEN ...] [--all] [--first N] [--cases NAME ...] [--retry failed ...] [--skip-failed] [--mem-gb G] [--no-sw] [--no-scripts] [--no-iou] [--times] [--out OUT]
    DIR: data/synthetic-cad (or a part of it)
@@ -345,6 +345,18 @@ def error(r):
     return max(r['d_' + k] for k in ('volume', 'area', 'bbox', 'centre'))
 
 
+def set_name(case, generator=None):
+    """The set of a case (its path under the set's root): its folder without the number (12_extrude_fillet/
+    chamfered_003: extrude_fillet; gen_random.SETS), else its generator. The report has one row per set."""
+    top = case.split('/')[0]
+    return top[3:] if '/' in case and re.match(r'\d\d_', top) else generator
+
+
+def named(only, generator, case):
+    """True if --only names the case's generator or its set (--only extrude_fillet runs chamfered_003 too)."""
+    return generator in only or set_name(case, generator) in only
+
+
 def report(rows, path=None):
     import numpy as np
     for r in rows:
@@ -352,10 +364,10 @@ def report(rows, path=None):
         r['error'] = error(r)
     by = defaultdict(list)
     for r in rows:
-        by[r['generator']].append(r)
+        by[set_name(r['case'], r.get('generator'))].append(r)
     head = '%-20s %4s %5s %4s %4s %4s %8s %8s  %-22s %6s %6s %7s %5s'
     row = '%-20s %4d %5d %4d %4d %4d %8s %8s  %-22s %6s %6s %7s %5s'
-    L = [head % ('generator', 'n', 'exact', 'rej', 'apx', 'fail', 'median', 'max', 'max case', 'IoU md', 'IoU99%',
+    L = [head % ('set', 'n', 'exact', 'rej', 'apx', 'fail', 'median', 'max', 'max case', 'IoU md', 'IoU99%',
                  'CQ%', 'SW%')]
     pct = lambda k, rs: '%.1f' % (100.0 * k / len(rs)) if rs else '-'    # the last three columns: % of the n cases
     sw = lambda rs: sum(1 for r in rs if r.get('solidworks') or r.get('solidworks_cq_failed')
@@ -430,7 +442,7 @@ def shown(rows, a):
     if a.all:
         return rows
     drop = lambda r: (r.get('generator', '').startswith('hyb_') and r['generator'][4:] in DEFERRED
-                      and not (a.only and r['generator'] in a.only))
+                      and not (a.only and named(a.only, r['generator'], r['case'])))
     n = sum(1 for r in rows if drop(r))
     if n:
         print('%d case(s) of the deferred templates (%s) left out of the summary; --all shows them'
@@ -439,7 +451,7 @@ def shown(rows, a):
 
 
 def times(rows):
-    """Mean seconds per stage of each generator, over its cases with stage times; the stages in their usual order,
+    """Mean seconds per stage of each set, over its cases with stage times; the stages in their usual order,
     the largest share of the time marked."""
     order = ['load', 'wires', 'ellipsoids', 'rods', 'bars', 'heightfield', 'symmetry', 'prism', 'oblique', 'revolve',
              'revolve+cuts', 'freeform', 'hybrid', 'general', 'heal+mesh', 'check', 'volume', 'readback', 'CQ script',
@@ -447,10 +459,10 @@ def times(rows):
     by = defaultdict(list)
     for r in rows:
         if r.get('stages'):
-            by[r['generator']].append(r)
+            by[set_name(r['case'], r.get('generator'))].append(r)
     names = [k for k in order if any(k in r['stages'] for rs in by.values() for r in rs)]
     names += sorted({k for rs in by.values() for r in rs for k in r['stages']} - set(names))
-    print('%-20s %4s %7s ' % ('generator', 'n', 'total') + ' '.join('%9s' % k[:9] for k in names))
+    print('%-20s %4s %7s ' % ('set', 'n', 'total') + ' '.join('%9s' % k[:9] for k in names))
     for g in sorted(by):
         rs = by[g]
         m = {k: sum(r['stages'].get(k, 0.0) for r in rs) / len(rs) for k in names}
@@ -479,7 +491,8 @@ def main():
     ap.add_argument('--timeout', type=int, default=300, help='seconds per case')
     ap.add_argument('--mem-gb', type=float, help='memory limit per case (default: 70 %% of the RAM / jobs)')
     ap.add_argument('--redo', action='store_true'); ap.add_argument('--report', action='store_true')
-    ap.add_argument('--only', nargs='*', help='generators to run')
+    ap.add_argument('--only', nargs='*', help='sets or generators to run (gen_random.SETS, or a generator such as '
+                    'chamfered)')
     ap.add_argument('--all', action='store_true', help="also the hybrid templates with domes or curved arches, not handled yet (DEFERRED)")
     ap.add_argument('--first', type=int, help='only the first N cases of each generator (seeds 0 to N-1; a small study)')
     ap.add_argument('--cases', nargs='*', help='run again these cases (names such as shell_024 or 09_shell/shell_024); '
@@ -502,9 +515,9 @@ def main():
     os.makedirs(od, exist_ok=True)
     res = os.path.join(od, 'to2cad_results.jsonl')
     rows = [json.loads(l) for l in open(res)] if os.path.exists(res) else []
-    if a.redo:                                   # with --only, the other generators' rows are kept; with
-        rows = [r for r in rows if (a.only and r.get('generator') not in a.only)   # --skip-failed, the failed
-                or (a.skip_failed and verdict(r) == 'failed')]                      # cases' rows too
+    if a.redo:                    # with --only, the other sets' rows are kept; with --skip-failed, the failed cases' too
+        rows = [r for r in rows if (a.only and not named(a.only, r.get('generator'), r['case']))
+                or (a.skip_failed and verdict(r) == 'failed')]
         with open(res, 'w') as f:
             f.writelines(json.dumps(r) + '\n' for r in rows)
     if a.report or a.times:
@@ -516,7 +529,7 @@ def main():
     def runnable(r):
         """A row whose case this run will run again: not a deferred template unless --only or --all (a row dropped
         for --retry or --cases and then not run is lost from the results: 78 fillet and abclike rows once)."""
-        if a.only and r.get('generator') not in a.only:
+        if a.only and not named(a.only, r.get('generator'), r['case']):
             return False
         t = os.path.join(a.dir, r['case'], 'truth.json')
         try:
@@ -561,7 +574,8 @@ def main():
             continue
         if a.cases and not (rel in a.cases or rel.split('/')[-1] in a.cases):
             continue
-        if 'step' in tr and rel not in done and (not a.only or tr.get('generator') in a.only) and not deferred:
+        if 'step' in tr and rel not in done and (not a.only or named(a.only, tr.get('generator'), rel)) \
+                and not deferred:
             cases.append((c, rel, a.timeout, os.path.join(od, rel), flags, mem, not a.no_iou))
     print('%d to rebuild, %d done, %d jobs, %.1f GB per case' % (len(cases), len(rows), a.jobs, mem / 1e9), flush=True)
     # a process pool that raises (BrokenProcessPool) when a worker dies, where multiprocessing.Pool waited

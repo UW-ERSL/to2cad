@@ -33,8 +33,8 @@ Meshes are tessellated as ABC's are: the angle between neighbouring facets of a 
 percentile 2.9 degrees), with a linear tolerance that does not bind. Any triangulation the checks left on the
 solid is cleared first (OCC exports the triangulation a shape already has).
 
-A case goes to OUT/21_patterns/patterns_SEED/ (22_turned/, 23_crossaxis/, 24_chamfered/, 25_shelled/, 26_tubes/,
-27_multifillet/, 28_multislant/, 29_roundstep/; gen_random.set_folder) with
+A case goes to its set's folder (gen_random.set_folder: OUT/11_patterns/patterns_SEED/; chamfered into
+12_extrude_fillet, roundstep into 13_stepped_fillet, crossaxis into 05_crossaxis, ...) with
 NAME_SEED_design.stl and truth.json; the true
 model (NAME_SEED.step and NAME_SEED_cad.py) goes to the case's truth folder. truth.json lists the features:
   features  one entry per pattern or feature group: kind, count, sizes (mm).

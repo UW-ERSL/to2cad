@@ -1,8 +1,11 @@
-"""One-off: the generated set (data/synthetic-cad and its results in out/synthetic-cad) reorganized into one folder per
-generator, numbered as gen_random.SETS (01_extrude ... 30_roundstep), with gen_random.SIZE cases each (seeds 0-49, or
-0-24). Cases past the size go to data/parked/surplus/ and out/parked/surplus/ (same folder names), and their rows leave
-out/synthetic-cad/to2cad_results.jsonl; the other rows get their new case paths. Cases of a generator not in the set
-(mass) go to data/parked/GEN/ and out/parked/GEN/. Missing seeds are listed with the command that makes them.
+"""The generated set (data/synthetic-cad and its results in out/synthetic-cad) reorganized into one folder per set,
+numbered as gen_random.SETS (01_extrude ... 21_hyb_flange_hub); a set holds the cases of its generators
+(gen_random.MERGED: chamfered_003 goes to 12_extrude_fillet), gen_random.SIZE cases of each (seeds 0-49, or fewer).
+Cases past the size go to data/parked/surplus/ and out/parked/surplus/ (their old folder names), and their rows
+leave out/synthetic-cad/to2cad_results.jsonl; the other rows get their new case paths. Cases of a generator not in
+the set (mass, heightfield, shell) and parked seeds (gen_random.PARKED_SEEDS: curved_022, helical) go to
+data/parked/GEN/ and out/parked/GEN/. Rows of cases with no case folder (a parked set's old rows: 07_rodframe) leave
+the results. Missing seeds are listed with the command that makes them. Run again after a change of the sets.
 
 Usage (from the repository root, with no run going):
     python -m to2cad.testbed.reorganize_sets            the plan only
@@ -16,13 +19,16 @@ import shutil
 from collections import defaultdict
 
 from to2cad.paths import DATA, SYNTHETIC_CAD
-from to2cad.testbed.gen_random import ABC_LIKE, SETS, SIZE, set_folder
+from to2cad.testbed.gen_fillets import NO_BUILD
+from to2cad.testbed.gen_random import ABC_LIKE, GENERATORS, GENS, PARKED_SEEDS, SIZE, set_folder
 
 ROOT = os.path.dirname(DATA)
 OUT_SET = os.path.join(ROOT, 'out', 'synthetic-cad')
 PARKED = {SYNTHETIC_CAD: os.path.join(DATA, 'parked'), OUT_SET: os.path.join(ROOT, 'out', 'parked')}
-MAKE = {'gen_random': [g for g in SETS if '_' not in g], 'gen_fillets': [g for g in SETS if g.endswith('_fillet')],
-        'gen_hybrid': [g for g in SETS if g.startswith('hyb_')], 'gen_abclike': ABC_LIKE}
+MAKE = {'gen_random': [g for g in GENERATORS if g in [n for n, _, _, _ in GENS]],
+        'gen_fillets': [g for g in GENERATORS if g.endswith('_fillet')],
+        'gen_hybrid': [g for g in GENERATORS if g.startswith('hyb_')],
+        'gen_abclike': [g for g in GENERATORS if g in ABC_LIKE]}
 
 
 def cases():
@@ -50,26 +56,33 @@ def main():
     plan, kept, extra, other = {}, defaultdict(set), defaultdict(int), defaultdict(int)
     for rel, gen, seed in cases():                 # rel -> (new path, kept in the set)
         name = rel.split('/')[1]
-        if gen in SETS and seed is not None and seed < SIZE[gen]:
+        if gen in GENERATORS and seed is not None and seed < SIZE[gen] and seed not in PARKED_SEEDS.get(gen, ()):
             plan[rel] = (set_folder(gen) + '/' + name, True)
             kept[gen].add(seed)
-        elif gen in SETS:                          # past the set's size: parked/surplus/NN_GEN/
-            plan[rel] = ('surplus/' + set_folder(gen) + '/' + name, False)
+        elif gen in GENERATORS and seed not in PARKED_SEEDS.get(gen, ()):   # past the size: parked/surplus/OLD/
+            plan[rel] = ('surplus/' + rel, False)
             extra[gen] += 1
-        else:                                      # a generator not in the set (mass): parked/GEN/
+        else:                                      # not in the set (mass, heightfield; a parked seed): parked/GEN/
             plan[rel] = ((gen or rel.split('/')[0]) + '/' + name, False)
             other[gen] += 1
-    print('%-4s %-22s %5s %6s  %s' % ('', 'folder', 'kept', 'parked', 'missing seeds'))
+    print('%-4s %-24s %-22s %5s %6s  %s' % ('', 'folder', 'generator', 'kept', 'parked', 'missing seeds'))
     missing = {}
-    for gen in SETS:
-        miss = sorted(set(range(SIZE[gen])) - kept[gen])
+    for gen in GENERATORS:
+        skip = set(PARKED_SEEDS.get(gen, ())) | set(NO_BUILD.get(gen, ()))
+        miss = sorted(set(range(SIZE[gen])) - kept[gen] - skip)
         missing[gen] = miss
-        print('%-4s %-22s %5d %6d  %s' % ('', set_folder(gen), len(kept[gen]), extra[gen],
-                                         ', '.join(map(str, miss)) if miss else '-'))
+        print('%-4s %-24s %-22s %5d %6d  %s' % ('', set_folder(gen), gen, len(kept[gen]), extra[gen],
+                                                ', '.join(map(str, miss)) if miss else '-'))
     for gen, n in other.items():
         print('     %s: %d case(s) of a generator not in the set, to parked/%s' % (gen, n, gen))
     moves = sum(1 for rel, (new, keep) in plan.items() if not keep or new != rel)
     print('%d case folder(s) to move (data and out)' % moves)
+    res = os.path.join(OUT_SET, 'to2cad_results.jsonl')
+    if os.path.exists(res):
+        rs = [json.loads(line)['case'] for line in open(res) if line.strip()]
+        gone = [c for c in rs if c not in plan or not plan[c][1]]
+        print('results: %d row(s), %d to leave (%s)' % (len(rs), len(gone),
+              ', '.join(sorted({c.split('/')[0] for c in gone})) or '-'))
     if not a.apply:
         print('the plan only: run again with --apply to move them')
         return
@@ -87,12 +100,13 @@ def main():
             d = os.path.join(root, top)
             if os.path.isdir(d) and not os.listdir(d):
                 os.rmdir(d)
-    res = os.path.join(OUT_SET, 'to2cad_results.jsonl')
     if os.path.exists(res):
         rows, dropped = [], 0
         for line in open(res):
+            if not line.strip():
+                continue
             r = json.loads(line)
-            new, keep = plan.get(r['case'], (r['case'], True))
+            new, keep = plan.get(r['case'], (r['case'], False))   # no case folder: the row leaves
             if not keep:
                 dropped += 1
                 continue

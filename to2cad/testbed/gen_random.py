@@ -7,8 +7,8 @@ CadQuery script that rebuilds design and envelope; cadtrace.py). Units mm.
 Each generator draws its dimensions, counts and placements from a seeded RNG, so a case is reproduced from
 (generator, seed). The type is known by construction. Boundary generators sit near a decision between two
 tests (a gear or near-round thin plate: extrude, not axisymmetric; a revolved cup: axisymmetric); they are drawn
-within the extrude and axisymmetric sets (mixed). 450 models: 50 per basic type (seeds 0-49), each generator in its
-own folder (set_folder); the solid masses (type 10, 20 of them) only when named (--only mass), into data/parked/mass,
+within the extrude and axisymmetric sets (mixed). 50 models per basic generator (seeds 0-49), each in its set's
+folder (set_folder; SETS, below, for the sets and the parked forms); the solid masses (type 10, 20 of them) only when named (--only mass), into data/parked/mass,
 for the TO classifier. The hybrids (type 11) come
 from gen_hybrid. Variants met in topology-optimized parts, drawn within their sets and named in truth.json
 (variant, section, pattern): among the extrudes, 10 % each of a linear row or grid of holes, a circular bolt
@@ -1301,32 +1301,51 @@ def status(info):
     return s
 
 
-# the generated set: one folder per generator, numbered in this order (the order of run_to2cad's report). Each holds
-# 50 cases (seeds 0-49), or 25 (seeds 0-24) for the rarer forms and the ABC-like sets. The solid masses (type 10) are
-# not in it: lofted spline lumps and fused spheres test the TO classifier, not a form CAD parts take; nor is
-# gen_hybrid's plate_dome (a bowl hanging under a plate), parked for the same reason, its place (16) taken by a
-# mounting flange with a turned hub (hyb_flange_hub). Folder 07 holds frames_round, rod frames whose joints are made
-# as a TO makes them (a ball of the thickest bar's radius and flat gussets with concave edges in the crotches:
-# g_frames_round), and folder 30 frames_flat, flat truss panels of bars of rectangular section (g_frames_flat); the
-# two were named toframe and tobars before patch 0191 (the case names in the comments, toframe_008 and so on, are
-# those cases under their old names);
-# rodframe (node spheres 1.5 x the bars, not how a designer or a TO joins bars) is parked (data/parked/rodframe)
-# a renamed generator keeps drawing its cases from its old name (the name seeds the RNG): frames_round and
-# frames_flat were toframe and tobars before patch 0191, and the cases already made and run stay the same
+# the generated set: one folder per set (patch 0208, 2026-12-22), numbered in this order: the basic shapes, then their
+# modifiers (blends, chamfers, patterns, cuts on turned parts, shelling, blends across several faces), then the
+# hybrids, which mix basic shapes. The report has one row per folder, and the targets hold per folder. A set holds the
+# cases of one generator or, merged, of a few (MERGED), each case under its own generator's name (chamfered_003 in
+# 12_extrude_fillet), so seeds, truth folders and the case names in comments stay the same.
+# Each generator gives SIZE cases (seeds 0-49, or 0-24 for the rarer forms and the ABC-like generators; the plate and
+# truss hybrids 13 or 12 each). Parked (data/parked/GEN, out of the set): the solid masses (type 10: lofted spline lumps
+# and fused spheres test the TO classifier, not a form CAD parts take); gen_hybrid's plate_dome (a bowl hanging
+# under a plate); rodframe (node spheres 1.5 x the bars, not how a designer or a TO joins bars), replaced by
+# frames_round, rod frames whose joints are made as a TO makes them (a ball of the thickest bar's radius and flat
+# gussets with concave edges in the crotches); and, as rare in the parts to2cad meets (2026-12-22), heightfield (a
+# plate whose thickness varies in x and y), shell (a thin ellipsoidal cap) and the helical rods of curved
+# (PARKED_SEEDS). frames_flat holds flat truss panels of bars of rectangular section (g_frames_flat). A renamed
+# generator keeps drawing its cases from its old name (the name seeds the RNG): frames_round and frames_flat were
+# toframe and tobars before patch 0191 (the case names in the comments, toframe_008 and so on, are those cases under
+# their old names), and the cases already made and run stay the same.
 SEED_NAME = dict(frames_round='toframe', frames_flat='tobars')
 ABC_LIKE = ['patterns', 'turned', 'crossaxis', 'chamfered', 'shelled', 'tubes', 'multifillet', 'multislant', 'roundstep']
-SETS = ['extrude', 'stepped', 'heightfield', 'sandwich', 'axisym', 'plates', 'frames_round', 'curved', 'shell',
-        'extrude_fillet', 'stepped_fillet', 'axisym_fillet',
-        'hyb_mix3', 'hyb_mix4', 'hyb_plate_arches', 'hyb_flange_hub', 'hyb_plate_rods', 'hyb_plate_truss_arch',
-        'hyb_plate_wall_truss', 'hyb_two_plates_truss'] + ABC_LIKE + ['frames_flat']
-SIZE = dict(dict.fromkeys(SETS, 50), hyb_flange_hub=25, **dict.fromkeys(ABC_LIKE, 25))
+SETS = ['extrude', 'stepped', 'axisym', 'plates', 'crossaxis', 'multislant', 'frames_flat', 'frames_round', 'curved',
+        'tubes',                                                            # basic shapes
+        'patterns', 'extrude_fillet', 'stepped_fillet', 'axisym_fillet', 'turned', 'shelled', 'multifillet',  # modifiers
+        'hyb_mix', 'hyb_plate_truss', 'hyb_plate_arches', 'hyb_flange_hub']                                   # hybrids
+MERGED = dict(sandwich='crossaxis', chamfered='extrude_fillet', roundstep='stepped_fillet',
+              hyb_mix3='hyb_mix', hyb_mix4='hyb_mix', hyb_plate_rods='hyb_plate_truss',
+              hyb_plate_truss_arch='hyb_plate_truss', hyb_plate_wall_truss='hyb_plate_truss',
+              hyb_two_plates_truss='hyb_plate_truss')
+NO_GENERATOR = ('hyb_mix', 'hyb_plate_truss')   # sets named for what they merge, not for a generator of their own
+# the generators whose cases make up the set, in folder order
+GENERATORS = [g for x in SETS for g in ([] if x in NO_GENERATOR else [x]) + [m for m, t in MERGED.items() if t == x]]
+SIZE = dict(dict.fromkeys(GENERATORS, 50), hyb_flange_hub=25, **dict.fromkeys(ABC_LIKE, 25),
+            hyb_plate_rods=13, hyb_plate_truss_arch=13, hyb_plate_wall_truss=12, hyb_two_plates_truss=12)
+PARKED_SEEDS = dict(curved=[22])           # helical rods between two rings (HELICAL): parked as rare in parts
+
+
+def set_of(gen):
+    """The set (folder name without its number) that holds generator gen's cases."""
+    return MERGED.get(gen, gen)
 
 
 def set_folder(gen):
-    """The folder of generator gen (its name in truth.json and in run_to2cad's report: hyb_mix3 for gen_hybrid's mix3),
-    relative to the set's root: NN_GEN, NN its place in SETS; a generator not in SETS (mass, a parked hybrid template)
-    goes to ../parked/GEN, out of the set."""
-    return '%02d_%s' % (SETS.index(gen) + 1, gen) if gen in SETS else os.path.join('..', 'parked', gen)
+    """The folder of generator gen's cases (gen: its name in truth.json: hyb_mix3 for gen_hybrid's mix3), relative to
+    the set's root: NN_SET, NN the set's place in SETS (MERGED generators share their set's folder); a generator not
+    in the set (mass, heightfield, a parked hybrid template) goes to ../parked/GEN, out of the set."""
+    s = set_of(gen)
+    return '%02d_%s' % (SETS.index(s) + 1, s) if s in SETS else os.path.join('..', 'parked', gen)
 
 
 def type_folder(t):
@@ -1350,7 +1369,8 @@ def main():
     a = ap.parse_args()
     if a.envelope:
         os.environ['TO2CAD_ENVELOPE'] = '1'
-    jobs = [(n, t, g, s, a.out) for n, t, g, k in GENS if (n in a.only if a.only else n in SETS) for s in range(k)]
+    jobs = [(n, t, g, s, a.out) for n, t, g, k in GENS if (n in a.only if a.only else n in GENERATORS)
+            for s in range(k) if s not in PARKED_SEEDS.get(n, ())]
     from multiprocessing import Pool
     with Pool(a.jobs) as p:
         for d, st in p.imap_unordered(make, jobs):
